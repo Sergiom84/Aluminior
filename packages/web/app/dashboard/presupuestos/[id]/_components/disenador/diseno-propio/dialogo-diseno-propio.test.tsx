@@ -102,13 +102,13 @@ describe('editor `Diseño V3` en el configurador (DS4 paso 3)', () => {
 
   it('no da por guardado un diseño que el núcleo rechaza', () => {
     const base = crearConfiguracionCerramiento(plantillaDiseno('0')!)
-    const puerta = {
+    const noSoportado = {
       nodos: [
-        { id: 0, tipo: 1, contenidoEn: -1, tipoMarco: 'PTA', cortes: [1, 1, 1, 1] as const },
+        { id: 0, tipo: 1, contenidoEn: -1, tipoMarco: '3C', cortes: [1, 1, 1, 1] as const },
         { id: 1, tipo: 5, contenidoEn: 0, vidrio: null },
       ],
     }
-    expect(configuracionTrasAceptarDiseno(base, 'modulo-1', puerta, [])).toBeNull()
+    expect(configuracionTrasAceptarDiseno(base, 'modulo-1', noSoportado, [])).toBeNull()
     expect(base.modulos[0]?.disenoPropio).toBeUndefined()
 
     const valido = dividirHuecoDisenoPropio(sembrarDisenoPropioModulo(base.modulos[0]!)!, 0, { posicion: 'HB', tipoCota: 2, cotaMm: 400 })

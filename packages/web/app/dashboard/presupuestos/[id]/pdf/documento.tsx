@@ -63,6 +63,16 @@ export function PresupuestoPDF({ datos: d }: { datos: DatosPresupuestoPdf }) {
         )}
 
         <View style={styles.totales} wrap={false}>
+          {!!d.descuento && d.subtotal !== undefined && <>
+            <View style={styles.totalRow}>
+              <Text style={styles.totalLbl}>Subtotal</Text>
+              <Text style={styles.totalVal}>{d.incompleto ? 'Sin valorar' : eur.format(d.subtotal)}</Text>
+            </View>
+            <View style={styles.totalRow}>
+              <Text style={styles.totalLbl}>Descuento {d.descuento}%</Text>
+              <Text style={styles.totalVal}>{d.incompleto ? 'Sin valorar' : eur.format(d.baseImponible - d.subtotal)}</Text>
+            </View>
+          </>}
           <View style={styles.totalRow}>
             <Text style={styles.totalLbl}>Base imponible</Text>
             <Text style={styles.totalVal}>

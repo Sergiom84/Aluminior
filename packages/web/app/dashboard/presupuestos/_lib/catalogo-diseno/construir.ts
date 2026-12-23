@@ -1,5 +1,6 @@
 import {
-  generarPlantillaCatalogo, type NodoCatalogo, type PlantillaDiseno,
+  disenoReproduceCatalogo, generarPlantillaCatalogo,
+  type ClaseTravesano, type NodoCatalogo, type PiezaCatalogo, type PlantillaDiseno,
 } from '@aluminior/core/estructuras'
 
 export interface FilaEstructuraCatalogo {
@@ -34,6 +35,17 @@ export interface FilaCotaDiseno {
   nombre: string | null
 }
 
+/** Pieza distinta del despiece de catálogo de una estructura. */
+export interface FilaPiezaDespiece extends PiezaCatalogo {
+  estructuraCodigo: string
+}
+
+/** Travesaño del despiece: componente `16` de ventana y `17M` de puerta. */
+function claseDeTravesano(piezas: readonly PiezaCatalogo[]): ClaseTravesano | undefined {
+  const ventana = piezas.some(p => p.componente === '16'), puerta = piezas.some(p => p.componente === '17M')
+  return ventana && puerta ? 'mixta' : puerta ? 'P' : ventana ? 'V' : undefined
+}
+
 const nodo = (fila: FilaNodoCatalogo): NodoCatalogo => ({
   id: fila.idItem,
   tipo: fila.tipo,
@@ -63,7 +75,14 @@ export function construirCatalogoDiseno(
   estructuras: readonly FilaEstructuraCatalogo[],
   nodos: readonly FilaNodoCatalogo[],
   cotas: readonly FilaCotaDiseno[] = [],
+  piezas: readonly FilaPiezaDespiece[] = [],
 ): PlantillaDiseno[] {
+  const piezasPorEstructura = new Map<string, FilaPiezaDespiece[]>()
+  for (const fila of piezas) {
+    const clave = fila.estructuraCodigo.trim(), lista = piezasPorEstructura.get(clave)
+    if (lista) lista.push(fila)
+    else piezasPorEstructura.set(clave, [fila])
+  }
   const cotasPorEstructura = new Map<string, FilaCotaDiseno[]>()
   for (const fila of cotas) {
     const clave = fila.estructuraCodigo.trim()
@@ -79,6 +98,7 @@ export function construirCatalogoDiseno(
   for (const estructura of estructuras) {
     const arbol = nodosPorEstructura.get(estructura.codigo)
     if (!arbol || !estructura.familia || !estructura.disAnchoMm || !estructura.disAltoMm) continue
+    const despiece = piezasPorEstructura.get(estructura.codigo.trim())
     const resultado = generarPlantillaCatalogo({
       codigo: estructura.codigo,
       descripcion: estructura.descripcion,
@@ -87,8 +107,11 @@ export function construirCatalogoDiseno(
       altoMm: estructura.disAltoMm,
       nodos: arbol,
       cotas: cotasPorEstructura.get(estructura.codigo.trim()) ?? [],
+      claseTravesano: despiece && claseDeTravesano(despiece),
     })
-    if (resultado.estado === 'dibujable') plantillas.push(resultado.plantilla)
+    if (resultado.estado !== 'dibujable') continue
+    const { plantilla } = resultado
+    plantillas.push(despiece && !disenoReproduceCatalogo(plantilla, despiece) ? { ...plantilla, disenoEspecifico: false } : plantilla)
   }
   return plantillas.sort((a, b) => porCodigo.compare(a.codigo, b.codigo))
 }

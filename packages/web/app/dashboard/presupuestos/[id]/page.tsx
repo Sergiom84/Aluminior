@@ -71,7 +71,9 @@ export default async function DetallePresupuesto({ params, searchParams }: {
     codigo: schema.estructuras.codigo, descripcion: schema.estructuras.descripcion,
   }).from(schema.estructuras).where(eq(schema.estructuras.familia, '102')).orderBy(asc(schema.estructuras.codigo))
   const guias = await listarGuiasCompacto(db, presupuesto.tarifa)
-  const complementosCatalogo = { compactos, tapajuntas, guias }
+  const [tubo] = await db.select({ familia: schema.estructuras.familia }).from(schema.estructuras)
+    .where(eq(schema.estructuras.codigo, 'GMTUB60X60'))
+  const complementosCatalogo = { compactos, tapajuntas, mosquiteras, guias, tuboSuperior: tubo?.familia === '112' }
   const idsLineas = lineas.map((linea) => linea.id)
   const piezas = idsLineas.length
     ? await db.select().from(schema.lineasDespiece).where(inArray(schema.lineasDespiece.lineaId, idsLineas)) : []
@@ -112,6 +114,7 @@ export default async function DetallePresupuesto({ params, searchParams }: {
       horasFabricacion: horas.find((fila) => fila.concepto === 'FABRICACION_ADICIONAL')?.horas ?? '0',
       horasColocacion: colocacion?.horas ?? '0',
       precioHoraColocacion,
+      precioUnitarioManual: linea.pvpManual && linea.precioUnitario !== null ? Number(linea.precioUnitario).toFixed(2) : null,
     })
   }
   const precioColocacionDefecto = await leerPrecioHoraColocacion(db, await usuarioActual())
@@ -206,7 +209,9 @@ export default async function DetallePresupuesto({ params, searchParams }: {
 
         <div className="al-ficha-totals">
           <dl className={`${styles.totals} w-72 text-sm`}>
-            {[['Base imponible', presupuesto.baseImponible], [`IVA ${Number(presupuesto.tipoIva)}%`, presupuesto.cuotaIva]].map(([etiqueta, importe]) => (
+            {[...(Number(presupuesto.descuento) ? [['Subtotal', presupuesto.subtotal],
+              [`Descuento ${Number(presupuesto.descuento)}%`, String(Number(presupuesto.baseImponible) - Number(presupuesto.subtotal))]] : []),
+              ['Base imponible', presupuesto.baseImponible], [`IVA ${Number(presupuesto.tipoIva)}%`, presupuesto.cuotaIva]].map(([etiqueta, importe]) => (
               <div key={etiqueta} className="flex justify-between py-1">
                 <dt style={{ color: 'var(--al-text-muted)' }}>{etiqueta}</dt>
                 <dd className="cifra">{incompleto ? 'sin valorar' : eur.format(Number(importe))}</dd>

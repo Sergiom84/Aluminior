@@ -3,13 +3,14 @@
  * cuando aún no lleva `disenoPropio` persistido.
  */
 import {
-  generarPlantillaDisenoPropio, TIPO_COTA, TIPO_NODO,
+  esHojaPuerta, generarPlantillaDisenoPropio, TIPO_COTA, TIPO_NODO,
   type NodoDiseno, type PosicionTravesano,
 } from '../../despiece/diseno-propio/index.ts'
 import type { ModuloCerramiento } from '../cerramiento.ts'
 import { cotasEfectivasModulo } from '../cotas-cerramiento.ts'
-import { plantillaDiseno, type AperturaVisual, type NodoVisual } from '../diseno.ts'
+import { plantillaDiseno, type AperturaVisual, type NodoVisual, type PlantillaDiseno } from '../diseno.ts'
 import type { DisenoPropioModulo } from './composicion-visual.ts'
+import { claseTravesanoDeMarco } from './clase-travesano.ts'
 import { normalizarArbolDiseno } from './normalizar.ts'
 
 export { normalizarArbolDiseno }
@@ -37,6 +38,12 @@ function cotaHorizontalDeLinea(modulo: ModuloCerramiento, simbolo: 'FI' | 'FS'):
   return typeof valor === 'number' && Number.isFinite(valor) && valor > 0 ? valor : null
 }
 
+/** Medida de un fijo lateral: la de la línea si ya la tiene; si no, la de la plantilla. */
+function cotaLateralDeLinea(modulo: ModuloCerramiento, cota: { mm: number; simbolo?: string }): number {
+  const valor = cota.simbolo ? cotasEfectivasModulo(modulo)?.[cota.simbolo] : undefined
+  return typeof valor === 'number' && Number.isFinite(valor) && valor > 0 ? valor : cota.mm
+}
+
 export function plantillaAdmiteCotaHorizontal(estructuraCodigo: string, simbolo: 'FI' | 'FS'): boolean {
   const plantilla = plantillaDiseno(estructuraCodigo)
   if (!plantilla) return false
@@ -49,9 +56,17 @@ export function plantillaAdmiteCotaHorizontal(estructuraCodigo: string, simbolo:
   return visitar(plantilla.composicion)
 }
 
-function sembrarDesdeNodoVisual(composicion: NodoVisual, modulo: ModuloCerramiento): DisenoPropioModulo | null {
+/** Accesorio de diseño de la hoja: manilla de ventana o cierre de puerta. */
+const accesoriosHoja = (tipoHoja: number, lleva: boolean) => lleva ? [esHojaPuerta(tipoHoja) ? 'CM' : 'MI'] : []
+
+/** Diseño editable de una plantilla de dibujo, sin consultar el catálogo registrado. */
+export function sembrarDesdePlantilla(plantilla: PlantillaDiseno, modulo: ModuloCerramiento): DisenoPropioModulo | null {
+  const tipoMarco = plantilla.marco ?? 'NOR'
+  const clase = plantilla.claseTravesano ?? claseTravesanoDeMarco(tipoMarco)
+  // Con travesaños de las dos clases no se sabe cuál lleva cada hueco: no se inventa.
+  if (clase === 'mixta' || plantilla.disenoEspecifico === false) return null
   const crudos: NodoDiseno[] = [
-    { id: 0, tipo: TIPO_NODO.marco, contenidoEn: -1, tipoMarco: 'NOR', cortes: [1, 1, 1, 1] },
+    { id: 0, tipo: TIPO_NODO.marco, contenidoEn: -1, tipoMarco, cortes: [1, 1, 1, 1] },
   ]
   let secuencia = 1
   const sig = () => secuencia++
@@ -69,11 +84,11 @@ function sembrarDesdeNodoVisual(composicion: NodoVisual, modulo: ModuloCerramien
         }
         return true
       }
-      const tipoHoja = TIPO_HOJA_POR_APERTURA[nodo.apertura]
+      const tipoHoja = nodo.tipoHoja ?? TIPO_HOJA_POR_APERTURA[nodo.apertura]
       if (!tipoHoja) return false
       const hojaId = sig()
       crudos.push(
-        { id: hojaId, tipo: TIPO_NODO.hoja, contenidoEn: contenedorId, tipoHoja, clase: 'V', vierteaguas: true, cortes: [1, 1, 1, 1], accesorios: (nodo.manilla ?? true) ? ['MI'] : [] },
+        { id: hojaId, tipo: TIPO_NODO.hoja, contenidoEn: contenedorId, tipoHoja, clase: 'V', vierteaguas: true, cortes: [1, 1, 1, 1], accesorios: accesoriosHoja(tipoHoja, nodo.manilla ?? true) },
         { id: sig(), tipo: TIPO_NODO.vidrio, contenidoEn: hojaId, vidrio: null },
       )
       return true
@@ -84,7 +99,7 @@ function sembrarDesdeNodoVisual(composicion: NodoVisual, modulo: ModuloCerramien
       if (nodo.eje !== 'vertical' || nodo.hijos.length !== 2) return false
       const h0 = nodo.hijos[0]!.nodo, h1 = nodo.hijos[1]!.nodo
       if (h0.tipo !== 'hueco' || h1.tipo !== 'hueco') return false
-      const pareja = tipoParejaVisual(h0.apertura, h1.apertura)
+      const pareja = h0.tipoHoja ?? tipoParejaVisual(h0.apertura, h1.apertura)
       if (!pareja) return false
       const divId = sig(), huecoIzq = sig(), huecoDer = sig()
       crudos.push(
@@ -94,9 +109,9 @@ function sembrarDesdeNodoVisual(composicion: NodoVisual, modulo: ModuloCerramien
       )
       for (const [idx, h] of [h0, h1].entries()) {
         const hojaId = sig()
-        const manilla = h.manilla ?? (pareja === 8 ? idx === 1 : idx === 0)
+        const manilla = h.manilla ?? (pareja === 9 ? idx === 0 : idx === 1)
         crudos.push(
-          { id: hojaId, tipo: TIPO_NODO.hoja, contenidoEn: idx === 0 ? huecoIzq : huecoDer, tipoHoja: pareja, clase: 'V', vierteaguas: true, cortes: [1, 1, 1, 1], accesorios: manilla ? ['MI'] : [] },
+          { id: hojaId, tipo: TIPO_NODO.hoja, contenidoEn: idx === 0 ? huecoIzq : huecoDer, tipoHoja: pareja, clase: 'V', vierteaguas: true, cortes: [1, 1, 1, 1], accesorios: accesoriosHoja(pareja, manilla) },
           { id: sig(), tipo: TIPO_NODO.vidrio, contenidoEn: hojaId, vidrio: null },
         )
       }
@@ -122,9 +137,9 @@ function sembrarDesdeNodoVisual(composicion: NodoVisual, modulo: ModuloCerramien
         id: tId, tipo: TIPO_NODO.travesano, contenidoEn: contenedorId, posicion,
         division: divId, orden: i + 1,
         tipoCota: simbolo ? TIPO_COTA.variable : (tieneCota ? TIPO_COTA.fija : TIPO_COTA.equidistante),
-        cota: simbolo ? (cotaHorizontalDeLinea(modulo, simbolo) ?? nodo.cotaFija!.mm) : (tieneCota ? nodo.cotaFija!.mm : 0),
+        cota: simbolo ? (cotaHorizontalDeLinea(modulo, simbolo) ?? nodo.cotaFija!.mm) : (tieneCota ? cotaLateralDeLinea(modulo, nodo.cotaFija!) : 0),
         ...(simbolo ? { simbolo } : {}),
-        material: 'M', clase: 'V',
+        material: 'M', clase,
       })
     }
     const huecosIds = nodo.hijos.map((_, i) => {
@@ -135,7 +150,7 @@ function sembrarDesdeNodoVisual(composicion: NodoVisual, modulo: ModuloCerramien
     return nodo.hijos.every((h, i) => poblar(h.nodo, huecosIds[i]!))
   }
 
-  if (!poblar(composicion, 0)) return null
+  if (!poblar(plantilla.composicion, 0)) return null
   const normalizado = normalizarArbolDiseno(crudos)
   return generarPlantillaDisenoPropio({ nodos: normalizado.nodos }).ok ? normalizado : null
 }
@@ -164,7 +179,7 @@ export function sembrarDisenoPropioModulo(modulo: ModuloCerramiento): DisenoProp
       { id: 6, tipo: TIPO_NODO.vidrio, contenidoEn: 3, vidrio: null },
     ])
   }
-  return sembrarDesdeNodoVisual(plantilla.composicion, modulo)
+  return sembrarDesdePlantilla(plantilla, modulo)
 }
 
 /** Cotas FI/FS del diseño que la plantilla visual admite. No inventa FI en un fijo sin esa cota. */

@@ -36,6 +36,20 @@ export interface TapajuntasModulo {
   descontarHueco?: boolean
 }
 
+/** Mosquitera de catálogo (familia 101) montada en la ventana. Sin acabado propio toma el de la ventana. */
+export interface MosquiteraModulo {
+  estructuraCodigo: string
+  acabadoCodigo?: string
+}
+
+export function mosquiteraModuloValida(valor: unknown): valor is MosquiteraModulo | undefined {
+  if (valor === undefined) return true
+  if (!valor || typeof valor !== 'object' || Array.isArray(valor)) return false
+  const m = valor as Partial<MosquiteraModulo>
+  if (typeof m.estructuraCodigo !== 'string' || !m.estructuraCodigo.trim()) return false
+  return m.acabadoCodigo === undefined || (typeof m.acabadoCodigo === 'string' && Boolean(m.acabadoCodigo.trim()))
+}
+
 export function compactoModuloValido(valor: unknown): valor is CompactoModulo | undefined {
   if (valor === undefined) return true
   if (!valor || typeof valor !== 'object' || Array.isArray(valor)) return false
@@ -102,15 +116,27 @@ export function compactoEfectivoModulo(
 }
 
 export function accesoriosEfectivosModulo(
-  modulo: Pick<ModuloCerramiento, 'tapajuntas'>,
+  modulo: Pick<ModuloCerramiento, 'tapajuntas' | 'mosquitera' | 'tuboSuperior' | 'materiales'>,
   cerramiento: { acabadoCodigo?: string | null },
 ): readonly AccesorioLineaCatalogo[] {
-  if (!modulo.tapajuntas) return []
+  const tubos = modulo.tuboSuperior ? [{
+    estructura: modulo.tuboSuperior,
+    acabado: (modulo.materiales?.acabadoCodigo || cerramiento.acabadoCodigo)?.trim().toUpperCase() || 'UNI',
+    opciones: ['G1O1'],
+  }] : []
+  // Mide la ventana ya sin cajón y lleva su acabado: 30 de 30 líneas de la 0016 (23/12/2026).
+  const mosquiteras = modulo.mosquitera ? [{
+    estructura: modulo.mosquitera.estructuraCodigo.trim().toUpperCase(),
+    acabado: (modulo.mosquitera.acabadoCodigo || modulo.materiales?.acabadoCodigo || cerramiento.acabadoCodigo)
+      ?.trim().toUpperCase() || 'UNI',
+    opciones: [],
+  }] : []
+  if (!modulo.tapajuntas) return [...tubos, ...mosquiteras]
   const t = modulo.tapajuntas
   const acabado = t.acabadoCodigo?.trim().toUpperCase() ||
     cerramiento.acabadoCodigo?.trim().toUpperCase() ||
     'UNI'
-  return [{
+  return [...tubos, ...mosquiteras, {
     estructura: t.estructuraCodigo.trim().toUpperCase(),
     acabado,
     opciones: t.opciones ?? ['G1O0', 'G2O0', 'G3O0', 'G4O0'],
@@ -120,15 +146,21 @@ export function accesoriosEfectivosModulo(
 export interface CambiosComplementosModulo {
   compacto?: CompactoModulo | null
   tapajuntas?: TapajuntasModulo | null
+  mosquitera?: MosquiteraModulo | null
+  tuboSuperior?: ModuloCerramiento['tuboSuperior'] | null
 }
 
 function aplicarComplementos(modulo: ModuloCerramiento, cambios: CambiosComplementosModulo): ModuloCerramiento {
-  const { compacto: _c, tapajuntas: _t, ...base } = modulo
+  const { compacto: _c, tapajuntas: _t, mosquitera: _m, tuboSuperior: _tubo, ...base } = modulo
   const compacto = Object.hasOwn(cambios, 'compacto') ? cambios.compacto ?? undefined : modulo.compacto
+  const tuboSuperior = Object.hasOwn(cambios, 'tuboSuperior') ? cambios.tuboSuperior : modulo.tuboSuperior
   const tapajuntas = Object.hasOwn(cambios, 'tapajuntas') ? cambios.tapajuntas ?? undefined : modulo.tapajuntas
+  const mosquitera = Object.hasOwn(cambios, 'mosquitera') ? cambios.mosquitera ?? undefined : modulo.mosquitera
   return {
     ...base,
     ...(compacto ? { compacto } : {}),
+    ...(tuboSuperior ? { tuboSuperior } : {}),
+    ...(mosquitera ? { mosquitera } : {}),
     ...(tapajuntas ? { tapajuntas } : {}),
   }
 }

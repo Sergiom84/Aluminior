@@ -57,6 +57,8 @@ export async function leerNombresDescripcion(
     if (compacto) estructuras.add(compacto)
     const tapajuntas = texto(modulo.tapajuntas?.estructuraCodigo)
     if (tapajuntas) estructuras.add(tapajuntas)
+    const mosquitera = texto(modulo.mosquitera?.estructuraCodigo)
+    if (mosquitera) estructuras.add(mosquitera)
     const vidrio = texto(modulo.materiales?.vidrioCodigo) ?? vidrioGeneral
     if (vidrio) articulos.add(vidrio)
     const acabadoPropio = texto(modulo.materiales?.acabadoCodigo)

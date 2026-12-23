@@ -145,6 +145,7 @@ export function DialogoDisenoPropio({
             ) : (huecoActivo ?? inspeccion.huecos[0]) ? (
               <PanelHuecoDiseno
                 hueco={huecoActivo ?? inspeccion.huecos[0]!}
+                puerta={inspeccion.puerta}
                 vidrioBase={modulo.materiales?.vidrioCodigo ?? vidrioGeneral}
                 onCambiarHoja={sel => setDiseno(actual => actual ? cambiarHojaHuecoDisenoPropio(actual, (huecoActivo ?? inspeccion.huecos[0]!).regionId, sel) : actual)}
                 onCambiarVidrio={vid => setDiseno(actual => actual ? cambiarVidrioHuecoDisenoPropio(actual, (huecoActivo ?? inspeccion.huecos[0]!).regionSuperficieId, vid) : actual)}

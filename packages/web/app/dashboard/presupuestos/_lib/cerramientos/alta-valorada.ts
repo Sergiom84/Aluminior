@@ -3,6 +3,7 @@ import { descripcionGrupo, type UnionVisual } from '@aluminior/core/estructuras'
 import type { EntradaAltaLinea, ResultadoAltaLinea } from '../lineas/alta-linea.ts'
 import { guardarLineaValorada } from '../lineas/guardar-linea.ts'
 import { prepararAltaCerramiento } from './alta-cerramiento.ts'
+import { importesPvpManual } from './importes-linea.ts'
 import { leerNombresDescripcion } from './nombres-descripcion.ts'
 import { prepararLineaValorada } from './preparar-linea-valorada.ts'
 
@@ -24,11 +25,7 @@ export async function altaCerramientoValorado(db: Pick<ReturnType<typeof crearDb
       acabadoCodigo: alta.alta.datos.acabadoCodigo,
     }))
     const manual = entrada.precioUnitarioManual
-    const importes = manual == null ? preparada.importes : {
-      precioUnitario: manual,
-      total: (Math.round(Number(manual) * entrada.cantidad * 100) / 100).toFixed(2),
-      valoracionCompleta: true,
-    }
+    const importes = manual == null ? preparada.importes : importesPvpManual(manual, entrada.cantidad)
     return { tipo: 'CERRAMIENTO', cerramiento: alta.alta,
       ...(preparada.estado === 'VALORADA' ? { resultado: preparada.resultado } : {}),
       manoObra: preparada.manoObra,

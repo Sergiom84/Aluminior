@@ -703,6 +703,14 @@ Sigue fuera (504): marco de puerta `PTA` (136), conjuntos de hojas sin regla (64
 marco de ventana (55), nodo `Tipo 9` (54), marco con cortes distintos (53), curva (38), marco `3C` (19),
 hoja `21` (14), pareja abatible `7` (13), pareja corredera `10` (12), `VEN` (12) y otros 34.
 
+### DS4, cuarto paso — puertas (23/12/2026)
+
+Copia de la 0016 del 23/12: 1.017 pares, 567 idénticos (496 antes de este paso). Reglas añadidas (no repetir):
+1. **Marco `PTA`:** verticales `13`/`55` y horizontales `14`/`56`, los cuatro del grupo `MG`; escuadra `59`/`106`; módulo de mano de obra `2`.
+2. **Travesaño de puerta** (`TravVP = P`): `17M`/`97`, grupo `TMG`.
+3. **Hojas de puerta** 43 y 44 (oscilobatientes), 58 (abatible) y pareja 26: perfiles `25P`/`39` y `26P`/`38`, grupo `HG`, escuadra `59`, retenedor `53`/`86`, módulos `23`/`38` y `12`/`31`; el accesorio `CM` es `133`/`313`.
+4. Una puerta admite hojas de ventana (`1OP1FL` del 260670 con hoja 5).
+
 ### Resultado de la primera entrega (retirado; ver corrección)
 
 - **0016 (2026)**:

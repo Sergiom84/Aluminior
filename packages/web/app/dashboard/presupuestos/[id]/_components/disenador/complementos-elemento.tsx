@@ -13,8 +13,11 @@ export interface ModeloComplemento {
 }
 
 export interface CatalogoComplementosDisenador {
+  tuboSuperior?: boolean
   compactos: readonly ModeloComplemento[]
   tapajuntas: readonly ModeloComplemento[]
+  /** Familia 101, montada en la ventana. */
+  mosquiteras?: readonly ModeloComplemento[]
   /** Conjuntos de guía de persiana, familia 051. Vacío si el catálogo no las tiene. */
   guias?: readonly (ModeloComplemento & { sinPrecio?: boolean })[]
 }
@@ -54,11 +57,20 @@ export function ComplementosElemento({ modulo, borrador, catalogo, onChange }: {
     ? borrador.compacto ?? null : modulo.compacto ?? null
   const tapajuntas: TapajuntasModulo | null = Object.hasOwn(borrador, 'tapajuntas')
     ? borrador.tapajuntas ?? null : modulo.tapajuntas ?? null
+  const mosquitera = Object.hasOwn(borrador, 'mosquitera') ? borrador.mosquitera ?? null : modulo.mosquitera ?? null
   const sinInferior = Boolean(tapajuntas?.opciones?.includes('G2O1'))
   const grupos = compacto ? gruposOpcionesVisibles(compacto.estructuraCodigo) : []
   const guias = [...catalogo.guias ?? []].sort((a, b) => a.codigo.localeCompare(b.codigo))
   return <>
-    {catalogo.compactos.length > 0 && (
+    {(catalogo.tuboSuperior || modulo.tuboSuperior) && (
+      <label className="al-designer-measure al-complemento">
+        <span className="al-designer-properties-label">Tubo superior 60 × 60 (incluido en el alto)</span>
+        <input type="checkbox" checked={Boolean(modulo.tuboSuperior)}
+          disabled={!modulo.tuboSuperior && (Boolean(compacto) || modulo.altoMm <= 60)}
+          onChange={e => onChange({ tuboSuperior: e.target.checked ? 'GMTUB60X60' : null })} />
+      </label>
+    )}
+    {catalogo.compactos.length > 0 && !modulo.tuboSuperior && (
       <fieldset className="al-complementos">
         <legend>Compacto</legend>
         <label className="al-designer-measure al-complemento">
@@ -146,6 +158,21 @@ export function ComplementosElemento({ modulo, borrador, catalogo, onChange }: {
           </>
         )}
       </fieldset>
+    )}
+    {(Boolean(catalogo.mosquiteras?.length) || mosquitera) && (
+      <label className="al-designer-measure al-complemento">
+        <span className="al-designer-properties-label">Mosquitera</span>
+        <select aria-label="Mosquitera" value={mosquitera?.estructuraCodigo ?? ''}
+          data-excepcion={Boolean(mosquitera) || undefined}
+          onChange={(e) => onChange({
+            mosquitera: e.target.value ? { ...mosquitera, estructuraCodigo: e.target.value } : null,
+          })}>
+          <option value="">Sin mosquitera</option>
+          {catalogo.mosquiteras?.map((m) => (
+            <option key={m.codigo} value={m.codigo}>{m.codigo} · {m.descripcion}</option>
+          ))}
+        </select>
+      </label>
     )}
     {catalogo.tapajuntas.length > 0 && (
       <>

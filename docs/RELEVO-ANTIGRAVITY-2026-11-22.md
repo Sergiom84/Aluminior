@@ -1,5 +1,7 @@
 # Relevo a Antigravity — 22/11/2026
 
+> Antecedente. El encargo vigente es el [relevo a Codex del 23/12/2026](RELEVO-CODEX-2026-12-23.md); se conserva por sus hallazgos y herramientas.
+
 Documento de traspaso desde la sesión de Claude Code. Léelo entero antes de tocar nada. Si algo de aquí contradice `AGENTS.md`, `docs/ESTADO-ACTUAL.md` o el código, manda el código y se reporta la contradicción.
 
 ## 0. Reglas que no se negocian

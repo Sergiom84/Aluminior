@@ -25,6 +25,7 @@ export interface DatosEdicionCerramiento {
   horasFabricacion: string
   horasColocacion: string
   precioHoraColocacion?: string | null
+  precioUnitarioManual?: string | null
 }
 
 const entrada = 'w-full rounded-md border px-3 py-2 text-sm'
@@ -151,6 +152,12 @@ export function EditarCerramiento({
               </option>
             ))}
           </select>
+        </div>
+        <div>
+          <label htmlFor={identificador('precioUnitarioManual')} className="mb-1 block text-sm">PVP manual (€)</label>
+          <input {...campo('precioUnitarioManual')} type="number" min={0} step="0.01" placeholder="Automático"
+            defaultValue={datos.precioUnitarioManual ?? ''} className={`cifra ${entrada}`} style={estilo} />
+          <ErrorCampo nombre="precioUnitarioManual" />
         </div>
         <div>
           <label htmlFor={identificador('cantidad')} className="mb-1 block text-sm">Cdad.</label>

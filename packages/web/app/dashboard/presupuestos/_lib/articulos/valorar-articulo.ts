@@ -133,13 +133,14 @@ export async function valorarArticulo(
 
   if (!articulo) return { ok: false, error: 'Artículo no encontrado' }
 
-  // Cdad son unidades del documento. Capturar medidas no acredita todavía
-  // una regla de metraje; ML y el M2 que no sea mosquitera de familia 053
-  // no se cobran como si fueran precios por UD.
-  const esMosquiteraM2 = articulo.tipoMetraje === 'M2' && articulo.familiaCodigo === '053'
+  // Cdad son unidades del documento. Capturar medidas no acredita todavía una regla
+  // de metraje para el resto de ML y M2: no se cobran como si fueran precios por UD.
+  // El compacto suelto COM017 usa los múltiplos y el mínimo de su ficha, como las mosquiteras.
+  const superficieAdmitida = articulo.tipoMetraje === 'M2' && (articulo.familiaCodigo === '053' ||
+    (articulo.familiaCodigo === '052' && entrada.codigo === 'COM017'))
   const medidasEnterasPositivas = typeof entrada.anchoMm === 'number' && Number.isInteger(entrada.anchoMm) && entrada.anchoMm > 0
     && typeof entrada.altoMm === 'number' && Number.isInteger(entrada.altoMm) && entrada.altoMm > 0
-  if ((articulo.tipoMetraje === 'ML' || articulo.tipoMetraje === 'M2') && !(esMosquiteraM2 && medidasEnterasPositivas)) {
+  if ((articulo.tipoMetraje === 'ML' || articulo.tipoMetraje === 'M2') && !(superficieAdmitida && medidasEnterasPositivas)) {
     return {
       ok: true,
       descripcion: articulo.descripcion,
@@ -193,7 +194,7 @@ export async function valorarArticulo(
       acabadoAplicado: null,
     }
   }
-  if (esMosquiteraM2) {
+  if (superficieAdmitida) {
     const metraje = metrajeSuperficie(entrada.anchoMm!, entrada.altoMm!, {
       multiploAnchoCm: Number(articulo.metrajeMultiploAncho ?? 0),
       multiploLargoCm: Number(articulo.metrajeMultiploLargo ?? 0),

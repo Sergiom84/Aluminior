@@ -28,6 +28,7 @@ export interface DatosAltaPresupuesto {
   readonly nombreLibre: string | null
   readonly obraTexto: string | null
   readonly tarifa: number
+  readonly descuento?: string
   readonly formaPago: string | null
   readonly observaciones: string | null
   readonly creadoPor: string | null
@@ -73,6 +74,7 @@ async function crearPresupuestoAltaConGanchos(
         nombreLibre: datos.nombreLibre,
         obraTexto: datos.obraTexto,
         tarifa: datos.tarifa,
+        descuento: datos.descuento ?? '0',
         formaPago: datos.formaPago,
         observaciones: datos.observaciones,
         estado: 'PENDIENTE',

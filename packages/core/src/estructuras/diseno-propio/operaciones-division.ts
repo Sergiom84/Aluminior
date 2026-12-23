@@ -5,6 +5,7 @@ import {
   TIPO_COTA, TIPO_NODO, type NodoDiseno, type PosicionTravesano,
 } from '../../despiece/diseno-propio/index.ts'
 import type { DisenoPropioModulo } from './composicion-visual.ts'
+import { claseTravesanoNuevo } from './clase-travesano.ts'
 import { normalizarArbolDiseno } from './normalizar.ts'
 
 export function siguienteIdLibre(nodos: readonly NodoDiseno[]): () => number {
@@ -51,7 +52,7 @@ export function dividirHuecoDisenoPropio(
     nuevos.push({
       id: tId, tipo: TIPO_NODO.travesano, contenidoEn: regionId,
       posicion: opciones.posicion, division: divId, orden: i + 1,
-      tipoCota: opciones.tipoCota, cota, material: 'M', clase: 'V',
+      tipoCota: opciones.tipoCota, cota, material: 'M', clase: claseTravesanoNuevo(nodos),
     })
   }
   for (let i = 0; i < numHuecos; i++) {
@@ -107,7 +108,7 @@ export function actualizarDivisionDisenoPropio(
     const tId = i === 0 ? claveDiv : sig()
     nuevosTravs.push({
       id: tId, tipo: TIPO_NODO.travesano, contenidoEn: contenedor,
-      posicion, division: claveDiv, orden: i + 1, tipoCota, cota, material: 'M', clase: 'V',
+      posicion, division: claveDiv, orden: i + 1, tipoCota, cota, material: 'M', clase: primero.clase ?? claseTravesanoNuevo(nodos),
     })
   }
   const nuevosHuecos: NodoDiseno[] = []

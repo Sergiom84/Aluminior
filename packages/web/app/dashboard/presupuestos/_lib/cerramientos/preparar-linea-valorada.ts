@@ -8,6 +8,7 @@ import { importesLineaCerramiento } from './importes-linea.ts'
 import { comisionDeLineas } from '../gastos/index.ts'
 import { configuracionTieneFiExplicito } from '@aluminior/core/estructuras'
 import { avisoVisibleLinea } from './aviso-linea.ts'
+import { acabadoAccesoriosPorDefecto } from './acabado-accesorios-defecto.ts'
 import { catalogoDespieceCargado } from '../estructuras/catalogo-despiece/cargado.ts'
 
 export const AVISO_FI_SIN_VALORAR =
@@ -29,9 +30,8 @@ export async function prepararLineaValorada(tx: ClienteEscritura, alta: AltaCerr
   }
   const tablas = await tx.execute<{ tabla: string | null }>(sql`SELECT to_regclass('public.lineas_cerramiento_resultados')::text AS tabla`)
   if (!tablas[0]?.tabla) throw new ErrorOperacionCerramiento('Falta aplicar la migración de resultados de cerramientos en este entorno')
-  const esEstructuraSimple = alta.configuracion.modulos.length === 1 && !alta.configuracion.modulos[0]?.compacto
   const acabadoAccesoriosCodigo = alta.datos.acabadoAccesoriosCodigo ??
-    (esEstructuraSimple && alta.datos.acabadoCodigo === 'L' ? 'L' : 'UNI')
+    acabadoAccesoriosPorDefecto(alta.datos.acabadoCodigo, alta.configuracion.modulos.length)
   const resultado = await valorarCerramiento(tx, { configuracion: alta.configuracion,
     // Sin selección explícita de herraje (p. ej. sin reglas herrajeConjuntos),
     // la ausencia de selección conserva SelecDefSN; no significa desmarcar todo.

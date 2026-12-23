@@ -22,6 +22,7 @@ import {
   inspeccionarDisenoPropio,
   type DivisionEditableDiseno, type HuecoEditableDiseno,
   type InspeccionDisenoPropio, type ModoHuecoEditable,
+  type TipoHojaPareja, type TipoHojaSuelta,
 } from './diseno-propio/inspeccionar.ts'
 import {
   actualizarDivisionDisenoPropio, cambiarBarrotilloHuecoDisenoPropio,
@@ -32,6 +33,7 @@ import {
 import {
   cotasHorizontalesDelDiseno, normalizarArbolDiseno, sembrarDisenoPropioModulo,
 } from './diseno-propio/sembrar.ts'
+import { disenoReproduceCatalogo, type PiezaCatalogo } from './diseno-propio/contraste-catalogo.ts'
 import { disenoPropioModuloValido } from './diseno-propio/validar.ts'
 import {
   VERSION_COMPOSICION_CERRAMIENTO, VERSION_CONFIGURACION_CERRAMIENTO,
@@ -41,12 +43,12 @@ export {
   actualizarDivisionDisenoPropio, cambiarBarrotilloHuecoDisenoPropio,
   cambiarHojaHuecoDisenoPropio, cambiarVidrioHuecoDisenoPropio,
   composicionVisualDisenoPropio, disenoPropioModuloValido,
-  dividirHuecoDisenoPropio, eliminarDivisionDisenoPropio,
+  disenoReproduceCatalogo, dividirHuecoDisenoPropio, eliminarDivisionDisenoPropio,
   inspeccionarDisenoPropio, lineasBarrotilloVisual,
   cotasHorizontalesDelDiseno, normalizarArbolDiseno, sembrarDisenoPropioModulo,
   type DisenoPropioModulo, type DivisionEditableDiseno, type HuecoEditableDiseno,
-  type InspeccionDisenoPropio, type ModoHuecoEditable,
-  type SegmentoBarrotillo, type SeleccionHojaHueco,
+  type InspeccionDisenoPropio, type ModoHuecoEditable, type PiezaCatalogo,
+  type SegmentoBarrotillo, type SeleccionHojaHueco, type TipoHojaPareja, type TipoHojaSuelta,
 }
 
 /** Plantilla de despiece generada para el módulo, o `null` si no lleva diseño propio. */
@@ -67,6 +69,26 @@ function alturaFijoAbajo(diseno: DisenoPropioModulo): number | null {
   return null
 }
 
+/**
+ * Lleva a la línea las cotas `FI`/`FS` del diseño antes de validarlo: en un
+ * `2OFI` recién añadido la línea aún no las tiene y el diseño no se podría medir.
+ */
+function escribirCotasEnLinea(
+  configuracion: ConfiguracionCerramiento,
+  id: string,
+  diseno: DisenoPropioModulo,
+): ConfiguracionCerramiento {
+  const modulo = configuracion.modulos.find(actual => actual.id === id)
+  if (!modulo || plantillaDiseno(modulo.estructuraCodigo)?.codigo === '1OFI') return configuracion
+  const cotas = cotasHorizontalesDelDiseno(modulo.estructuraCodigo, diseno)
+  if (Object.keys(cotas).length === 0) return configuracion
+  return {
+    ...configuracion,
+    modulos: configuracion.modulos.map(actual => actual.id === id
+      ? { ...actual, cotas: { ...actual.cotas, ...cotas } } : actual),
+  }
+}
+
 /** Misma escritura que `actualizarFiModuloCerramiento`: `fiMm` solo en `1OFI`. */
 function escribirFiEnLinea(
   configuracion: ConfiguracionCerramiento,
@@ -85,8 +107,8 @@ function escribirFiEnLinea(
 
 /**
  * Asigna o quita (`null`) el diseño propio de un módulo. En `1OFI` la altura
- * del fijo de abajo se escribe en `fiMm`. No aplica el cambio si el diseño
- * no cabe con esa altura.
+ * del fijo de abajo se escribe en `fiMm`; en el resto, `FI` y `FS` van a
+ * `cotas`. No aplica el cambio si el diseño no cabe con esas medidas.
  */
 export function actualizarDisenoPropioModuloCerramiento(
   configuracion: ConfiguracionCerramiento,
@@ -107,7 +129,8 @@ export function actualizarDisenoPropioModuloCerramiento(
     }
   }
   const altura = alturaFijoAbajo(disenoPropio)
-  const conLinea = altura === null ? configuracion : escribirFiEnLinea(configuracion, id, altura)
+  const conFi = altura === null ? configuracion : escribirFiEnLinea(configuracion, id, altura)
+  const conLinea = escribirCotasEnLinea(conFi, id, disenoPropio)
   const modulo = conLinea.modulos.find(m => m.id === id) ?? actual
   if (!disenoPropioModuloValido(disenoPropio, modulo.anchoMm, modulo.altoMm, cotasEfectivasModulo(modulo))) {
     return configuracion

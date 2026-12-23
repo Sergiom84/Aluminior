@@ -17,6 +17,7 @@ function destinatario(d: z.infer<typeof campos>, ctx: z.RefinementCtx) {
 }
 
 export const esquemaCabeceraAlta = campos.extend({
+  descuento: z.string().trim().regex(/^(?:\d{1,2}(?:\.\d{1,2})?|100(?:\.0{1,2})?)$/, 'Indica un descuento entre 0 y 100 con hasta dos decimales').default('0'),
   tarifa: z.coerce.number().int().min(1).max(9).default(1),
 }).superRefine(destinatario)
 

@@ -1,4 +1,5 @@
 'use client'
+import { useState } from 'react'
 
 import { atributosCampo, bordeCampo } from '../../_lib/campos.ts'
 import { MensajeError } from './mensaje-error.tsx'
@@ -138,15 +139,30 @@ export function CamposArticulo({
   err: Record<string, string[] | undefined>
   acabados: { codigo: string; descripcion: string }[]
 }) {
+  const [codigo, setCodigo] = useState('')
+  const varios = codigo === 'VARIOS'
   return (
     <div className={styles.fields}>
       <div className="col-span-3">
         <label htmlFor="articulo-codigo">Artículo</label>
         <input {...atributosCampo('codigo', err, 'articulo')} className={entrada}
           style={{ ...estilo, borderColor: bordeCampo('codigo', err, estilo.borderColor) }}
-          placeholder="PSM001" />
+          onChange={e => setCodigo(e.target.value.trim())}
+          placeholder="PSM001 o VARIOS" />
         <MensajeError campo="codigo" errores={err} prefijo="articulo" />
       </div>
+      {codigo === 'COM017' && <div className="col-span-3">
+        <label htmlFor="articulo-cargoVarios">Cargo VARIOS (€ por unidad)</label>
+        <input {...atributosCampo('cargoVarios', err, 'articulo')} type="number" min={0} step="0.01"
+          className={entrada} style={estilo} />
+        <MensajeError campo="cargoVarios" errores={err} prefijo="articulo" />
+      </div>}
+      {varios && <div style={{ gridColumn: '1 / -1' }}>
+        <label htmlFor="articulo-conceptoVarios">Descripción de VARIOS</label>
+        <textarea {...atributosCampo('conceptoVarios', err, 'articulo')} className={entrada}
+          maxLength={2000} rows={2} style={estilo} />
+        <MensajeError campo="conceptoVarios" errores={err} prefijo="articulo" />
+      </div>}
       <div className="col-span-3">
         <label htmlFor="articulo-acabadoCodigo">Acabado</label>
         <select id="articulo-acabadoCodigo" name="acabadoCodigo" defaultValue="" className={entrada} style={estilo}>
@@ -186,7 +202,7 @@ export function CamposArticulo({
       </div>
       <div className="col-span-3">
         <label htmlFor="articulo-cantidad">Cdad.</label>
-        <input {...atributosCampo('cantidad', err, 'articulo')} type="number" defaultValue={1} min={1} step={1}
+        <input {...atributosCampo('cantidad', err, 'articulo')} type="number" defaultValue={1} min={varios ? 0 : 1} step={1}
           className={`cifra ${entrada}`}
           style={{ ...estilo, borderColor: bordeCampo('cantidad', err, estilo.borderColor) }} />
         <MensajeError campo="cantidad" errores={err} prefijo="articulo" />

@@ -3,16 +3,17 @@
  * hojas practicables/oscilobatientes (`1 Hoja` o pareja `2O`), vidrio propio y
  * barrotillo interior (`BI`).
  */
-import { TIPO_COTA, TIPO_NODO, type NodoDiseno } from '../../despiece/diseno-propio/index.ts'
+import { esHojaPuerta, TIPO_COTA, TIPO_NODO, type NodoDiseno } from '../../despiece/diseno-propio/index.ts'
 import type { BarrotilloVisual } from '../diseno.ts'
 import type { DisenoPropioModulo } from './composicion-visual.ts'
+import type { TipoHojaPareja, TipoHojaSuelta } from './inspeccionar.ts'
 import { normalizarArbolDiseno } from './normalizar.ts'
 import { descendientesDe, siguienteIdLibre } from './operaciones-division.ts'
 
 export type SeleccionHojaHueco =
   | { readonly modo: 'fijo' }
-  | { readonly modo: 'hoja'; readonly tipoHoja: 1 | 2 | 5 | 6; readonly vierteaguas?: boolean; readonly manilla?: boolean }
-  | { readonly modo: 'pareja'; readonly tipoHoja: 8 | 9 }
+  | { readonly modo: 'hoja'; readonly tipoHoja: TipoHojaSuelta; readonly vierteaguas?: boolean; readonly manilla?: boolean }
+  | { readonly modo: 'pareja'; readonly tipoHoja: TipoHojaPareja }
 
 export function cambiarHojaHuecoDisenoPropio(
   diseno: DisenoPropioModulo,
@@ -32,6 +33,8 @@ export function cambiarHojaHuecoDisenoPropio(
   const base = nodos.filter(n => !desc.has(n.id))
   const sig = siguienteIdLibre(base)
   const nuevos: NodoDiseno[] = [...base]
+
+  const cierre = [seleccion.modo !== 'fijo' && esHojaPuerta(seleccion.tipoHoja) ? 'CM' : 'MI']
 
   const adjuntarSuperficie = (contenedorVidrio: number, conservar: boolean) => {
     const vId = sig()
@@ -55,7 +58,7 @@ export function cambiarHojaHuecoDisenoPropio(
       tipoHoja: seleccion.tipoHoja, clase: 'V',
       vierteaguas: seleccion.vierteaguas ?? true,
       cortes: [1, 1, 1, 1],
-      accesorios: (seleccion.manilla ?? true) ? ['MI'] : [],
+      accesorios: (seleccion.manilla ?? true) ? cierre : [],
     })
     adjuntarSuperficie(hojaId, true)
   } else {
@@ -65,8 +68,8 @@ export function cambiarHojaHuecoDisenoPropio(
       { id: divId, tipo: TIPO_NODO.travesano, contenidoEn: regionId, posicion: 'VI', division: divId, orden: 1, tipoCota: TIPO_COTA.equidistante, material: 'M', clase: null, invisible: true },
       { id: hIzq, tipo: TIPO_NODO.hueco, contenidoEn: regionId, division: divId, orden: 1 },
       { id: hDer, tipo: TIPO_NODO.hueco, contenidoEn: regionId, division: divId, orden: 2 },
-      { id: hojaIzq, tipo: TIPO_NODO.hoja, contenidoEn: hIzq, tipoHoja: seleccion.tipoHoja, clase: 'V', vierteaguas: true, cortes: [1, 1, 1, 1], accesorios: osciloIzq ? ['MI'] : [] },
-      { id: hojaDer, tipo: TIPO_NODO.hoja, contenidoEn: hDer, tipoHoja: seleccion.tipoHoja, clase: 'V', vierteaguas: true, cortes: [1, 1, 1, 1], accesorios: osciloIzq ? [] : ['MI'] },
+      { id: hojaIzq, tipo: TIPO_NODO.hoja, contenidoEn: hIzq, tipoHoja: seleccion.tipoHoja, clase: 'V', vierteaguas: true, cortes: [1, 1, 1, 1], accesorios: osciloIzq ? cierre : [] },
+      { id: hojaDer, tipo: TIPO_NODO.hoja, contenidoEn: hDer, tipoHoja: seleccion.tipoHoja, clase: 'V', vierteaguas: true, cortes: [1, 1, 1, 1], accesorios: osciloIzq ? [] : cierre },
     )
     adjuntarSuperficie(hojaIzq, true)
     adjuntarSuperficie(hojaDer, false)

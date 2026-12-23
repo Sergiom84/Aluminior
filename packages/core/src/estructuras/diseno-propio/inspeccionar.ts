@@ -10,10 +10,17 @@ import type { BarrotilloVisual, RectVisual } from '../diseno.ts'
 import { resolverGeometriaComposicion, type GeometriaComposicion } from '../geometria-composicion.ts'
 import { composicionVisualDisenoPropio, type DisenoPropioModulo } from './composicion-visual.ts'
 
+/** Hojas de ventana (1, 2, 5, 6) y de puerta (43, 44, 58). */
+export type TipoHojaSuelta = 1 | 2 | 5 | 6 | 43 | 44 | 58
+/** Parejas de ventana (8, 9) y de puerta (26). */
+export type TipoHojaPareja = 8 | 9 | 26
+const esSuelta = (tipo: number | undefined): tipo is TipoHojaSuelta => [1, 2, 5, 6, 43, 44, 58].includes(tipo ?? 0)
+const esPareja = (tipo: number | undefined): tipo is TipoHojaPareja => [8, 9, 26].includes(tipo ?? 0)
+
 export type ModoHuecoEditable =
   | { readonly modo: 'fijo' }
-  | { readonly modo: 'hoja'; readonly tipoHoja: 1 | 2 | 5 | 6; readonly vierteaguas: boolean; readonly manilla: boolean }
-  | { readonly modo: 'pareja'; readonly tipoHoja: 8 | 9; readonly indiceHoja: 1 | 2 }
+  | { readonly modo: 'hoja'; readonly tipoHoja: TipoHojaSuelta; readonly vierteaguas: boolean; readonly manilla: boolean }
+  | { readonly modo: 'pareja'; readonly tipoHoja: TipoHojaPareja; readonly indiceHoja: 1 | 2 }
 
 export interface DivisionEditableDiseno {
   readonly divisionId: number
@@ -41,6 +48,8 @@ export interface HuecoEditableDiseno {
 
 export interface InspeccionDisenoPropio {
   readonly valido: boolean
+  /** Marco de puerta (`PTA`): sus huecos admiten también hojas de puerta. */
+  readonly puerta?: boolean
   readonly divisiones: readonly DivisionEditableDiseno[]
   readonly huecos: readonly HuecoEditableDiseno[]
 }
@@ -117,14 +126,14 @@ export function inspeccionarDisenoPropio(
     const infoPareja = parejasPorHueco.get(regId)
 
     let contenido: ModoHuecoEditable = { modo: 'fijo' }
-    if (hoja && infoPareja && (hoja.tipoHoja === 8 || hoja.tipoHoja === 9)) {
+    if (hoja && infoPareja && esPareja(hoja.tipoHoja)) {
       contenido = { modo: 'pareja', tipoHoja: hoja.tipoHoja, indiceHoja: infoPareja.indice }
-    } else if (hoja && (hoja.tipoHoja === 1 || hoja.tipoHoja === 2 || hoja.tipoHoja === 5 || hoja.tipoHoja === 6)) {
+    } else if (hoja && esSuelta(hoja.tipoHoja)) {
       contenido = {
         modo: 'hoja',
         tipoHoja: hoja.tipoHoja,
         vierteaguas: hoja.vierteaguas ?? true,
-        manilla: hoja.accesorios !== undefined ? hoja.accesorios.includes('MI') : true,
+        manilla: hoja.accesorios !== undefined ? hoja.accesorios.length > 0 : true,
       }
     }
 
@@ -140,6 +149,6 @@ export function inspeccionarDisenoPropio(
     }
   })
 
-  return { valido: Boolean(geometria?.valido), divisiones, huecos }
+  return { valido: Boolean(geometria?.valido), puerta: raiz.tipoMarco === 'PTA', divisiones, huecos }
 }
 

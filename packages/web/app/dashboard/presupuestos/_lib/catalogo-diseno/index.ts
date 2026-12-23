@@ -5,7 +5,7 @@ import {
 } from '@aluminior/core/estructuras'
 import { construirCatalogoDiseno, estructurasSinDibujoDeCatalogo } from './construir.ts'
 
-type Db = Pick<ReturnType<typeof crearDb>, 'select'>
+type Db = Pick<ReturnType<typeof crearDb>, 'select' | 'selectDistinct'>
 
 /** El catálogo cambia solo al reimportar: basta refrescarlo cada pocos minutos. */
 const VIGENCIA_MS = 5 * 60 * 1000
@@ -17,7 +17,7 @@ interface CatalogoLeido {
 let cache: { leido: number; datos: Promise<CatalogoLeido> } | null = null
 
 async function leer(db: Db): Promise<CatalogoLeido> {
-  const [estructuras, nodos, cotas] = await Promise.all([
+  const [estructuras, nodos, cotas, piezas] = await Promise.all([
     db.select({
       codigo: schema.estructuras.codigo,
       descripcion: schema.estructuras.descripcion,
@@ -31,9 +31,16 @@ async function leer(db: Db): Promise<CatalogoLeido> {
       simbolo: schema.estructuraCotas.simbolo,
       nombre: schema.estructuraCotas.nombre,
     }).from(schema.estructuraCotas),
+    db.selectDistinct({
+      estructuraCodigo: schema.estructuraPlantillaCatalogo.estructuraCodigo,
+      componente: schema.estructuraPlantillaCatalogo.componente,
+      tipoHoja: schema.estructuraPlantillaCatalogo.tipoHoja,
+      grupoIzquierdo: schema.estructuraPlantillaCatalogo.grupoIzquierdo,
+      grupoDerecho: schema.estructuraPlantillaCatalogo.grupoDerecho,
+    }).from(schema.estructuraPlantillaCatalogo),
   ])
   return {
-    plantillas: construirCatalogoDiseno(estructuras, nodos, cotas),
+    plantillas: construirCatalogoDiseno(estructuras, nodos, cotas, piezas),
     sinDibujo: estructurasSinDibujoDeCatalogo(estructuras, nodos, cotas),
   }
 }

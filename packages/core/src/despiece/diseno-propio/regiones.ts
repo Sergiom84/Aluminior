@@ -5,8 +5,15 @@
  */
 import { TIPO_COTA, TIPO_NODO, type NodoDiseno, type PosicionTravesano } from './tipos.ts'
 
-/** Grupo de plantilla del perfil vecino: marco vertical, marco horizontal o travesaño. */
-export type Vecino = 'MV' | 'MH' | 'TMP'
+/**
+ * Grupo de plantilla del perfil vecino: marco vertical, marco horizontal o travesaño;
+ * `MG` y `TMG` son el marco y el travesaño de puerta.
+ */
+export type Vecino = 'MV' | 'MH' | 'TMP' | 'MG' | 'TMG'
+
+export const esMarcoPuerta = (raiz: NodoDiseno) => raiz.tipoMarco === 'PTA'
+export const esTravesanoPuerta = (n: NodoDiseno) => n.clase === 'P'
+export const grupoTravesano = (n: NodoDiseno): Vecino => esTravesanoPuerta(n) ? 'TMG' : 'TMP'
 
 export interface Region {
   largo: string
@@ -70,7 +77,8 @@ export function resolverRegiones(nodos: readonly NodoDiseno[], raiz: NodoDiseno)
     if (!d) throw new DisenoNoSoportado('hueco sin travesaño')
     d.huecos.push(n)
   }
-  const regiones = new Map<number, Region>([[raiz.id, { largo: 'L', ancho: 'A', izquierda: 'MV', derecha: 'MV', superior: 'MH', inferior: 'MH' }]])
+  const vertical: Vecino = esMarcoPuerta(raiz) ? 'MG' : 'MV', horizontal: Vecino = esMarcoPuerta(raiz) ? 'MG' : 'MH'
+  const regiones = new Map<number, Region>([[raiz.id, { largo: 'L', ancho: 'A', izquierda: vertical, derecha: vertical, superior: horizontal, inferior: horizontal }]])
   const divisiones = new Map<number, Division>()
   while (pendientes.size > 0) {
     const antes = pendientes.size
@@ -84,9 +92,10 @@ export function resolverRegiones(nodos: readonly NodoDiseno[], raiz: NodoDiseno)
       d.huecos.forEach((h, i) => {
         // Al otro lado de una separación invisible sigue estando el perfil del contenedor.
         const primero = d.invisible || i === 0, ultimo = d.invisible || i === d.huecos.length - 1
+        const antes = primero ? null : grupoTravesano(d.travesanos[i - 1]!), despues = ultimo ? null : grupoTravesano(d.travesanos[i]!)
         regiones.set(h.id, d.horizontal
-          ? { ...region, largo: m[i]!, superior: primero ? region.superior : 'TMP', inferior: ultimo ? region.inferior : 'TMP' }
-          : { ...region, ancho: m[i]!, izquierda: primero ? region.izquierda : 'TMP', derecha: ultimo ? region.derecha : 'TMP' })
+          ? { ...region, largo: m[i]!, superior: antes ?? region.superior, inferior: despues ?? region.inferior }
+          : { ...region, ancho: m[i]!, izquierda: antes ?? region.izquierda, derecha: despues ?? region.derecha })
       })
       divisiones.set(clave, { ...d, region })
       pendientes.delete(clave)

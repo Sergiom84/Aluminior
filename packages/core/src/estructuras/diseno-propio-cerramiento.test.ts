@@ -211,9 +211,9 @@ describe('diseño propio guardado en el módulo del cerramiento (DS4)', () => {
 
   it('rechaza diseños fuera de alcance de DS4, cotas fuera de rango y configuraciones v1/v2 con `disenoPropio`', () => {
     const base = crearConfiguracionCerramiento(plantillaDiseno('0')!)
-    // Marco de puerta (`PTA`) está fuera del alcance actual del generador DS4.
+    // El marco `3C` está fuera del alcance actual del generador DS4.
     const puerta: readonly NodoDiseno[] = [
-      { id: 0, tipo: TIPO_NODO.marco, contenidoEn: -1, tipoMarco: 'PTA', cortes: [1, 1, 1, 1] },
+      { id: 0, tipo: TIPO_NODO.marco, contenidoEn: -1, tipoMarco: '3C', cortes: [1, 1, 1, 1] },
       { id: 1, tipo: TIPO_NODO.vidrio, contenidoEn: 0, vidrio: null },
     ]
     expect(disenoPropioModuloValido({ nodos: puerta }, 1200, 1200)).toBe(false)

@@ -35,7 +35,9 @@ export function aplicarBorrador(configuracion: ConfiguracionCerramiento, borrado
       .map(c => [c, borrador[c]])) as CambiosMaterial
     const complementos: CambiosComplementosModulo = {}
     if (Object.hasOwn(borrador, 'compacto')) complementos.compacto = borrador.compacto
+    if (Object.hasOwn(borrador, 'tuboSuperior')) complementos.tuboSuperior = borrador.tuboSuperior
     if (Object.hasOwn(borrador, 'tapajuntas')) complementos.tapajuntas = borrador.tapajuntas
+    if (Object.hasOwn(borrador, 'mosquitera')) complementos.mosquitera = borrador.mosquitera
     for (const destino of destinos) {
       const previo = siguiente.modulos.find(item => item.id === destino)
       siguiente = actualizarModuloCerramiento(siguiente, destino, medidas)
@@ -101,7 +103,9 @@ export function aplicarElementoATodos(configuracion: ConfiguracionCerramiento, b
   })
   siguiente = asignarComplementosModulos(siguiente, ids, {
     compacto: origen.compacto ?? null,
+    tuboSuperior: origen.tuboSuperior ?? null,
     tapajuntas: origen.tapajuntas ?? null,
+    mosquitera: origen.mosquitera ?? null,
   })
   return esConfiguracionCerramiento(siguiente, catalogo) ? siguiente : null
 }

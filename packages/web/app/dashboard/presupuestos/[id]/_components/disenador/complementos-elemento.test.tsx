@@ -29,6 +29,15 @@ describe('complementos del elemento', () => {
     expect(html).toContain('185')
   })
 
+  it('ofrece la mosquitera del catálogo y marca la guardada', () => {
+    const pintar = (m: ModuloCerramiento) => renderToStaticMarkup(createElement(ComplementosElemento, {
+      modulo: m, borrador: {}, onChange: () => undefined,
+      catalogo: { ...catalogo, mosquiteras: [{ codigo: 'PSM001', descripcion: '(PS) MOSQUITERA ENROLLABLE' }] },
+    }))
+    expect(pintar(modulo)).toContain('<option value="PSM001">PSM001 · (PS) MOSQUITERA ENROLLABLE</option>')
+    expect(pintar({ ...modulo, mosquitera: { estructuraCodigo: 'PSM001' } })).toContain('<option value="PSM001" selected="">')
+  })
+
   it('conserva la guía antigua guardada con el código del perfil', () => {
     const html = renderToStaticMarkup(createElement(ComplementosElemento, {
       modulo: { ...modulo, compacto: { estructuraCodigo: 'COM001', altoCajonMm: 155, guiaIzquierda: 'PSG100' } },

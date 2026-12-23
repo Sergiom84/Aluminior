@@ -25,5 +25,7 @@ export const FIJOS_CATALOGO: readonly PlantillaDiseno[] = verificados.map(
   ([codigo, descripcion, familiaCodigo, anchoMm, altoMm, filas, columnas]) => ({
     codigo, descripcion, familiaCodigo, anchoMm, altoMm, familia: 'FIJOS',
     composicion: rejilla(filas, columnas),
+    // El marco de un fijo de corredera es otro (`FILH`/`FISH`, o de corte recto en `FC`): el diseño lo haría de ventana.
+    ...(familiaCodigo === '009' ? { disenoEspecifico: false } : {}),
   }),
 )

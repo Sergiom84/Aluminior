@@ -10,6 +10,7 @@ import { actualizarTotales } from '../totales.ts'
 import { persistirManoObra, type SnapshotManoObra } from '../mano-obra/index.ts'
 import { prepararAltaCerramiento, type AltaCerramiento } from './alta-cerramiento.ts'
 import { configuracionTieneFiExplicito, descripcionGrupo, type UnionVisual } from '@aluminior/core/estructuras'
+import { importesPvpManual } from './importes-linea.ts'
 import { leerNombresDescripcion } from './nombres-descripcion.ts'
 import { registrarValoracion } from '../registro-valoracion/index.ts'
 
@@ -29,6 +30,8 @@ export interface EntradaEdicionCerramiento {
   horasFabricacion: string
   horasColocacion: string
   precioHoraColocacion?: string | null
+  /** `null` vuelve al cálculo; sin el campo, una línea con PVP manual no se toca. */
+  precioUnitarioManual?: string | null
   catalogoUniones?: readonly UnionVisual[]
 }
 
@@ -44,6 +47,7 @@ export interface EdicionCerramientoPreparada {
   alta: AltaCerramiento
   manoObra: readonly SnapshotManoObra[]
   aviso: string
+  precioUnitarioManual?: string | null
 }
 
 /** Caso de uso completo: valida, resuelve la mano de obra y delega una única escritura atómica. */
@@ -75,11 +79,11 @@ export async function actualizarCerramiento(
       acabadoCodigo: alta.alta.datos.acabadoCodigo,
     }))
     await escribirEdicionPreparada(tx, { ...entrada, alta: { ...alta.alta, descripcion },
-      manoObra: preparada.manoObra, aviso: preparada.aviso ?? '',
+      manoObra: preparada.manoObra, aviso: entrada.precioUnitarioManual ? '' : preparada.aviso ?? '',
       ...(preparada.estado === 'VALORADA'
         ? { resultado: preparada.resultado, importes: preparada.importes }
         : {}) })
-    return { ok: true, aviso: preparada.aviso ?? 'Cerramiento actualizado' }
+    return { ok: true, aviso: (entrada.precioUnitarioManual ? null : preparada.aviso) ?? 'Cerramiento actualizado' }
   })
 }
 
@@ -99,12 +103,14 @@ type EdicionValorada = EdicionCerramientoPreparada & {
   importes: { precioUnitario: string | null; total: string | null; valoracionCompleta: boolean }
 }
 
-async function lineaEditable(tx: ClienteEscritura, entrada: { lineaId: string; presupuestoId: string }) {
+async function lineaEditable(tx: ClienteEscritura,
+  entrada: { lineaId: string; presupuestoId: string; precioUnitarioManual?: string | null }) {
   const [linea] = await tx.select().from(schema.lineas).where(and(
     eq(schema.lineas.id, entrada.lineaId), eq(schema.lineas.presupuestoId, entrada.presupuestoId),
     eq(schema.lineas.tipo, 'CERRAMIENTO'),
   )).limit(1)
-  if (linea && (Number(linea.descuento) !== 0 || Number(linea.descuento2) !== 0 || linea.pvpManual))
+  if (linea && (Number(linea.descuento) !== 0 || Number(linea.descuento2) !== 0 ||
+    (linea.pvpManual && entrada.precioUnitarioManual === undefined)))
     throw new ErrorOperacionCerramiento('La revaloración de un cerramiento con descuentos o precio manual no está disponible')
   return linea
 }
@@ -121,13 +127,18 @@ async function escribirEdicionPreparada(tx: ClienteEscritura,
         if (actual) throw new ErrorOperacionCerramiento('La línea valorada requiere una revaloración completa')
       }
     }
+    const manual = entrada.precioUnitarioManual ?? null
+    const importes = manual !== null ? importesPvpManual(manual, entrada.cantidad)
+      : 'resultado' in entrada ? entrada.importes
+      : { precioUnitario: null, total: null, valoracionCompleta: false }
     await tx.update(schema.lineas).set({
       descripcion: entrada.alta.descripcion,
       referencia: entrada.referencia,
       cantidad: String(entrada.cantidad),
       anchoMm: entrada.alta.anchoMm,
       altoMm: entrada.alta.altoMm,
-      ...('resultado' in entrada ? entrada.importes : { precioUnitario: null, total: null, valoracionCompleta: false }),
+      ...importes,
+      pvpManual: manual !== null,
       avisoValoracion: entrada.aviso,
     }).where(eq(schema.lineas.id, entrada.lineaId))
 
@@ -145,10 +156,9 @@ async function escribirEdicionPreparada(tx: ClienteEscritura,
       await persistirManoObra(tx, entrada.lineaId, entrada.manoObra)
     }
     await actualizarTotales(tx, entrada.presupuestoId)
-    const importes = 'resultado' in entrada ? entrada.importes : { precioUnitario: null, total: null, valoracionCompleta: false }
     registrarValoracion({ operacion: 'edicion', presupuestoId: entrada.presupuestoId, lineaId: entrada.lineaId,
       tipo: 'CERRAMIENTO', articulo: null, cantidad: entrada.cantidad, anchoMm: entrada.alta.anchoMm, altoMm: entrada.alta.altoMm,
-      ...importes, pvpManual: false, aviso: entrada.aviso || null, cerramiento: entrada.alta,
+      ...importes, pvpManual: manual !== null, aviso: entrada.aviso || null, cerramiento: entrada.alta,
       ...('resultado' in entrada ? { resultado: entrada.resultado } : {}) })
     return true
 }

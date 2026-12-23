@@ -1,5 +1,5 @@
 /**
- * Filas de las hojas de un diseño propio. Alcance demostrado: hoja de ventana
+ * Filas de las hojas de un diseño propio. Alcance demostrado: hoja de ventana o de puerta
  * abatible u oscilobatiente sola, y la pareja de dos hojas con una
  * oscilobatiente; siempre de apertura interior y a inglete.
  */
@@ -15,23 +15,35 @@ type Herraje = 'abatible' | 'oscilobatiente' | 'pasiva'
 const HOJA_SOLA: Record<number, { mano: Mano; herraje: Herraje }> = {
   1: { mano: 'D', herraje: 'abatible' }, 2: { mano: 'I', herraje: 'abatible' },
   5: { mano: 'D', herraje: 'oscilobatiente' }, 6: { mano: 'I', herraje: 'oscilobatiente' },
+  43: { mano: 'D', herraje: 'oscilobatiente' }, 44: { mano: 'I', herraje: 'oscilobatiente' }, 58: { mano: 'I', herraje: 'abatible' },
 }
-/** Parejas: 8 lleva la oscilobatiente a la derecha y 9 a la izquierda. La izquierda es siempre la hoja 1. */
-const PAREJA: Record<number, { oscilobatiente: 1 | 2 }> = { 8: { oscilobatiente: 2 }, 9: { oscilobatiente: 1 } }
+/** Parejas: 8 (26 en puerta) lleva la oscilobatiente a la derecha y 9 a la izquierda. La izquierda es siempre la hoja 1. */
+const PAREJA: Record<number, { oscilobatiente: 1 | 2 }> = { 8: { oscilobatiente: 2 }, 9: { oscilobatiente: 1 }, 26: { oscilobatiente: 2 } }
+const HOJAS_PUERTA: ReadonlySet<number> = new Set([26, 43, 44, 58])
+/** Hoja de puerta: otros perfiles, escuadra, retenedor, mano de obra y cerradura que la de ventana. */
+export const esHojaPuerta = (tipoHoja: number | undefined) => HOJAS_PUERTA.has(tipoHoja ?? 0)
 export const esTipoPareja = (tipoHoja: number | undefined) => PAREJA[tipoHoja ?? 0] !== undefined
 
-/** Módulos de mano de obra de la hoja (`DisVidrio` de sus filas `infMOmof`). */
-const MODULOS_MO = { abatible: ['10', '29'], oscilobatiente: ['22', '37'] } as const
-/** `lstAccDis`: accesorios de diseño con fila propia; `MI` es la manilla. */
-const ACCESORIOS: Record<string, { articulo: string; componente: string }> = { MI: { articulo: '310', componente: '130' } }
+/** Perfiles (`articulo`, `componente`), grupo y módulos de mano de obra (`DisVidrio` de sus filas `infMOmof`). */
+const CLASE_HOJA = {
+  ventana: { grupo: 'HP', vertical: ['10', '25'], horizontal: ['15', '26'], escuadra: [ARTICULO_ESCUADRA, '58'], retenedor: ['85', '52'], abatible: ['10', '29'], oscilobatiente: ['22', '37'] },
+  puerta: { grupo: 'HG', vertical: ['39', '25P'], horizontal: ['38', '26P'], escuadra: ['106', '59'], retenedor: ['86', '53'], abatible: ['12', '31'], oscilobatiente: ['23', '38'] },
+} as const
+const claseDe = (tipoHoja: number | undefined) => CLASE_HOJA[esHojaPuerta(tipoHoja) ? 'puerta' : 'ventana']
+const pieza = ([articulo, componente]: readonly [string, string]) => ({ articulo, componente })
+/** `lstAccDis`: accesorios de diseño con fila propia; `MI` es la manilla de ventana y `CM` el de puerta. */
+const ACCESORIOS: Record<string, { articulo: string; componente: string }> = {
+  MI: { articulo: '310', componente: '130' }, CM: { articulo: '313', componente: '133' },
+}
 /** Hojas a cada lado en las filas informativas (`DisVidrio`). */
 const VECINAS = { sola: '0-0', pareja: '1-1' } as const
 
 /** Filas de la hoja de las que cuelga su vidrio. */
-export interface FilasHoja { vertical: number; superior: number; tipoHoja: string }
+export interface FilasHoja { vertical: number; superior: number; tipoHoja: string; grupo: string }
 
 function comprobarHoja(n: NodoDiseno) {
-  if ((n.clase ?? 'V') !== 'V') throw new DisenoNoSoportado('hoja que no es de ventana')
+  // En las puertas de catálogo la clase es `V` o `B` según la estructura, con las mismas filas.
+  if ((n.clase ?? 'V') !== 'V' && !(n.clase === 'B' && esHojaPuerta(n.tipoHoja))) throw new DisenoNoSoportado('hoja que no es de ventana')
   if (n.aperturaExterior) throw new DisenoNoSoportado('hoja de apertura exterior')
   if (n.hojaInferior) throw new DisenoNoSoportado('hoja con hoja inferior')
   if (!(n.cortes ?? [1, 1, 1, 1]).every(c => c === 1)) throw new DisenoNoSoportado('hoja que no va a inglete')
@@ -51,17 +63,19 @@ interface Papel {
 function emitirPerfiles(e: Emisor, n: NodoDiseno, r: Region, p: Papel): FilasHoja {
   comprobarHoja(n)
   const tipoHoja = String(n.tipoHoja), pareja = p.numero > 0, vecinas = pareja ? VECINAS.pareja : VECINAS.sola
+  const clase = claseDe(n.tipoHoja)
   const hoja = { tipoHoja, mano: p.mano, hoja: p.numero, grupo: 'HP' }
+  const perfilVertical = { ...pieza(clase.vertical), grupo: clase.grupo }, perfilHorizontal = { ...pieza(clase.horizontal), grupo: clase.grupo }
   const enLargo = { posicionTrabajo: 'L', referenciaLargo: REFERENCIA.largo, formulaLargo: r.largo, formulaReferenciaLargo: sobreReferencia(r.largo), grupoIzquierdo: r.superior, grupoDerecho: r.inferior }
   // Los horizontales de una pareja llevan además el grupo del batiente.
   const enAncho = {
     posicionTrabajo: 'A', referenciaLargo: REFERENCIA.ancho, formulaLargo: r.ancho, formulaReferenciaLargo: sobreReferencia(r.ancho),
     grupoIzquierdo: r.izquierda, grupoDerecho: r.derecha, ...(pareja ? { gruposAdicionales: ['B', null, null, null] } : {}),
   }
-  const vertical = e.fila({ ...hoja, ...enLargo, articulo: '10', componente: '25', funcion: 'HV' })
-  e.fila({ ...hoja, ...enLargo, articulo: '10', componente: '25', funcion: 'HV' })
-  const superior = e.fila({ ...hoja, ...enAncho, articulo: '15', componente: '26', funcion: 'HH' })
-  e.fila({ ...hoja, ...enAncho, articulo: '15', componente: '26', funcion: 'HH' })
+  const vertical = e.fila({ ...hoja, ...enLargo, ...perfilVertical, funcion: 'HV' })
+  e.fila({ ...hoja, ...enLargo, ...perfilVertical, funcion: 'HV' })
+  const superior = e.fila({ ...hoja, ...enAncho, ...perfilHorizontal, funcion: 'HH' })
+  e.fila({ ...hoja, ...enAncho, ...perfilHorizontal, funcion: 'HH' })
   e.fila({ ...hoja, ...enAncho, articulo: '73', componente: '51', funcion: 'infHH', cantidad: 2 })
   if (n.vierteaguas) {
     e.fila({ ...hoja, ...SIN_APOYO, articulo: '47', componente: '29', funcion: 'HH', posicionTrabajo: 'A', referenciaLargo: superior, formulaLargo: r.ancho, formulaReferenciaLargo: 'REF', grupo: 'VAG' })
@@ -80,16 +94,16 @@ function emitirPerfiles(e: Emisor, n: NodoDiseno, r: Region, p: Papel): FilasHoj
     e.fila({ ...hoja, ...enLargo, articulo: '94', componente: 'OBP', funcion: 'HV' })
     e.fila({ ...hoja, ...enAncho, articulo: '168', componente: 'OBPH', funcion: 'HH' })
   }
-  e.fila({ ...hoja, ...enLargo, articulo: ARTICULO_ESCUADRA, componente: '58', funcion: 'infHAesc', cantidad: 4, grupo: null })
+  e.fila({ ...hoja, ...enLargo, ...pieza(clase.escuadra), funcion: 'infHAesc', cantidad: 4, grupo: null })
   if (p.herraje === 'abatible') {
-    e.fila({ ...hoja, ...enLargo, articulo: '85', componente: '52', funcion: 'infHAB', disVidrio: vecinas, grupo: null })
+    e.fila({ ...hoja, ...enLargo, ...pieza(clase.retenedor), funcion: 'infHAB', disVidrio: vecinas, grupo: null })
     e.fila({ ...hoja, ...enLargo, articulo: '89', componente: '56', funcion: 'infHAB', disVidrio: vecinas })
   }
-  if (p.batiente) e.fila({ ...hoja, ...enLargo, mano: p.batiente.manoRetenedor, articulo: '85', componente: '52', funcion: 'infHAB', disVidrio: vecinas, grupo: null })
+  if (p.batiente) e.fila({ ...hoja, ...enLargo, mano: p.batiente.manoRetenedor, ...pieza(clase.retenedor), funcion: 'infHAB', disVidrio: vecinas, grupo: null })
   for (const a of n.accesorios ?? []) {
     e.alFinal({ ...ACCESORIOS[a]!, ...SIN_APOYO, tipoHoja, funcion: `AccDis${a}`, posicionTrabajo: 'L', formulaLargo: r.largo })
   }
-  return { vertical, superior, tipoHoja }
+  return { vertical, superior, tipoHoja, grupo: clase.grupo }
 }
 
 /** Zona de apertura: informativa, mide el hueco entero que ocupan la hoja o la pareja. */
@@ -108,7 +122,7 @@ export function emitirHoja(e: Emisor, n: NodoDiseno, r: Region, enMarco: boolean
   if (!tipo) throw new DisenoNoSoportado(`hoja de tipo ${n.tipoHoja ?? 0}`)
   const filas = emitirPerfiles(e, n, r, { ...tipo, numero: 0 })
   emitirZonaApertura(e, filas.tipoHoja, r, enMarco, VECINAS.sola)
-  for (const modulo of MODULOS_MO[tipo.herraje === 'oscilobatiente' ? 'oscilobatiente' : 'abatible']) {
+  for (const modulo of claseDe(n.tipoHoja)[tipo.herraje === 'oscilobatiente' ? 'oscilobatiente' : 'abatible']) {
     e.manoObra({ tipoHoja: filas.tipoHoja, disVidrio: modulo, referenciaLargo: REFERENCIA.largo, formulaLargo: r.largo, formulaAncho: r.ancho, formulaReferenciaLargo: sobreReferencia(r.largo) })
   }
   return filas
@@ -130,9 +144,10 @@ export function emitirHojaDePareja(e: Emisor, h: HojaDePareja, numero: 1 | 2, co
   })
   if (numero === 2) return filas
   emitirZonaApertura(e, filas.tipoHoja, conjunto, enMarco, VECINAS.pareja)
+  const clase = claseDe(h.nodo.tipoHoja)
   const manoObra = { tipoHoja: filas.tipoHoja, hoja: 1, referenciaLargo: REFERENCIA.largo, formulaLargo: h.region.largo, formulaReferenciaLargo: sobreReferencia(h.region.largo) }
-  e.manoObra({ ...manoObra, disVidrio: '22', formulaAncho: h.region.ancho })
-  e.manoObra({ ...manoObra, disVidrio: '10', formulaAncho: h.region.ancho })
-  e.manoObra({ ...manoObra, disVidrio: '37', formulaAncho: conjunto.ancho })
+  e.manoObra({ ...manoObra, disVidrio: clase.oscilobatiente[0], formulaAncho: h.region.ancho })
+  e.manoObra({ ...manoObra, disVidrio: clase.abatible[0], formulaAncho: h.region.ancho })
+  e.manoObra({ ...manoObra, disVidrio: clase.oscilobatiente[1], formulaAncho: conjunto.ancho })
   return filas
 }

@@ -106,6 +106,28 @@ describe('edición atómica de un CERRAMIENTO', () => {
     ])
   })
 
+  it('pone, conserva y quita el PVP manual al editar, y no lo pierde si el llamador no lo conoce', async () => {
+    const editar = (cambios: { cantidad?: number; precioUnitarioManual?: string | null }) => actualizarCerramiento(db, {
+      presupuestoId, lineaId, configuracionSerializada: JSON.stringify(configuracion(1800, 1450)),
+      serieCodigo: 'QA-RPT', vidrioCodigo: 'V420AGS4', acabadoCodigo: 'MAD', varianteAcristalamiento: '1',
+      referencia: 'COCINA', cantidad: 2, horasFabricacion: '0', horasColocacion: '0', ...cambios,
+    })
+    const leer = async () => (await db.select().from(schema.lineas).where(eq(schema.lineas.id, lineaId)))[0]!
+
+    expect((await editar({ precioUnitarioManual: '4460.65' })).ok).toBe(true)
+    expect(await leer()).toMatchObject({ pvpManual: true, total: '8921.30', valoracionCompleta: true })
+    expect(Number((await leer()).precioUnitario)).toBe(4460.65)
+
+    await expect(editar({})).rejects.toThrow('precio manual')
+    expect(await leer()).toMatchObject({ pvpManual: true, total: '8921.30' })
+
+    expect((await editar({ cantidad: 3, precioUnitarioManual: '4460.65' })).ok).toBe(true)
+    expect(await leer()).toMatchObject({ pvpManual: true, total: '13381.95' })
+
+    expect((await editar({ precioUnitarioManual: null })).ok).toBe(true)
+    expect(await leer()).toMatchObject({ pvpManual: false, precioUnitario: null, total: null, valoracionCompleta: false })
+  })
+
   it('rechaza presupuesto ajeno y tipos distintos de CERRAMIENTO', async () => {
     const alta = preparar(1300, 1300)
     expect(await escribirEdicionCerramiento(db, {

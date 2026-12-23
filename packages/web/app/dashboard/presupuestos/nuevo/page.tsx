@@ -86,6 +86,11 @@ export default function NuevoPresupuesto() {
             </div>
 
             <div className="al-span-2">
+              <label htmlFor="descuento">Descuento general (%)</label>
+              <input id="descuento" name="descuento" type="number" min={0} max={100} step="0.01"
+                required defaultValue={0} className={entrada} style={estilo} />
+            </div>
+            <div className="al-span-2">
               <label htmlFor="formaPago">Forma de pago</label>
               <SelectorFormaPago id="formaPago" className={entrada} style={estilo} />
             </div>

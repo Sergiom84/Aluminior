@@ -28,6 +28,8 @@ export interface HuecoVisual {
   apertura: AperturaVisual
   /** Por defecto, toda hoja móvil conserva manilla y un fijo no la tiene. */
   manilla?: boolean
+  /** `TipoHoja` del catálogo cuando la apertura no lo dice: las hojas de puerta se dibujan como las de ventana. */
+  tipoHoja?: number
   /** Barrotillo interior del cristal (`BI` en Diseño V3). */
   barrotillo?: BarrotilloVisual
 }
@@ -68,7 +70,16 @@ export interface PlantillaDiseno {
   anchoMm: number
   altoMm: number
   composicion: NodoVisual
+  /** `TipoMarco` cuando no es el de ventana (`NOR`): `PTA` en puertas, `3C`, `VEN`… */
+  marco?: string
+  /** `TravVP` de sus travesaños (`P` de puerta) cuando no es el que corresponde a su marco. */
+  claseTravesano?: ClaseTravesano
+  /** `false`: su diseño sembrado no reproduce el despiece de catálogo, así que no se ofrece editarlo. */
+  disenoEspecifico?: boolean
 }
+
+/** Travesaño de ventana, de puerta, o estructura que mezcla los dos. */
+export type ClaseTravesano = 'V' | 'P' | 'mixta'
 
 export interface UnionVisual {
   codigo: string

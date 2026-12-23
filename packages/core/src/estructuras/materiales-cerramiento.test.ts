@@ -68,6 +68,21 @@ describe('materiales por elemento', () => {
     expect(serieEfectivaUnion(c, c.uniones[0], { serieCodigo: 'ELEGANTPVC' })).toBe('ELEGANTPVC')
   })
 
+  it('conserva el alto de hueco y el tubo superior solo en el módulo elegido', () => {
+    const base = a1a2b1()
+    const id = base.modulos[1]!.id
+    const c = asignarComplementosModulos(base, [id], { tuboSuperior: 'GMTUB60X60' })
+    expect(esConfiguracionCerramiento(c)).toBe(true)
+    expect(c.modulos[1]!.altoMm).toBe(base.modulos[1]!.altoMm)
+    expect(accesoriosEfectivosModulo(c.modulos[1]!, { acabadoCodigo: 'L' })).toEqual([
+      { estructura: 'GMTUB60X60', acabado: 'L', opciones: ['G1O1'] },
+    ])
+    expect(accesoriosEfectivosModulo(c.modulos[0]!, {})).toEqual([])
+    expect(asignarComplementosModulos(c, [id], { tuboSuperior: null }).modulos[1]!.tuboSuperior).toBeUndefined()
+    for (const cambio of [{ altoMm: 60 }, { tuboSuperior: 'OTRO' }, { compacto: { estructuraCodigo: 'COM001', altoCajonMm: 155 } }])
+      expect(esConfiguracionCerramiento({ ...c, modulos: c.modulos.map(m => m.id === id ? { ...m, ...cambio } : m) })).toBe(false)
+  })
+
   it('asigna y valida compacto y tapajuntas por módulo en v3', () => {
     const cadena = crearConfiguracionCerramiento(plantillaDiseno('2O')!)
     const c = asignarComplementosModulos(cadena, ['modulo-1'], {

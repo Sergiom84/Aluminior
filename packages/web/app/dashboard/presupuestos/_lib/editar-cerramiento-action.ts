@@ -45,6 +45,7 @@ export async function editarCerramiento(
       horasFabricacion: p.data.horasFabricacion,
       horasColocacion: p.data.horasColocacion,
       precioHoraColocacion: p.data.precioHoraColocacion,
+      precioUnitarioManual: p.data.precioUnitarioManual,
       catalogoUniones: (await leerCatalogoUniones()).uniones,
     })
     if (!resultado.ok) return resultado

@@ -52,8 +52,11 @@ export async function altaLinea(db: ReturnType<typeof crearDb>, d: EntradaAltaLi
       if (!valoracion.ok) {
         return { ok: false, errores: { codigo: [valoracion.error] } }
       }
-      descripcion = valoracion.descripcion
-      if (d.precioUnitarioManual != null) {
+      descripcion = d.codigo === 'VARIOS' && d.conceptoVarios ? d.conceptoVarios : valoracion.descripcion
+      if (d.codigo === 'VARIOS' && d.cantidad === 0 && d.conceptoVarios) {
+        precioUnitario = 0
+        pvpManual = true
+      } else if (d.precioUnitarioManual != null) {
         precioUnitario = Number(d.precioUnitarioManual)
         aviso = null
         pvpManual = true
@@ -108,6 +111,7 @@ export async function altaLinea(db: ReturnType<typeof crearDb>, d: EntradaAltaLi
       articuloCodigo: d.tipo === 'ARTICULO' ? d.codigo : null,
       acabadoArticuloCodigo: d.tipo === 'ARTICULO' ? d.acabadoCodigo : null,
       descripcion,
+      ...(d.tipo === 'ARTICULO' && d.codigo === 'VARIOS' && d.conceptoVarios ? { descripcionManual: true } : {}),
       referencia: d.referencia,
       cantidad: String(d.cantidad),
       anchoMm: anchoLinea,

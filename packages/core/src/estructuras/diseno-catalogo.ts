@@ -1,6 +1,6 @@
-import type { NodoVisual, PlantillaDiseno } from './diseno.ts'
+import type { ClaseTravesano, NodoVisual, PlantillaDiseno } from './diseno.ts'
 import { simboloCotaDivision } from './simbolo-cota-division.ts'
-import { aperturaTipoHoja, MARCOS_DIBUJABLES } from './tipos-hoja-catalogo.ts'
+import { aperturaTipoHoja, MARCOS_DIBUJABLES, tipoHojaConservado } from './tipos-hoja-catalogo.ts'
 
 /** Entrada de catálogo normalizada; nunca contiene instancias de documentos. */
 export interface NodoCatalogo {
@@ -31,6 +31,7 @@ export interface EstructuraCatalogo {
   nodos: readonly NodoCatalogo[]
   /** Cotas de línea de la estructura (`estructura_cotas`); sirven para saber qué símbolo gobierna cada travesaño. */
   cotas?: readonly { simbolo: string; nombre: string | null }[]
+  claseTravesano?: ClaseTravesano
 }
 
 export type ResultadoPlantilla =
@@ -82,7 +83,9 @@ export function generarPlantillaCatalogo(entrada: EstructuraCatalogo): Resultado
       if (hijos.length !== 1 || hijos[0].tipo !== 5) return fallar('hoja con superficie no simple')
       visitar(hijos[0], ancho, alto, profundidad + 1)
       const tipo = apertura(nodo)!
+      const conservado = tipoHojaConservado(nodo.hoja)
       return { tipo: 'hueco', id: `nodo-${nodo.id}`, apertura: tipo,
+        ...(conservado ? { tipoHoja: conservado } : {}),
         ...(tipo === 'corredera' ? { manilla: false } : {}) }
     }
     const divisiones = hijos.filter(n => n.tipo === 6)
@@ -127,7 +130,9 @@ export function generarPlantillaCatalogo(entrada: EstructuraCatalogo): Resultado
     return {
       estado: 'dibujable', familiaCodigo: entrada.familiaCodigo,
       plantilla: { codigo: entrada.codigo, descripcion: entrada.descripcion, familiaCodigo: entrada.familiaCodigo,
-        familia: 'CATALOGO', anchoMm: entrada.anchoMm, altoMm: entrada.altoMm, composicion },
+        familia: 'CATALOGO', anchoMm: entrada.anchoMm, altoMm: entrada.altoMm, composicion,
+        ...(raices[0].marco !== 'NOR' ? { marco: raices[0].marco } : {}),
+        ...(entrada.claseTravesano ? { claseTravesano: entrada.claseTravesano } : {}) },
     }
   } catch (error) {
     return { estado: 'pendiente', motivos: [error instanceof Error ? error.message : 'árbol inválido'] }

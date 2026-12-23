@@ -62,7 +62,7 @@ export async function valorarCerramiento(cliente: ClienteEscritura,
       return {
         ...origen,
         anchoMm: Math.max(1, medidas.anchoMm - dtoTapH - dtoGuias),
-        altoMm: Math.max(1, medidas.altoMm - dtoCajon - dtoTapV),
+        altoMm: Math.max(1, medidas.altoMm - dtoCajon - dtoTapV - (modulo.tuboSuperior ? 60 : 0)),
         cotas: cotasEfectivasModulo(modulo),
         compacto,
         accesorios,

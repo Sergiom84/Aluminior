@@ -57,9 +57,10 @@ export function PanelElemento({
 }) {
   const plantilla = plantillaDiseno(modulo.estructuraCodigo)
   const { serieCodigo: _s, vidrioCodigo: _v, acabadoCodigo: _a, acabadoAccesoriosCodigo: _aa,
-    compacto: _c, tapajuntas: _t, cotas: cotasBorrador, ...medidas } = borrador
+    compacto: _c, tapajuntas: _t, mosquitera: _m, tuboSuperior: _tubo, cotas: cotasBorrador, ...medidas } = borrador
   const hayComplementos = Boolean(complementosCatalogo &&
-    (complementosCatalogo.compactos.length > 0 || complementosCatalogo.tapajuntas.length > 0))
+    (complementosCatalogo.compactos.length > 0 || complementosCatalogo.tapajuntas.length > 0 ||
+      Boolean(complementosCatalogo.mosquiteras?.length)))
   const tieneExcepcionMaterial = CAMPOS_MATERIAL.some((campo) =>
     Boolean(modulo.materiales?.[campo]) || Boolean(borrador[campo]),
   )

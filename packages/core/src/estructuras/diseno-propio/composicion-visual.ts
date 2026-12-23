@@ -115,7 +115,7 @@ export function composicionVisualDisenoPropio(
       const vidrio = nodos.find(n => n.tipo === TIPO_NODO.vidrio && n.contenidoEn === hoja.id)
       const barrotillo = barrotilloDeVidrio(nodos, vidrio?.id)
       const manilla = hoja.accesorios !== undefined
-        ? hoja.accesorios.includes('MI')
+        ? hoja.accesorios.length > 0
         : apertura.startsWith('oscilobatiente') || numeroEnPareja === 0
       return {
         tipo: 'hueco', id: `nodo-${hoja.id}`, apertura, manilla,

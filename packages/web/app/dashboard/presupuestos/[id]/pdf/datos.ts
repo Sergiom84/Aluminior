@@ -31,6 +31,7 @@ export async function cargarPresupuestoPdf(
         potencialNombre: potencial?.nombre, nombreLibre: p.nombreLibre }),
       obra: p.obraTexto, formaPago: p.formaPago, observaciones: p.observaciones,
       tarifa: p.tarifa, tipoIva: Number(p.tipoIva), baseImponible: Number(p.baseImponible),
+      subtotal: Number(p.subtotal), descuento: Number(p.descuento),
       cuotaIva: Number(p.cuotaIva), total: Number(p.total), incompleto: presupuestoIncompleto(lineas),
       lineas: lineas.map(l => {
         const configuracion = configuraciones.find(c => c.lineaId === l.id)

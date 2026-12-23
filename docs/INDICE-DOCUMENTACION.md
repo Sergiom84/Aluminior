@@ -14,6 +14,7 @@ propuesta entonces exclusiva del main local (integrada como herramienta el 13/10
 
 | Documento | Uso |
 |---|---|
+| [Relevo a Codex 23/12/2026](RELEVO-CODEX-2026-12-23.md) | Vigente: diez presupuestos cuadrados en local, tareas T1–T8 y mensaje de continuación |
 | [Auditoría de integración REA 19/10](paridad/AUDITORIA-INTEGRACION-REA-2026-10-19.md) | Corpus documental, fases/contratos frente al código, Docker actual y producción sólo lectura; integración parcial, sin publicación ni cierre global |
 | [Relevo vigente de aplicación 18/10](paridad/RELEVO-APLICACION-ALUMINIOR-2026-10-18.md#continuar-en-otra-conversación) | Actualizado el 19/10: zoom nativo del configurador, corrección de etiqueta y prueba reproducible; arranque, siguiente unidad y límites; gobierna la continuidad con estado y roadmap |
 | [Relevo REA 17/10, histórico](paridad/RELEVO-REA-PRODUCTOR-2026-10-17.md) | Rutas y evidencia conservadas; sus instrucciones de seguir Windows están archivadas por el relevo del 18/10 |

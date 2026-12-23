@@ -45,5 +45,10 @@ export function aperturaTipoHoja(tipoHoja: number, numeroHoja: number): Apertura
   return POR_TIPO[tipoHoja] ?? null
 }
 
+/** Tipos que se siembran solo con la apertura dibujada; los demás conservan su código. */
+const TIPOS_POR_APERTURA: ReadonlySet<number> = new Set([1, 2, 5, 6, 8, 9])
+export const tipoHojaConservado = (tipoHoja: number): number | undefined =>
+  TIPOS_POR_APERTURA.has(tipoHoja) || CORREDERAS.has(tipoHoja) ? undefined : tipoHoja
+
 /** Marcos dibujados como perímetro normal; la diferencia es de fabricación. */
 export const MARCOS_DIBUJABLES: ReadonlySet<string> = new Set(['NOR', 'PTA', '3C', 'VEN', 'SOL'])

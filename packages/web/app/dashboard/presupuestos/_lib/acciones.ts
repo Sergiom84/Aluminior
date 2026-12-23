@@ -16,7 +16,7 @@ import { crearDb } from '@aluminior/db'
 import { actualizarTotales } from './totales.ts'
 import { usuarioActual } from './usuario-actual.ts'
 import { registrarFallo } from './errores.ts'
-import { esquemaLinea } from './lineas/esquema-linea.ts'
+import { esquemaAltaLinea } from './lineas/esquema-linea.ts'
 import { crearPresupuestoAlta } from './presupuestos/crear-presupuesto.ts'
 import { fechaLocalMadrid } from './fecha-local.ts'
 import { validarConfiguracionCerramiento } from './cerramientos/validacion.ts'
@@ -76,6 +76,7 @@ export async function crearPresupuesto(_previo: Estado, datos: FormData): Promis
       nombreLibre: d.nombreLibre,
       obraTexto: d.obraTexto,
       tarifa: d.tarifa,
+      descuento: d.descuento,
       formaPago: d.formaPago,
       observaciones: d.observaciones,
       creadoPor,
@@ -97,7 +98,7 @@ export async function crearPresupuesto(_previo: Estado, datos: FormData): Promis
  *            y se suma el coste de todas las piezas
  */
 export async function anyadirLinea(_previo: Estado, datos: FormData): Promise<Estado> {
-  const p = esquemaLinea.safeParse(Object.fromEntries(datos))
+  const p = esquemaAltaLinea.safeParse(Object.fromEntries(datos))
   if (!p.success) return { ok: false, errores: p.error.flatten().fieldErrors }
 
   const cargarCatalogo = p.data.tipo === 'CERRAMIENTO' && necesitaCatalogoDiseno(p.data.configuracionCerramiento)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  esquemaLinea, MAXIMO_HORAS, MAXIMO_NUMERIC_10_2,
+  esquemaLinea, esquemaAltaLinea, MAXIMO_HORAS, MAXIMO_NUMERIC_10_2,
 } from './esquema-linea.ts'
 
 const base = {
@@ -11,6 +11,20 @@ const base = {
 
 const analizar = (extra: Record<string, string>) =>
   esquemaLinea.safeParse({ ...base, ...extra })
+
+describe('VARIOS en el alta', () => {
+  const nota = { ...base, tipo: 'ARTICULO', codigo: 'VARIOS', conceptoVarios: ' Aviso ', cantidad: '0' }
+  it('admite una nota y un cargo con texto propio', () => {
+    expect(esquemaAltaLinea.parse(nota)).toMatchObject({ cantidad: 0, conceptoVarios: 'Aviso' })
+    expect(esquemaAltaLinea.parse({ ...nota, cantidad: '1', precioUnitarioManual: '100' }))
+      .toMatchObject({ cantidad: 1, precioUnitarioManual: '100' })
+  })
+  it.each([{ codigo: 'OTRO' }, { conceptoVarios: ' ' }, { precioUnitarioManual: '1' },
+    { cargoVarios: '2' }, { anchoMm: '10' }, { tipo: 'CERRAMIENTO' }, { cantidad: '-1' }])(
+    'rechaza notas inconsistentes %o', cambio => {
+      expect(esquemaAltaLinea.safeParse({ ...nota, ...cambio }).success).toBe(false)
+    })
+})
 
 /** Errores por campo, como los recibe el formulario. */
 const errores = (extra: Record<string, string>) => {

@@ -38,6 +38,8 @@ export interface DatosPresupuestoPdf {
   observaciones: string | null
   tarifa: number
   tipoIva: number
+  subtotal?: number
+  descuento?: number
   baseImponible: number
   cuotaIva: number
   total: number

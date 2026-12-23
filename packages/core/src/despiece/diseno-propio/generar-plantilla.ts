@@ -3,7 +3,7 @@
  * `EstructurasArticulos` (`TipoDoc = VPRES`) al aceptar `Diseño V3`.
  *
  * Alcance demostrado contra el catálogo y los documentos reales: marco normal
- * recto con travesaños de marco (equidistantes o a cota fija, anidados),
+ * o de puerta recto con travesaños de marco (equidistantes o a cota fija, anidados),
  * vidrio por hueco, barrotillo interior, hojas abatibles u oscilobatientes
  * sueltas y la pareja de dos hojas con una oscilobatiente. Lo demás se devuelve como no soportado: nunca se
  * inventa una plantilla.
@@ -11,13 +11,20 @@
 import type { FilaPlantillaCatalogo } from '../linea-catalogo/tipos.ts'
 import { ARTICULO_ESCUADRA, REFERENCIA, SIN_APOYO, crearEmisor, sobreReferencia, type Emisor } from './emisor.ts'
 import { emitirHoja, emitirHojaDePareja, type FilasHoja } from './hoja.ts'
-import { DisenoNoSoportado, resolverRegiones, type Division, type Region } from './regiones.ts'
+import {
+  DisenoNoSoportado, esMarcoPuerta, esTravesanoPuerta, grupoTravesano, resolverRegiones, type Division, type Region,
+} from './regiones.ts'
 import { TIPO_NODO, type EntradaDisenoPropio, type NodoDiseno, type PlantillaDisenoPropio } from './tipos.ts'
 
 /** Ranuras genéricas de la plantilla; la serie las resuelve a su artículo. */
-const ARTICULO = { marcoVertical: '1', marcoSuperior: '2', marcoInferior: '3', vidrio: '8', travesano: '11', final: '62' } as const
+const ARTICULO = { marcoVertical: '1', marcoSuperior: '2', marcoInferior: '3', vidrio: '8', travesano: '11', travesanoPuerta: '97', final: '62' } as const
+/** Perfiles, escuadra y mano de obra del marco: el de ventana distingue los horizontales, el de puerta (`PTA`) no. */
+const MARCO = {
+  ventana: { vertical: [ARTICULO.marcoVertical, '12', 'MV'], superior: [ARTICULO.marcoSuperior, '11', 'MH'], inferior: [ARTICULO.marcoInferior, '10', 'MH'], escuadra: [ARTICULO_ESCUADRA, '58'], modulo: '1' },
+  puerta: { vertical: ['55', '13', 'MG'], superior: ['56', '14', 'MG'], inferior: ['56', '14', 'MG'], escuadra: ['106', '59'], modulo: '2' },
+} as const
 /** Módulos de mano de obra de las filas `infMOmof` (`DisVidrio`). */
-const MODULO_MO = { marco: '1', acristalar: '18', pareja: '21', hueco: '41' } as const
+const MODULO_MO = { acristalar: '18', pareja: '21', hueco: '41' } as const
 
 function comprobarAlcance(entrada: EntradaDisenoPropio): NodoDiseno {
   if (entrada.fijoIndependiente) throw new DisenoNoSoportado('fijo independiente de corredera')
@@ -25,20 +32,20 @@ function comprobarAlcance(entrada: EntradaDisenoPropio): NodoDiseno {
   const raices = entrada.nodos.filter(n => n.tipo === TIPO_NODO.marco)
   if (raices.length !== 1) throw new DisenoNoSoportado('diseño sin un único marco')
   const raiz = raices[0]!
-  if ((raiz.tipoMarco ?? 'NOR') !== 'NOR') throw new DisenoNoSoportado(`marco ${raiz.tipoMarco}`)
+  if (!['NOR', 'PTA'].includes(raiz.tipoMarco ?? 'NOR')) throw new DisenoNoSoportado(`marco ${raiz.tipoMarco}`)
   for (const n of entrada.nodos) {
     if (!conocidos.has(n.tipo)) throw new DisenoNoSoportado(`nodo de tipo ${n.tipo}`)
     if (n.curva) throw new DisenoNoSoportado('diseño con curva')
-    if (n.tipo === TIPO_NODO.travesano && !n.invisible && ((n.material ?? 'M') !== 'M' || (n.clase ?? 'V') !== 'V')) throw new DisenoNoSoportado('travesaño que no es de marco de ventana')
+    if (n.tipo === TIPO_NODO.travesano && !n.invisible && ((n.material ?? 'M') !== 'M' || !['V', 'P'].includes(n.clase ?? 'V'))) throw new DisenoNoSoportado('travesaño que no es de marco')
   }
   return raiz
 }
 
 /** Grupos de los extremos del marco vertical: a inglete no apoya; recto, entre los horizontales. */
-function extremosMarcoVertical(raiz: NodoDiseno): 'E' | 'MH' {
+function extremosMarcoVertical(raiz: NodoDiseno): 'E' | 'MH' | 'MG' {
   const cortes = raiz.cortes ?? [1, 1, 1, 1]
   if (cortes.every(c => c === 1)) return 'E'
-  if (cortes.every(c => c === 2)) return 'MH'
+  if (cortes.every(c => c === 2)) return esMarcoPuerta(raiz) ? 'MG' : 'MH'
   throw new DisenoNoSoportado('marco con cortes distintos en sus esquinas')
 }
 
@@ -53,23 +60,25 @@ export function generarPlantillaDisenoPropio(entrada: EntradaDisenoPropio): Plan
 
 function emitirMarco(e: Emisor, raiz: NodoDiseno, conHuecoPropio: boolean) {
   const extremo = extremosMarcoVertical(raiz)
-  const vertical = { articulo: ARTICULO.marcoVertical, componente: '12', funcion: 'MV', posicionTrabajo: 'L', formulaLargo: 'L', grupo: 'MV', grupoIzquierdo: extremo, grupoDerecho: extremo }
+  const { escuadra, modulo, ...perfiles } = MARCO[esMarcoPuerta(raiz) ? 'puerta' : 'ventana']
+  const perfil = (lado: keyof typeof perfiles) => ({ articulo: perfiles[lado][0], componente: perfiles[lado][1], grupo: perfiles[lado][2] })
+  const vertical = { ...perfil('vertical'), funcion: 'MV', posicionTrabajo: 'L', formulaLargo: 'L', grupoIzquierdo: extremo, grupoDerecho: extremo }
   e.fila(vertical)
   e.fila(vertical)
-  e.fila({ articulo: ARTICULO.marcoSuperior, componente: '11', funcion: 'MH', posicionTrabajo: 'A', formulaLargo: 'A', grupo: 'MH', ...SIN_APOYO })
-  e.fila({ articulo: ARTICULO.marcoInferior, componente: '10', funcion: 'MH', posicionTrabajo: 'A', formulaLargo: 'A', grupo: 'MH', ...SIN_APOYO })
-  e.fila({ articulo: ARTICULO_ESCUADRA, componente: '58', funcion: 'infHAesc', cantidad: 4, posicionTrabajo: 'L', formulaLargo: 'L', ...SIN_APOYO })
+  e.fila({ ...perfil('superior'), funcion: 'MH', posicionTrabajo: 'A', formulaLargo: 'A', ...SIN_APOYO })
+  e.fila({ ...perfil('inferior'), funcion: 'MH', posicionTrabajo: 'A', formulaLargo: 'A', ...SIN_APOYO })
+  e.fila({ articulo: escuadra[0], componente: escuadra[1], funcion: 'infHAesc', cantidad: 4, posicionTrabajo: 'L', formulaLargo: 'L', ...SIN_APOYO })
   if (conHuecoPropio) e.manoObra({ disVidrio: MODULO_MO.hueco, formulaLargo: 'L', formulaAncho: 'A' })
-  e.manoObra({ disVidrio: MODULO_MO.marco, formulaLargo: 'L', formulaAncho: 'A' })
+  e.manoObra({ disVidrio: modulo, formulaLargo: 'L', formulaAncho: 'A' })
 }
 
 /** Travesaño y la mano de obra de los huecos finales que deja; `ocupadas` son los que llevan dentro otra división o una hoja. */
 function emitirTravesano(e: Emisor, n: NodoDiseno, d: Division, regiones: Map<number, Region>, ocupadas: Set<number>) {
   const largo = d.horizontal ? d.region.ancho : d.region.largo
   e.fila({
-    articulo: ARTICULO.travesano, componente: '16', funcion: 'TM', posicionTrabajo: d.horizontal ? 'A' : 'L',
+    articulo: esTravesanoPuerta(n) ? ARTICULO.travesanoPuerta : ARTICULO.travesano, componente: esTravesanoPuerta(n) ? '17M' : '16', funcion: 'TM', posicionTrabajo: d.horizontal ? 'A' : 'L',
     referenciaLargo: d.horizontal ? REFERENCIA.ancho : REFERENCIA.largo, formulaLargo: largo, formulaReferenciaLargo: sobreReferencia(largo),
-    grupo: 'TMP', grupoIzquierdo: d.horizontal ? d.region.izquierda : d.region.superior, grupoDerecho: d.horizontal ? d.region.derecha : d.region.inferior,
+    grupo: grupoTravesano(n), grupoIzquierdo: d.horizontal ? d.region.izquierda : d.region.superior, grupoDerecho: d.horizontal ? d.region.derecha : d.region.inferior,
   })
   const manoObraHueco = (formulaLargo: string, formulaAncho: string | null, formulaReferenciaLargo: string) =>
     e.manoObra({ disVidrio: MODULO_MO.hueco, referenciaLargo: REFERENCIA.largo, formulaLargo, formulaAncho, formulaReferenciaLargo })
@@ -125,7 +134,7 @@ function generar(entrada: EntradaDisenoPropio): FilaPlantillaCatalogo[] {
         // Dentro de una hoja el cristal mide sobre los perfiles de la hoja; en un hueco, sobre el marco.
         ...(hoja
           ? { tipoHoja: hoja.tipoHoja, referenciaLargo: hoja.vertical, referenciaAncho: hoja.superior, formulaReferenciaLargo: 'REF', formulaReferenciaAncho: 'REF',
-              grupoIzquierdo: 'HP', grupoDerecho: 'HP', grupoSuperior: 'HP', grupoInferior: 'HP' }
+              grupoIzquierdo: hoja.grupo, grupoDerecho: hoja.grupo, grupoSuperior: hoja.grupo, grupoInferior: hoja.grupo }
           : { referenciaLargo: REFERENCIA.largo, referenciaAncho: REFERENCIA.ancho, formulaReferenciaLargo: sobreReferencia(r.largo), formulaReferenciaAncho: sobreReferencia(r.ancho),
               grupoIzquierdo: r.izquierda, grupoDerecho: r.derecha, grupoSuperior: r.superior, grupoInferior: r.inferior }),
         ...(propio ? { vidrioPropio: propio } : {}),

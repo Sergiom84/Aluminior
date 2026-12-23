@@ -56,7 +56,7 @@ function vidrioDe(modulo: ModuloCerramiento, datos: DatosDescripcionGrupo): stri
 
 function bloque(modulo: ModuloCerramiento, datos: DatosDescripcionGrupo): string {
   const lineas = [
-    `${descripcionElemento(modulo, datos)} DE MEDIDAS : ${formatoMedida(modulo.anchoMm)} x ${formatoMedida(modulo.altoMm)}`,
+    `${descripcionElemento(modulo, datos)} DE MEDIDAS : ${formatoMedida(modulo.anchoMm)} x ${formatoMedida(modulo.altoMm - (modulo.tuboSuperior ? 60 : 0))}`,
   ]
   const color = resuelto(datos.acabados, modulo.materiales?.acabadoCodigo?.trim() || datos.acabadoCodigo)
   if (color) lineas.push(`EN COLOR ${color}`)
@@ -68,6 +68,11 @@ function bloque(modulo: ModuloCerramiento, datos: DatosDescripcionGrupo): string
     const compacto = resuelto(datos.estructuras, modulo.compacto.estructuraCodigo)
     if (compacto) lineas.push(compacto)
   }
+  if (modulo.mosquitera) {
+    const mosquitera = resuelto(datos.estructuras, modulo.mosquitera.estructuraCodigo)
+    if (mosquitera) lineas.push(mosquitera)
+  }
+  if (modulo.tuboSuperior) lineas.push('TUBO CUADRADO 60 X 60 Superior')
   if (modulo.tapajuntas) {
     const tapajuntas = resuelto(datos.estructuras, modulo.tapajuntas.estructuraCodigo)
     if (tapajuntas) lineas.push(tapajuntas)

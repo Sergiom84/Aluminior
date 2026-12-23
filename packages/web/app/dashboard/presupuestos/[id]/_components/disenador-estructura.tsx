@@ -291,7 +291,8 @@ export function DisenadorEstructura({
                 pendiente={Boolean(edicion.borradores.modulos[modulo.id])} bloqueado={edicion.pendientes}
                 preparada={preparada} eliminable={!esModuloRaiz(configuracion, modulo.id)}
                 onChange={(cambios) => {
-                  if (Object.hasOwn(cambios, 'compacto') || Object.hasOwn(cambios, 'tapajuntas')) {
+                  if (Object.hasOwn(cambios, 'compacto') || Object.hasOwn(cambios, 'tapajuntas') ||
+                    Object.hasOwn(cambios, 'mosquitera') || Object.hasOwn(cambios, 'tuboSuperior')) {
                     const siguiente = asignarComplementosModulos(configuracion, [modulo.id], cambios)
                     if (esConfiguracionCerramiento(siguiente, catalogoUniones)) setConfiguracion(siguiente)
                     return

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react'
 import type { PosicionTravesano } from '@aluminior/core/despiece'
-import type { BarrotilloVisual, HuecoEditableDiseno, SeleccionHojaHueco } from '@aluminior/core/estructuras'
+import type { BarrotilloVisual, HuecoEditableDiseno, SeleccionHojaHueco, TipoHojaPareja, TipoHojaSuelta } from '@aluminior/core/estructuras'
 import { CampoVidrio } from '../../vidrios/campo-vidrio.tsx'
 
 const OPCIONES_APERTURA = [
@@ -15,6 +15,13 @@ const OPCIONES_APERTURA = [
   { valor: 'pareja:9', etiqueta: '2 Hojas · Oscilobatiente izquierda' },
 ] as const
 
+const OPCIONES_PUERTA = [
+  { valor: 'hoja:58', etiqueta: '1 Hoja · Puerta practicable' },
+  { valor: 'hoja:43', etiqueta: '1 Hoja · Puerta oscilobatiente derecha' },
+  { valor: 'hoja:44', etiqueta: '1 Hoja · Puerta oscilobatiente izquierda' },
+  { valor: 'pareja:26', etiqueta: '2 Hojas · Puerta oscilobatiente derecha' },
+] as const
+
 function valorSelectorApertura(hueco: HuecoEditableDiseno): string {
   if (hueco.contenido.modo === 'fijo') return 'fijo'
   if (hueco.contenido.modo === 'hoja') return `hoja:${hueco.contenido.tipoHoja}`
@@ -23,19 +30,21 @@ function valorSelectorApertura(hueco: HuecoEditableDiseno): string {
 
 function parsearSelectorApertura(valor: string, actual: HuecoEditableDiseno['contenido']): SeleccionHojaHueco {
   if (valor === 'fijo') return { modo: 'fijo' }
-  if (valor.startsWith('pareja:')) return { modo: 'pareja', tipoHoja: Number(valor.split(':')[1]) as 8 | 9 }
+  if (valor.startsWith('pareja:')) return { modo: 'pareja', tipoHoja: Number(valor.split(':')[1]) as TipoHojaPareja }
   return {
     modo: 'hoja',
-    tipoHoja: Number(valor.split(':')[1]) as 1 | 2 | 5 | 6,
+    tipoHoja: Number(valor.split(':')[1]) as TipoHojaSuelta,
     vierteaguas: actual.modo === 'hoja' ? actual.vierteaguas : true,
     manilla: actual.modo === 'hoja' ? actual.manilla : true,
   }
 }
 
 export function PanelHuecoDiseno({
-  hueco, vidrioBase, onCambiarHoja, onCambiarVidrio, onCambiarBarrotillo, onDividir,
+  hueco, puerta, vidrioBase, onCambiarHoja, onCambiarVidrio, onCambiarBarrotillo, onDividir,
 }: {
   hueco: HuecoEditableDiseno
+  /** El marco es de puerta: se ofrecen también sus hojas. */
+  puerta?: boolean
   vidrioBase: string | null
   onCambiarHoja: (seleccion: SeleccionHojaHueco) => void
   onCambiarVidrio: (vidrio: string | null) => void
@@ -62,7 +71,7 @@ export function PanelHuecoDiseno({
           <span className="al-designer-properties-label">Hoja en hueco</span>
           <select aria-label="Hoja en hueco" value={valorSelectorApertura(hueco)}
             onChange={e => onCambiarHoja(parsearSelectorApertura(e.target.value, hueco.contenido))}>
-            {OPCIONES_APERTURA.map(op => <option key={op.valor} value={op.valor}>{op.etiqueta}</option>)}
+            {[...OPCIONES_APERTURA, ...(puerta ? OPCIONES_PUERTA : [])].map(op => <option key={op.valor} value={op.valor}>{op.etiqueta}</option>)}
           </select>
         </label>
         {hueco.contenido.modo === 'hoja' && (

@@ -99,6 +99,7 @@ export const esquemaLinea = z.object({
   presupuestoId: z.string().uuid(),
   tipo: z.enum(['ARTICULO', 'ESTRUCTURA', 'CERRAMIENTO']),
   codigo: z.string().trim().min(1, 'Elige un artículo o una estructura'),
+  conceptoVarios: z.string().trim().max(2000).optional(),
   referencia: z.string().trim().max(60, 'Ubicación: máximo 60 caracteres').optional().transform((v) => v || null),
   /** Serie de perfiles. Prerrequisito del tipo ESTRUCTURA: sin ella no hay
    * artículos reales, y sin artículos reales no hay precio. */
@@ -145,3 +146,19 @@ export const esquemaLinea = z.object({
 })
 
 export type EntradaLinea = z.infer<typeof esquemaLinea>
+
+// El cero de una nota de Productor es explícito. Nunca convertir una tarifa
+// ausente en cero ni relajar el esquema de edición de piezas ordinarias.
+export const esquemaAltaLinea = esquemaLinea.extend({
+  cantidad: decimalTecleado('Cantidad', {
+    maximo: String(MAXIMO_NUMERIC_10_2), porDefecto: '1',
+  }).transform(Number),
+}).superRefine((d, ctx) => {
+  const varios = d.tipo === 'ARTICULO' && d.codigo === 'VARIOS'
+  if (d.conceptoVarios && !varios)
+    ctx.addIssue({ code: 'custom', path: ['conceptoVarios'], message: 'El concepto libre solo se admite en VARIOS' })
+  if (d.cantidad !== 0) return
+  if (!varios || !d.conceptoVarios || d.precioUnitarioManual || d.cargoVarios || d.anchoMm || d.altoMm)
+    ctx.addIssue({ code: 'custom', path: ['cantidad'], message: varios
+      ? 'Cantidad cero solo para VARIOS con texto, sin medidas ni precio' : 'Cantidad: debe ser mayor que cero' })
+})
