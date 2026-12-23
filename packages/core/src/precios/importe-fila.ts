@@ -47,6 +47,8 @@ export interface FilaValorable {
   cantidad: number
   largoMm: number | null
   anchoMm: number | null
+  /** El metraje se guarda en precisión simple; ver `importeMetrajeSimple`. */
+  metrajeSimple?: true
 }
 
 export interface ImporteFila {
@@ -58,6 +60,16 @@ export interface ImporteFila {
 }
 
 export const redondearCentimos = (x: number) => Math.round((x + Math.sign(x) * 1e-9) * 100) / 100
+
+/**
+ * Importe de una fila cuyo metraje guarda Productor en precisión simple: el medio
+ * céntimo baja si ese metraje queda por debajo del decimal (1,90 × 2,55 = 4,845 → 4,84)
+ * y sube si no. Solo se marca donde se ha demostrado: junquillos del lado inclinado.
+ */
+export function importeMetrajeSimple(metraje: number, precio: number): number {
+  const importe = metraje * precio
+  return Math.fround(metraje) < metraje ? Math.round((importe - 1e-9) * 100) / 100 : redondearCentimos(importe)
+}
 const alMultiplo = (mm: number, cm: number) => cm > 0 ? Math.ceil(mm / (cm * 10) - 1e-9) * cm * 10 : mm
 
 function metrajeSuperficie(fila: FilaValorable, a: ArticuloTarifado): { metraje: number; porcentaje: number } {
@@ -100,5 +112,5 @@ export function importeFila(fila: FilaValorable, articulo: ArticuloTarifado | nu
   }
   if (articulo.pvp === null) return { metraje, precio: null, importe: null, incidencia: 'sin PVP en la tarifa' }
   const precio = porcentaje ? redondearCentimos(articulo.pvp * (1 + porcentaje / 100)) : articulo.pvp
-  return { metraje, precio, importe: redondearCentimos(precio * metraje), incidencia: null }
+  return { metraje, precio, importe: fila.metrajeSimple ? importeMetrajeSimple(metraje, precio) : redondearCentimos(precio * metraje), incidencia: null }
 }

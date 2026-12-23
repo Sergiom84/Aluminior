@@ -281,6 +281,13 @@
       "when": 1795288000000,
       "tag": "0039_preferencias_usuario_y_pago",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798070400000,
+      "tag": "0040_albaranes_facturas",
+      "breakpoints": true
     }
   ]
 }

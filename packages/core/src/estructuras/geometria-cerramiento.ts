@@ -2,6 +2,7 @@ import { type ConfiguracionCerramiento, medidasCerramiento } from './cerramiento
 import { distribuirModuloCerramiento } from './geometria-modulo-cerramiento.ts'
 import { posicionesCerramiento } from './composicion-cerramiento.ts'
 import type { ElementoColocado, RectVisual } from './diseno.ts'
+import { techoInclinadoModulo, type TechoInclinado } from './techo-inclinado.ts'
 
 export interface ModuloGeometriaCerramiento {
   id: string
@@ -9,6 +10,8 @@ export interface ModuloGeometriaCerramiento {
   elementos: readonly ElementoColocado[]
   /** Hueco que no se instala (DS3): ocupa su sitio pero no se dibuja. */
   invisible: boolean
+  /** Lado superior inclinado; ausente en un elemento recto. */
+  techo?: TechoInclinado
 }
 
 export interface UnionGeometriaCerramiento {
@@ -33,7 +36,9 @@ export function geometriaCerramiento(configuracion: ConfiguracionCerramiento): G
   const posiciones = posicionesCerramiento(configuracion)
   const modulos = configuracion.modulos.map((modulo) => {
     const rect = posiciones.modulos.get(modulo.id)!
-    return { id: modulo.id, rect, elementos: distribuirModuloCerramiento(modulo, rect), invisible: modulo.invisible === true }
+    const techo = techoInclinadoModulo(modulo)
+    return { id: modulo.id, rect, elementos: distribuirModuloCerramiento(modulo, rect), invisible: modulo.invisible === true,
+      ...(techo ? { techo } : {}) }
   })
   const uniones = configuracion.uniones.flatMap((union) => {
     const rect = posiciones.uniones.get(union.id)

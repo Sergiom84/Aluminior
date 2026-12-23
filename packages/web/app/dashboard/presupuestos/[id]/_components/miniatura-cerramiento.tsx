@@ -3,16 +3,17 @@ import {
   geometriaAperturaVisual, geometriaCerramiento, lineasBarrotilloVisual, proyectarCerramiento,
   type ConfiguracionCerramiento, type ElementoColocado, type RectVisual,
 } from '@aluminior/core/estructuras'
+import { PiezaDibujo, type BajoTecho } from './pieza-dibujo.tsx'
 
-function Rectangulo({ rect, clase }: { rect: RectVisual; clase: string }) {
-  return <rect x={rect.x} y={rect.y} width={rect.ancho} height={rect.alto} className={clase} />
+function Rectangulo({ rect, clase, tapa = null }: { rect: RectVisual; clase: string; tapa?: BajoTecho }) {
+  return <PiezaDibujo rect={rect} tapa={tapa} className={clase} />
 }
 
-function ElementoMiniatura({ elemento }: { elemento: ElementoColocado }) {
+function ElementoMiniatura({ elemento, tapa }: { elemento: ElementoColocado; tapa: BajoTecho }) {
   if (elemento.tipo === 'separador') {
     const clase = elemento.clase === 'union' ? 'al-union' : elemento.clase === 'travesano'
       ? 'al-traverse' : 'al-invisible-divider'
-    return <Rectangulo rect={elemento} clase={clase} />
+    return <Rectangulo rect={elemento} clase={clase} tapa={tapa} />
   }
 
   // Espesor gráfico acotado al hueco; no modifica las medidas de fabricación.
@@ -24,7 +25,7 @@ function ElementoMiniatura({ elemento }: { elemento: ElementoColocado }) {
     || elemento.apertura === 'oscilobatiente-derecha'
   return <g>
     {elemento.apertura !== 'fijo' && <Rectangulo rect={elemento} clase="al-sash" />}
-    <Rectangulo rect={vidrio} clase="al-glass" />
+    <Rectangulo rect={vidrio} clase="al-glass" tapa={tapa} />
     {lineasBarrotilloVisual(vidrio, elemento.barrotillo).map((l, indice) =>
       <line key={indice} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} className="al-muntin" />)}
     {apertura?.trazos.map((trazo, indice) => <path key={indice}
@@ -44,11 +45,15 @@ export function MiniaturaCerramiento({ configuracion }: { configuracion: Configu
     role="img" aria-label={`Cerramiento ${modelos}: ${geometria.anchoMm} × ${geometria.altoContractualMm} mm`}
     preserveAspectRatio="xMidYMid meet">
     <g pointerEvents="none">
-      {geometria.modulos.filter((modulo) => !modulo.invisible).map((modulo) => <g key={modulo.id}>
-        <Rectangulo rect={transformar(modulo.rect)} clase="al-frame" />
-        {modulo.elementos.map((elemento) => <ElementoMiniatura key={elemento.id}
-          elemento={{ ...elemento, ...transformar(elemento) }} />)}
-      </g>)}
+      {geometria.modulos.filter((modulo) => !modulo.invisible).map((modulo) => {
+        const marco = transformar(modulo.rect)
+        const tapa = modulo.techo ? { marco, techo: modulo.techo } : null
+        return <g key={modulo.id}>
+          <Rectangulo rect={marco} clase="al-frame" tapa={tapa} />
+          {modulo.elementos.map((elemento) => <ElementoMiniatura key={elemento.id} tapa={tapa}
+            elemento={{ ...elemento, ...transformar(elemento) }} />)}
+        </g>
+      })}
       {geometria.uniones.map((union) => <Rectangulo key={union.id}
         rect={transformar(union.rect)} clase="al-union" />)}
     </g>

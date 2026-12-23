@@ -17,12 +17,15 @@ const ent = (v: string | undefined) => { const n = Number(txt(v)); return txt(v)
 
 export function filaPlantillaDocumento(f: Fila, vidrioPropio: string | null = null): FilaPlantillaCatalogo {
   const perfilAdicional = ent(f.DisIdPerAd)
+  // Con curva, el largo de cada montante queda en `LargoCorteCurva`; -1 es una pieza sin medida propia.
+  const largoCurva = Number((txt(f.LargoCorteCurva) ?? '-1').replace(',', '.'))
+  const largoPropio = Number(txt(f.DisTipoCurva) ?? 0) !== 0 && largoCurva >= 0 ? String(largoCurva) : null
   return {
     id: ent(f.id) ?? 0, articulo: txt(f.Articulo) ?? '', componente: txt(f.DisComponente), funcion: txt(f.Funcion),
     cantidad: Number(txt(f.Cantidad) ?? 0), posicionTrabajo: txt(f.PosicionTrabajo), tipoHoja: txt(f.DisTipoHoja),
     mano: txt(f.DisManoID), hoja: ent(f.DisNHoja) ?? 0, disVidrio: txt(f.DisVidrio),
     referenciaLargo: ent(f.DisIdRefLargo) || null, referenciaAncho: ent(f.DisIdRefAncho) || null,
-    formulaLargo: txt(f.FormulaLargoCorte) ?? txt(f.FormulaLargo), formulaAncho: txt(f.FormulaAnchoCorte) ?? txt(f.FormulaAncho),
+    formulaLargo: largoPropio ?? txt(f.FormulaLargoCorte) ?? txt(f.FormulaLargo), formulaAncho: txt(f.FormulaAnchoCorte) ?? txt(f.FormulaAncho),
     formulaReferenciaLargo: txt(f.DisFRefLargo), formulaReferenciaAncho: txt(f.DisFRefAncho),
     grupo: txt(f.DisGrupo), grupoIzquierdo: txt(f.DisGrupoI), grupoDerecho: txt(f.DisGrupoD),
     grupoSuperior: txt(f.DisGrupoSup), grupoInferior: txt(f.DisGrupoInf),

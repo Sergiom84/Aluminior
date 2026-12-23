@@ -46,6 +46,8 @@ export interface PartidaValoracionCerramiento {
   /** Producto exacto (hasta escala 10), sin redondear cada partida a céntimos. */
   importeExacto: Decimal | null
   incidencia: string | null
+  /** Metraje en precisión simple: el medio céntimo puede bajar (`importeMetrajeSimple`). Ausente en el resto. */
+  metrajeSimple?: true
   tarifa: number
   criterioPrecio: 'EXACTO' | 'GENERICO' | 'SIN_PRECIO' | 'AMBIGUO'
   /** Acabado realmente aplicado por el precio, puede ser UNI aunque el origen pida L. */

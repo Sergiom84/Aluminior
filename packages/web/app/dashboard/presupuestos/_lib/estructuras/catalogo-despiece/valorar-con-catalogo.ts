@@ -138,7 +138,8 @@ export async function valorarConCatalogo(
       cantidadFacturable: cantidad, precioUnitario: valorada ? precio : null,
       importeExacto: valorada ? multiplicarDecimal(cantidad!, precio!, 10) : null,
       incidencia: valorada ? null : 'Sin importe de catálogo', tarifa: entrada.tarifa,
-      criterioPrecio: valorada ? 'EXACTO' : 'SIN_PRECIO', acabadoCodigo: valorada ? f.acabado : null }
+      criterioPrecio: valorada ? 'EXACTO' : 'SIN_PRECIO', acabadoCodigo: valorada ? f.acabado : null,
+      ...(f.metrajeSimple ? { metrajeSimple: true as const } : {}) }
   })
 
   const aviso = resultado.incidencias.length

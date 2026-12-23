@@ -49,13 +49,14 @@ export function despiezarVidrios(entrada: {
       grosorMm: vidrio.grosorAcristalar, referenciaLargoMm: m.referenciaLargoMm, referenciaAnchoMm: m.referenciaAnchoMm,
       moduloLargoMm: moduloLargo, moduloAnchoMm: moduloAncho, grupoIzquierdo: f.grupoIzquierdo ?? '',
       grupoDerecho: f.grupoDerecho ?? '', grupoSuperior: f.grupoSuperior ?? '', grupoInferior: f.grupoInferior ?? '',
-      tipoHoja: entrada.claveDescuento(f.tipoHoja),
+      tipoHoja: entrada.claveDescuento(f.tipoHoja), ...(f.caidaCristalMm ? { caidaMm: f.caidaCristalMm } : {}),
     }, catalogo.tablaAcristalamiento(tabla), catalogo.descuentos(linea.serie), c => !!catalogo.articulo(c))
     r.incidencias.push(...acris.incidencias)
     r.avisos.push(...acris.avisos)
     for (const p of acris.piezas) {
       r.filas.push(fila({ origen: 'acristalamiento', articulo: p.articulo, cantidad: p.cantidad, largoMm: p.largoMm,
-        acabado: p.funcion === 'JUNQ' ? linea.acabado : linea.acabadoAccesorios, funcion: p.funcion }))
+        acabado: p.funcion === 'JUNQ' ? linea.acabado : linea.acabadoAccesorios, funcion: p.funcion,
+        ...(p.metrajeSimple ? { metrajeSimple: true } : {}) }))
     }
   }
   return r

@@ -8,9 +8,9 @@
  * aceptó, es la base de lo que se fabrica; si se rechazó o anuló, es la
  * traza comercial de esa decisión.
  *
- * No hay otro bloqueo que comprobar: ninguna tabla fuera del propio documento
- * referencia `presupuestos` (los pedidos de compra no lo enlazan y no existe
- * producción). Las tablas hijas caen en cascada desde la base: `lineas` y
+ * No hay otro bloqueo que comprobar: fuera del propio documento sólo lo
+ * referencia `albaranes`, con ON DELETE RESTRICT, y crear el albarán ya saca el
+ * presupuesto de PENDIENTE. Las tablas hijas caen en cascada desde la base: `lineas` y
  * `presupuestos_gastos`, y desde `lineas` todas sus tablas satélite.
  * `operaciones_presupuesto` no tiene clave ajena a propósito: el recibo de un
  * alta confirmada sobrevive al borrado para que repetir la misma petición no

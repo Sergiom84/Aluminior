@@ -119,6 +119,21 @@ describe('evaluarAsociaciones', () => {
     ])
   })
 
+  it('la tapa inclinada (`MD`) cuenta como perfil horizontal del marco en sus escuadras', () => {
+    const marco = (funcion: string): ElementoPlantilla[] => [
+      { componente: '58', cantidad: 2, medidaMm: 525, funcion: 'infHAesc', hoja: 0, tipoHoja: '-1' },
+      { componente: '10', cantidad: 1, medidaMm: 2950, articulo: 'PERFIL-M', funcion: 'MH', posicionTrabajo: 'A', hoja: 0, tipoHoja: '-1' },
+      { componente: '11', cantidad: 1, medidaMm: 2976, articulo: 'PERFIL-M', funcion, posicionTrabajo: 'A', hoja: 0, tipoHoja: '-1' },
+    ]
+    const cantidades = (funcion: string) => evaluarAsociaciones({
+      ambitos: construirAmbitos({ serie: 'S', esAccesorio: false, anchoMm: 2950, altoMm: 525, elementos: marco(funcion), conjuntoHerraje: () => null }).ambitos,
+      reglas: new Map([['S', [regla({ id: '1', conjunto: 'S', articulo: 'ESC', componente: '58', cantidad: 2, articuloPrincipal: 'PERFIL-M', posicionTrabajo: 'A' })]]]),
+      opciones: new Map(), esPorMetro: () => false, gruposAsociacion: new Map([['ESC', new Set(['58'])]]),
+    }).asociados.map(a => a.cantidad)
+    expect(cantidades('MD')).toEqual([2, 2])
+    expect(cantidades('TM')).toEqual([2])
+  })
+
   it('elige el tramo por la medida del propio elemento y filtra por mano', () => {
     const elementos: ElementoPlantilla[] = [
       { componente: 'OBC', cantidad: 1, medidaMm: 540, mano: 'D', hoja: 1, tipoHoja: '6' },

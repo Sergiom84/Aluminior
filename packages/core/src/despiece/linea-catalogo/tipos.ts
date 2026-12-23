@@ -46,6 +46,8 @@ export interface FilaPlantillaCatalogo {
    * sustituye al de la línea solo en esta fila de cristal, con su junquillo y juntas.
    */
   vidrioPropio?: string | null
+  /** Cristal con el lado superior inclinado: diferencia de alto entre sus dos lados. */
+  caidaCristalMm?: number
 }
 
 export interface ArticuloCatalogo {
@@ -104,6 +106,11 @@ export interface CatalogoLinea {
   tipoPerfil?(estructura: string): string | null
   /** PVP y reglas de metraje del artículo en ese acabado; null si no está en catálogo. */
   tarifa(articulo: string, acabado: string): ArticuloTarifado | null
+  /**
+   * Artículo y precio de la forma inclinada en esa serie (`CurvasPrecio`); null si la
+   * serie no está en un grupo de curvas: entonces la forma no se cobra, como en Productor.
+   */
+  formaInclinada?(serie: string): { articulo: string; pvp: number | null } | null
   /** Sólo precio por dimensiones verificado; nunca usa tarifa plana como reserva. */
   precioTabla?(articulo: string, acabado: string, anchoMm: number | null, largoMm: number | null): ResultadoPrecioTabla
 }
@@ -179,6 +186,8 @@ export interface FilaDespieceCatalogo {
   /** Precio unitario efectivo de la fila (PVP con incremento por medida). */
   precio?: number | null
   importe: number | null
+  /** Metraje en precisión simple: cambia hacia dónde va el medio céntimo. */
+  metrajeSimple?: true
   /** El precio lo puso el operador: la tarifa no tenía PVP. */
   precioManual?: true
 }

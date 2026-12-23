@@ -8,6 +8,7 @@ import {
   clavesTipoHoja, construirAmbitos, esTipoHojaMarco, evaluarAsociaciones, opcionesMarcadas,
   type ElementoPlantilla,
 } from '../asociaciones/index.ts'
+import { ARTICULO_FORMA_INCLINADA } from '../diseno-propio/inclinado.ts'
 import { minutosFabricacion } from '../mano-obra-fabricacion.ts'
 import type { VarianteAcristalamiento } from '../../series/resolver.ts'
 import { fila, parcialVacio, type DespieceParcial } from './parcial.ts'
@@ -60,7 +61,10 @@ export function despiezarDiseno(
 
   // Artículo de cada ranura
   const articuloDe = new Map<number, string | null>()
+  const forma = catalogo.formaInclinada?.(entrada.serie) ?? null
   for (const f of plantilla) {
+    // Forma inclinada: la serie de un grupo de curvas cambia el artículo genérico por el que lleva precio.
+    if (f.articulo === ARTICULO_FORMA_INCLINADA && forma) { articuloDe.set(f.id, forma.articulo); continue }
     if (f.componente === COMPONENTE_VIDRIO) { articuloDe.set(f.id, entrada.vidrio); continue }
     const resuelto = f.componente ? catalogo.resolverComponente(entrada.serie, f.componente, variante) : null
     if (resuelto !== null) { articuloDe.set(f.id, resuelto); continue }

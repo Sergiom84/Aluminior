@@ -11,6 +11,7 @@
     "./series": "./src/series/index.ts",
     "./produccion": "./src/produccion/index.ts",
     "./agenda": "./src/agenda/index.ts",
+    "./facturacion": "./src/facturacion/index.ts",
     "./dictado": "./src/dictado/index.ts"
   },
   "scripts": {

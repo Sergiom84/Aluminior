@@ -1,3 +1,4 @@
+import { importeMetrajeSimple, redondearCentimos } from '../../precios/importe-fila.ts'
 import type { PartidaValoracionCerramiento, RedondeoVentaCerramiento } from './tipos.ts'
 
 export interface EtapasVentaCerramiento {
@@ -21,10 +22,14 @@ export function etapasVentaCerramiento(
 ): EtapasVentaCerramiento | null {
   if (partidas.some(p => p.incidencia !== null || p.cantidadFacturable === null ||
     p.precioUnitario === null)) return null
-  const fila = (n: number) => redondeo === 'FILA_CENTIMOS' ? Math.round((n + Math.sign(n) * 1e-9) * 100) / 100 : n
+  const importe = (p: PartidaValoracionCerramiento) => {
+    const metraje = Number(p.cantidadFacturable), precio = Number(p.precioUnitario)
+    if (redondeo !== 'FILA_CENTIMOS') return metraje * precio
+    return p.metrajeSimple ? importeMetrajeSimple(metraje, precio) : redondearCentimos(metraje * precio)
+  }
   const suma = (grupo: PartidaValoracionCerramiento['grupoValoracion']) => partidas
     .filter(p => p.grupoValoracion === grupo)
-    .reduce((n, p) => n + fila(Number(p.cantidadFacturable) * Number(p.precioUnitario)), 0)
+    .reduce((n, p) => n + importe(p), 0)
   const redondear = (n: number) => Math.round(n * 100) / 100
   const materiales = redondear(suma('MATERIALES'))
   const conVidrio = redondear(materiales + suma('VIDRIO'))

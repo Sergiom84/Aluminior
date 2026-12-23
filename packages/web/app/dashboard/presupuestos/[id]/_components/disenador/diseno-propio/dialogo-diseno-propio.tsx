@@ -1,22 +1,24 @@
 'use client'
 
 import React, { useMemo, useState } from 'react'
-import { TIPO_COTA, TIPO_NODO } from '@aluminior/core/despiece'
+import { generarPlantillaDisenoPropio, TIPO_COTA, TIPO_NODO } from '@aluminior/core/despiece'
 import {
   actualizarDivisionDisenoPropio, cambiarBarrotilloHuecoDisenoPropio,
-  cambiarHojaHuecoDisenoPropio, cambiarVidrioHuecoDisenoPropio,
+  cambiarHojaHuecoDisenoPropio, cambiarInclinacionDisenoPropio, cambiarVidrioHuecoDisenoPropio,
   cotasEfectivasModulo, disenoPropioModuloValido, dividirHuecoDisenoPropio,
-  eliminarDivisionDisenoPropio, inspeccionarDisenoPropio, plantillaDiseno,
+  eliminarDivisionDisenoPropio, inclinacionDisenoPropio, inspeccionarDisenoPropio, plantillaDiseno,
   sembrarDisenoPropioModulo, type DisenoPropioModulo, type ModuloCerramiento,
 } from '@aluminior/core/estructuras'
 import { DibujoEstructura, type ParteSeleccionada as SeleccionSvg } from '../../dibujo-estructura.tsx'
 import { DialogoDisenador } from '../dialogo-disenador.tsx'
 import { PanelHuecoDiseno } from './panel-hueco-diseno.tsx'
+import { PanelMarcoDiseno } from './panel-marco-diseno.tsx'
 import { ETIQUETA_POSICION_TRAVESANO, PanelTravesanoDiseno } from './panel-travesano-diseno.tsx'
 
 type FocoDiseno =
   | { readonly tipo: 'hueco'; readonly indice: number }
   | { readonly tipo: 'division'; readonly divisionId: number }
+  | { readonly tipo: 'marco' }
 
 function cotasParaVistaPrevia(modulo: ModuloCerramiento, diseno: DisenoPropioModulo) {
   const base: Record<string, number> = { ...(cotasEfectivasModulo(modulo) ?? {}) }
@@ -56,6 +58,13 @@ export function DialogoDisenoPropio({
     diseno && inspeccion?.valido && disenoPropioModuloValido(diseno, modulo.anchoMm, modulo.altoMm, cotasVista),
   )
 
+  // Por qué el lado inclinado no admite este diseño o estas medidas.
+  const avisoForma = useMemo(() => {
+    if (!diseno || !inclinacionDisenoPropio(diseno)) return null
+    const plantillaInclinada = generarPlantillaDisenoPropio({ nodos: diseno.nodos, medidas: modulo })
+    return plantillaInclinada.ok ? null : `Forma no admitida: ${plantillaInclinada.motivo}.`
+  }, [diseno, modulo])
+
   const moduloVista: ModuloCerramiento = useMemo(() => {
     if (!diseno) return modulo
     const fi = cotasVista?.FI
@@ -83,9 +92,10 @@ export function DialogoDisenoPropio({
     ? { elemento: huecoActivo.elementoVisualId, parte: huecoActivo.contenido.modo === 'fijo' ? 'vidrio' : 'hoja' }
     : divisionActiva
       ? { elemento: divisionActiva.elementoVisualId, parte: 'travesano' }
-      : undefined
+      : foco.tipo === 'marco' ? { elemento: 'marco', parte: 'marco' } : undefined
   const alPulsarSvg = (sel: SeleccionSvg) => {
     if (!inspeccion) return
+    if (sel.parte === 'marco') { setFoco({ tipo: 'marco' }); return }
     if (sel.parte === 'travesano') {
       const div = inspeccion.divisiones.find(d => sel.elemento.startsWith(`division-${d.divisionId}-`) || d.elementoVisualId === sel.elemento)
       if (div) setFoco({ tipo: 'division', divisionId: div.divisionId })
@@ -115,6 +125,8 @@ export function DialogoDisenoPropio({
                   modulo={moduloVista} seleccion={seleccionSvg} onSeleccion={alPulsarSvg} />
               </div>
               <div className="al-diseno-v3-nodos" role="group" aria-label="Elementos del diseño">
+                <button type="button" className="al-diseno-v3-nodo" aria-pressed={foco.tipo === 'marco'}
+                  onClick={() => setFoco({ tipo: 'marco' })}>Marco</button>
                 {inspeccion.huecos.map(h => (
                   <button key={`h-${h.indice}`} type="button" className="al-diseno-v3-nodo"
                     aria-pressed={huecoActivo?.indice === h.indice}
@@ -132,7 +144,11 @@ export function DialogoDisenoPropio({
               </div>
             </div>
 
-            {divisionActiva ? (
+            {foco.tipo === 'marco' ? (
+              <PanelMarcoDiseno inclinacion={inclinacionDisenoPropio(diseno)} anchoMm={modulo.anchoMm} altoMm={modulo.altoMm}
+                aviso={avisoForma}
+                onCambiar={forma => setDiseno(actual => actual ? cambiarInclinacionDisenoPropio(actual, forma) : actual)} />
+            ) : divisionActiva ? (
               <PanelTravesanoDiseno
                 division={divisionActiva}
                 indice={inspeccion.divisiones.findIndex(d => d.divisionId === divisionActiva.divisionId) + 1}
@@ -169,6 +185,7 @@ export function DialogoDisenoPropio({
               </button>
             ) : <span />}
             <div className="al-diseno-v3-pie-derecha">
+              {avisoForma && foco.tipo !== 'marco' && <p role="alert">{avisoForma}</p>}
               {rechazo && <p role="alert">El diseño no cabe en la ventana.</p>}
               <button type="button" className="al-command" onClick={onCerrar}>Cancelar</button>
               <button type="button" className="al-command" data-foco-inicial disabled={!valido}

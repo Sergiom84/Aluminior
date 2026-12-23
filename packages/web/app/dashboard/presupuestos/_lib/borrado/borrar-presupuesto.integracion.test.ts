@@ -91,20 +91,21 @@ describe('borrarPresupuesto contra PostgreSQL', () => {
 })
 
 describe('integridad referencial del borrado', () => {
-  it('toda clave ajena que llega, directa o transitivamente, a presupuestos es ON DELETE CASCADE', async () => {
+  it('toda clave ajena que llega, directa o transitivamente, a presupuestos es ON DELETE CASCADE, salvo la facturación', async () => {
     // Barrido del catálogo de PostgreSQL, no una lista escrita a mano: una
     // tabla nueva que referencie el documento sin cascada hace fallar esto.
+    // Albaranes y facturas bloquean el borrado a propósito: no forman parte del presupuesto.
     const filas = (await db.execute<{ hija: string; padre: string; borrado: string }>(sql`
       WITH RECURSIVE dependientes(tabla) AS (
         SELECT 'presupuestos'::regclass
         UNION
         SELECT c.conrelid::regclass FROM pg_constraint c
         JOIN dependientes d ON c.confrelid = d.tabla
-        WHERE c.contype = 'f'
+        WHERE c.contype = 'f' AND c.conrelid NOT IN ('albaranes'::regclass, 'albaranes_lineas'::regclass)
       )
       SELECT c.conrelid::regclass::text AS hija, c.confrelid::regclass::text AS padre, c.confdeltype AS borrado
       FROM pg_constraint c JOIN dependientes d ON c.confrelid = d.tabla
-      WHERE c.contype = 'f'
+      WHERE c.contype = 'f' AND c.conrelid NOT IN ('albaranes'::regclass, 'albaranes_lineas'::regclass)
     `)) as unknown as { hija: string; padre: string; borrado: string }[]
 
     const hijas = new Set(filas.map((f) => f.hija))

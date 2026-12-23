@@ -11,6 +11,9 @@
  * Juntas exterior e interior, dos por dimensión, a la medida del módulo
  * (fórmulas del vidrio sin descuentos).
  *
+ * Lado superior inclinado: cuatro junquillos distintos a la medida del módulo,
+ * sin descuentos (abajo, en la pendiente, lado alto y lado corto).
+ *
  * Contrastado con facturas 2026 (GMA350 fijo y hoja, ELEGANTPVC): fase-7/06.
  * Productor omite sin aviso juntas cuyo artículo no existe (V1000); aquí se
  * omiten igual y se informa. Si ninguna fila cubre el grosor, el despiece
@@ -42,6 +45,8 @@ export interface VidrioParaAcristalar {
   grupoInferior: string
   /** Clave de tipo de hoja para los descuentos. */
   tipoHoja: string
+  /** Lado superior inclinado: diferencia de alto entre los dos lados del cristal. */
+  caidaMm?: number
 }
 
 export interface PiezaAcristalamiento {
@@ -49,6 +54,7 @@ export interface PiezaAcristalamiento {
   cantidad: number
   largoMm: number
   funcion: 'JUNQ' | 'JEXT' | 'JINT'
+  metrajeSimple?: true
 }
 
 export interface ResultadoAcristalamiento {
@@ -99,6 +105,12 @@ export function acristalarVidrio(
   const junquillo = fila.junquillo && fila.junquillo !== '0' ? fila.junquillo : null
   if (junquillo) {
     if (!existeArticulo(junquillo)) incidencias.push(`junquillo ${junquillo} ausente del catálogo`)
+    else if (vidrio.caidaMm) {
+      const { moduloAnchoMm: ancho, moduloLargoMm: alto, caidaMm: caida } = vidrio
+      for (const largoMm of [ancho, Math.hypot(ancho, caida), alto, alto - caida]) {
+        piezas.push({ articulo: junquillo, cantidad: 1, largoMm, funcion: 'JUNQ', metrajeSimple: true })
+      }
+    }
     else {
       const t = vidrio.tipoHoja
       const dI = descuento(descuentos, vidrio.grupoIzquierdo, 'JH', t)

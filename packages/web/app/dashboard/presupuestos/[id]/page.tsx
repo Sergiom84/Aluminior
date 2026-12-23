@@ -24,6 +24,8 @@ import { CatalogoDiseno } from './_components/catalogo-diseno.tsx'
 import { leerGastos } from '../_lib/gastos/index.ts'
 import { PaginaGastos } from './_components/pagina-gastos.tsx'
 import { PreferenciaMedidasPresupuesto } from './_components/disenador/preferencia-medidas.tsx'
+import { albaranDePresupuesto } from '../../../../lib/facturacion/index.ts'
+import { PasoAlbaran } from './_components/paso-albaran.tsx'
 import { leerCatalogoUniones } from '../../../../lib/catalogo-uniones/leer.ts'
 import { codigosDibujables, leerCotasCatalogoDiseno } from '../_lib/estructuras/cotas-catalogo.ts'
 import { listarGuiasCompacto } from '../_lib/estructuras/catalogo-despiece/guias-compacto.ts'
@@ -119,6 +121,7 @@ export default async function DetallePresupuesto({ params, searchParams }: {
   }
   const precioColocacionDefecto = await leerPrecioHoraColocacion(db, await usuarioActual())
   const incompleto = presupuestoIncompleto(lineas)
+  const albaran = await albaranDePresupuesto(db, id)
   const gastos = pagina === 'gastos' ? await leerGastos(db, id) : null
   const p = presupuesto
 
@@ -142,6 +145,7 @@ export default async function DetallePresupuesto({ params, searchParams }: {
           <a href={`/dashboard/presupuestos/${id}/pdf`} target="_blank" rel="noopener"
             className={`${styles.pdfAction} al-command`}>Emitir</a>
           <AccionesPagoGuardado presupuestoId={id} estado={p.estado} metodoPago={p.metodoPago} />
+          <PasoAlbaran presupuestoId={id} estado={p.estado} albaran={albaran} />
           <EliminarPresupuestoBoton presupuestoId={id} numero={p.numero} revision={p.revision}
             estado={p.estado} origen="detalle" />
           <span className="al-status" data-status={presupuesto.estado}>{presupuesto.estado}</span>

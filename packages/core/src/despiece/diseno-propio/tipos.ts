@@ -15,6 +15,17 @@ export type PosicionTravesano = 'HA' | 'HB' | 'VI' | 'VD'
 /** `TipoCota`: 0 reparte el hueco a partes iguales, 1 lo mide una cota variable con símbolo, 2 fija una medida en mm. */
 export const TIPO_COTA = { equidistante: 0, variable: 1, fija: 2 } as const
 
+/** Lado superior inclinado en todo el ancho del marco: hacia dónde baja y cuánto (`Hd`/`Hi`). */
+export interface InclinacionMarco {
+  baja: 'izquierda' | 'derecha'
+  caidaMm: number
+}
+
+export interface MedidasDiseno {
+  anchoMm: number
+  altoMm: number
+}
+
 export interface NodoDiseno {
   /** `Id` dentro del diseño; la raíz es 0. Las filas salen en este orden. */
   id: number
@@ -26,6 +37,8 @@ export interface NodoDiseno {
   cortes?: readonly number[]
   /** Cualquier nodo: `TipoCurva` distinto de 0 es un diseño con curva o tirada. */
   curva?: number
+  /** Marco: lado superior inclinado; ausente es un marco recto. */
+  inclinacion?: InclinacionMarco
   /** Travesaño y hueco: grupo de división (`idTrav`) y orden dentro de él (`nTrav` / `posHueco`). */
   posicion?: PosicionTravesano | null
   division?: number
@@ -58,6 +71,8 @@ export interface EntradaDisenoPropio {
   nodos: readonly NodoDiseno[]
   /** `Estructuras.DisFIsn`: fijo independiente de corredera, con otro marco. */
   fijoIndependiente?: boolean
+  /** Ancho y alto del elemento: imprescindibles con el lado inclinado, que guarda milímetros y no fórmulas. */
+  medidas?: MedidasDiseno
 }
 
 export type PlantillaDisenoPropio =

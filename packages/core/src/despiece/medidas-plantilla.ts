@@ -6,6 +6,8 @@
  *   (el vidrio) es bidimensional: su largo toma los extremos superior e
  *   inferior y su ancho, la referencia horizontal con los extremos izquierdo y
  *   derecho. C2 GMC400: 502,25 − 2×31,375 = 439,5 y 1257 − 2×40,25 = 1176,5.
+ *   El cristal de un lado inclinado trae el ancho ya en milímetros: fórmula de
+ *   referencia de ancho sin pieza referida. Solo esas filas lo hacen en el catálogo.
  * - Informativos sin grupo (escuadras, bisagras, zona de apertura): la
  *   fórmula de referencia sin descuentos, o la plana si no referencian.
  *
@@ -48,8 +50,11 @@ export interface MedidaPlantilla {
 const DESPLAZAMIENTO_ANCHO = 1_000_000
 const vacio = (v: string | null | undefined) => !v || !v.trim()
 
+/** Mide también a lo ancho: el cristal, con pieza de referencia o con su medida en la fórmula. */
+const esBidimensional = (f: FilaMedible) => f.referenciaAncho !== null || !vacio(f.formulaReferenciaAncho)
+
 function nodoLargo(f: FilaMedible): NodoCorteReferenciado {
-  const bidimensional = f.referenciaAncho !== null
+  const bidimensional = esBidimensional(f)
   return {
     id: f.id, referencia: f.referenciaLargo, formula: f.formulaLargo, formulaReferencia: f.formulaReferenciaLargo,
     grupo: f.grupo, tipoHoja: f.tipoHoja, perfilAdicional: f.perfilAdicional,
@@ -73,18 +78,19 @@ export function medirPlantilla(
   contexto: Contexto,
 ): Map<number, MedidaPlantilla> {
   const conGrupo = filas.filter(f => !vacio(f.grupo))
-  const nodos = [...conGrupo.map(nodoLargo), ...conGrupo.filter(f => f.referenciaAncho !== null).map(nodoAncho)]
+  const nodos = [...conGrupo.map(nodoLargo), ...conGrupo.filter(esBidimensional).map(nodoAncho)]
   const cortes = resolverCortesReferenciados(nodos, descuentos, contexto)
   const medidas = new Map<number, MedidaPlantilla>()
 
   const referencia = (id: number | null, formula: string | null) => {
-    const ref = id === null ? null : cortes.get(id)?.largoMm
+    if (id === null) { try { return vacio(formula) ? null : evaluar(formula!, contexto) } catch { return null } }
+    const ref = cortes.get(id)?.largoMm
     if (ref == null) return null
     try { return evaluar(vacio(formula) ? 'REF' : formula!, { ...contexto, REF: ref }) } catch { return null }
   }
   for (const f of conGrupo) {
     const largo = cortes.get(f.id)
-    const bidimensional = f.referenciaAncho !== null
+    const bidimensional = esBidimensional(f)
     const ancho = bidimensional ? cortes.get(DESPLAZAMIENTO_ANCHO + f.id) : undefined
     medidas.set(f.id, {
       largoMm: largo?.largoMm ?? null,

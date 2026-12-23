@@ -7,6 +7,10 @@ import type { FilaPlantillaCatalogo } from '../linea-catalogo/tipos.ts'
 
 /** Filas de las que cuelgan las medidas: marco izquierdo (largo) y marco superior (ancho). */
 export const REFERENCIA = { largo: 1, ancho: 3 } as const
+/** Ranuras genéricas de la plantilla; la serie las resuelve a su artículo. */
+export const ARTICULO = { marcoVertical: '1', marcoSuperior: '2', marcoInferior: '3', vidrio: '8', travesano: '11', travesanoPuerta: '97', final: '62' } as const
+/** Módulos de mano de obra de las filas `infMOmof` (`DisVidrio`). */
+export const MODULO_MO = { acristalar: '18', pareja: '21', hueco: '41' } as const
 export const ARTICULO_MANO_OBRA = '148'
 export const ARTICULO_ESCUADRA = '105'
 export const SIN_APOYO = { grupoIzquierdo: 'E', grupoDerecho: 'E' } as const

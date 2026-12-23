@@ -4,7 +4,7 @@
  * y cotas físicas que quepan dentro de `anchoMm × altoMm` con las cotas de la línea.
  */
 import {
-  generarPlantillaDisenoPropio, TIPO_COTA, TIPO_NODO, type NodoDiseno,
+  generarPlantillaDisenoPropio, TIPO_COTA, TIPO_NODO, type InclinacionMarco, type NodoDiseno,
 } from '../../despiece/diseno-propio/index.ts'
 import { resolverGeometriaComposicion } from '../geometria-composicion.ts'
 import { composicionVisualDisenoPropio, type DisenoPropioModulo } from './composicion-visual.ts'
@@ -18,6 +18,12 @@ const enteroDesdeMenosUno = (v: unknown): v is number =>
 const textoNoVacio = (v: unknown): v is string =>
   typeof v === 'string' && v.trim() !== '' && v === v.trim()
 
+function inclinacionValida(v: unknown): boolean {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return false
+  const { baja, caidaMm } = v as Partial<InclinacionMarco>
+  return (baja === 'izquierda' || baja === 'derecha') && typeof caidaMm === 'number' && Number.isFinite(caidaMm) && caidaMm > 0
+}
+
 export function nodoDisenoJsonValido(v: unknown): v is NodoDiseno {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return false
   const n = v as Partial<NodoDiseno>
@@ -26,6 +32,7 @@ export function nodoDisenoJsonValido(v: unknown): v is NodoDiseno {
   if (n.cortes !== undefined && (!Array.isArray(n.cortes) || n.cortes.length !== 4 ||
     n.cortes.some(c => !enteroNoNegativo(c) || (n.tipo === TIPO_NODO.marco || n.tipo === TIPO_NODO.hoja ? c !== 1 && c !== 2 : false)))) return false
   if (n.curva !== undefined && !enteroNoNegativo(n.curva)) return false
+  if (n.inclinacion !== undefined && (n.tipo !== TIPO_NODO.marco || !inclinacionValida(n.inclinacion))) return false
   if (n.posicion !== undefined && n.posicion !== null &&
     (typeof n.posicion !== 'string' || !POSICIONES_TRAVESANO.has(n.posicion))) return false
   if (n.division !== undefined && !enteroDesdeMenosUno(n.division)) return false
@@ -66,7 +73,7 @@ export function disenoPropioModuloValido(
   const d = valor as Partial<DisenoPropioModulo>
   if (!Array.isArray(d.nodos) || d.nodos.length === 0 || !d.nodos.every(nodoDisenoJsonValido)) return false
   if (new Set(d.nodos.map(n => n.id)).size !== d.nodos.length) return false
-  if (!generarPlantillaDisenoPropio({ nodos: d.nodos }).ok) return false
+  if (!generarPlantillaDisenoPropio({ nodos: d.nodos, medidas: { anchoMm, altoMm } }).ok) return false
   const composicion = composicionVisualDisenoPropio({ nodos: d.nodos }, cotasModulo)
   if (!composicion) return false
   return resolverGeometriaComposicion(composicion, anchoMm, altoMm).valido

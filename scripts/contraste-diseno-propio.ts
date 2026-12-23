@@ -12,7 +12,7 @@ import { isDeepStrictEqual, parseArgs } from 'node:util'
 import { generarPlantillaDisenoPropio, type FilaPlantillaCatalogo } from '@aluminior/core/despiece'
 import { filasCsv } from './lib/contraste-presupuestos/exportacion.ts'
 import { filaPlantillaDocumento } from './lib/contraste-presupuestos/plantillas-documento.ts'
-import { nodoDisenoDeProductor } from './lib/contraste-presupuestos/diseno-documento.ts'
+import { disenoInclinadoDeProductor, nodoDisenoDeProductor } from './lib/contraste-presupuestos/diseno-documento.ts'
 
 type Fila = Record<string, string>
 interface Par { clave: string; estructura: string; arbol: Fila[]; filas: Fila[] }
@@ -47,11 +47,22 @@ function plantillaProductor(p: Par): FilaPlantillaCatalogo[] {
     .map(f => filaPlantillaDocumento(f, vidrios.get(Number(f.DisIdIt)) ?? null))
 }
 
-const iguales: string[] = [], distintas: string[] = [], fuera = new Map<string, string[]>()
+const iguales: string[] = [], distintas: string[] = [], fuera = new Map<string, string[]>(), inclinados: string[] = [], caidas: string[] = []
 for (const p of todos) {
-  const generada = generarPlantillaDisenoPropio({ nodos: p.arbol.map(nodoDisenoDeProductor), fijoIndependiente: fijosIndependientes.has(p.estructura) })
+  const inclinado = disenoInclinadoDeProductor(p.arbol, p.filas)
+  const generada = generarPlantillaDisenoPropio({ nodos: p.arbol.map(nodoDisenoDeProductor), ...inclinado, fijoIndependiente: fijosIndependientes.has(p.estructura) })
   if (!generada.ok) { fuera.set(generada.motivo, [...fuera.get(generada.motivo) ?? [], p.clave]); continue }
   const esperada = plantillaProductor(p)
+  if (inclinado) {
+    // La caída de cada cristal no está en la plantilla de Productor, sino en su nodo (`Hd`/`Hi`).
+    const nodos = p.arbol.filter(n => n.Tipo === '5').sort((a, b) => Number(a.Id) - Number(b.Id))
+    generada.filas.filter(f => f.caidaCristalMm !== undefined).forEach((f, i) => {
+      const guardada = Math.max(...[nodos[i]?.Hd, nodos[i]?.Hi].map(v => Number((v || '0').replace(',', '.'))))
+      if (Math.abs(guardada - f.caidaCristalMm!) > 0.05) caidas.push(`${p.clave} cristal ${i + 1}: ${f.caidaCristalMm!.toFixed(2)} ≠ ${guardada.toFixed(2)}`)
+      delete f.caidaCristalMm
+    })
+    inclinados.push(p.clave)
+  }
   if (isDeepStrictEqual(generada.filas, esperada)) { iguales.push(p.clave); continue }
   distintas.push(p.clave)
   if (values.detalle !== 'todo' && values.detalle !== p.clave) continue
@@ -67,5 +78,6 @@ for (const p of todos) {
 const origen = (claves: string[]) => { const o: Record<string, number> = {}; for (const k of claves) { const t = k.split(':')[0]!; o[t] = (o[t] ?? 0) + 1 } return o }
 console.log(JSON.stringify({
   pares: todos.length, iguales: iguales.length, igualesPorOrigen: origen(iguales), distintas,
+  inclinados: inclinados.length, caidasDistintas: caidas,
   fueraDeAlcance: Object.fromEntries([...fuera].sort((a, b) => b[1].length - a[1].length).map(([motivo, claves]) => [motivo, claves.length])),
 }, null, 2))

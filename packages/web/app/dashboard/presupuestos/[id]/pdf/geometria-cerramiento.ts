@@ -27,6 +27,7 @@ export function geometriaCerramientoPdf(configuracion: ConfiguracionCerramiento,
     id: modulo.id,
     invisible: modulo.invisible,
     rect: transformar(modulo.rect),
+    techo: modulo.techo,
     elementos: modulo.elementos.map((elemento) => ({
       ...elemento, ...transformar(elemento),
     })),

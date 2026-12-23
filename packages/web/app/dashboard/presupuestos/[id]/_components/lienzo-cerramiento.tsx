@@ -5,6 +5,7 @@ import {
   geometriaAperturaVisual, geometriaCerramiento, lineasBarrotilloVisual, opcionMarcadaCompacto, plantillaDiseno,
   type AnclajeLibre, type ConfiguracionCerramiento, type ElementoColocado, type RectVisual,
 } from '@aluminior/core/estructuras'
+import { PiezaDibujo, type BajoTecho } from './pieza-dibujo.tsx'
 import { AnclajesLienzo, useSoltarEnLienzo } from './disenador/anclajes-lienzo.tsx'
 import { CajonPersiana } from './disenador/cajon-lienzo.tsx'
 import { useArrastreModulo, type MovimientoLienzo } from './disenador/use-arrastre-modulo.ts'
@@ -41,6 +42,7 @@ export function LienzoCerramiento({ configuracion, moduloActivoId, seleccion, on
         const plantilla = plantillaDiseno(datos.estructuraCodigo)
         const activa = modulo.id === moduloActivoId
         const compacto = datos.compacto
+        const tapa: BajoTecho = modulo.techo ? { marco: modulo.rect, techo: modulo.techo } : null
         return (
           <g key={modulo.id} data-modulo-id={modulo.id} role="button" tabIndex={0}
             aria-label={`Elemento ${indice}: ${plantilla?.descripcion ?? datos.estructuraCodigo}`}
@@ -62,13 +64,13 @@ export function LienzoCerramiento({ configuracion, moduloActivoId, seleccion, on
             {modulo.invisible
               // Hueco (DS3): ocupa su sitio, sin marco ni vidrio; solo un contorno para poder seleccionarlo.
               ? <rect {...svgRect(modulo.rect)} className={activa ? 'al-hueco-invisible al-module-selected' : 'al-hueco-invisible'} />
-              : <rect {...svgRect(modulo.rect)} className={activa ? 'al-frame al-module-selected' : 'al-frame'} />}
+              : <PiezaDibujo rect={modulo.rect} tapa={tapa} className={activa ? 'al-frame al-module-selected' : 'al-frame'} />}
             {!modulo.invisible && modulo.elementos.length === 0 && (
               <text x={modulo.rect.x + modulo.rect.ancho / 2} y={modulo.rect.y + modulo.rect.alto / 2}
                 textAnchor="middle" className="cifra">{datos.estructuraCodigo}</text>
             )}
             {!modulo.invisible && modulo.elementos.map((elemento) => <ElementoModulo key={`${modulo.id}-${elemento.id}`}
-              elemento={elemento} moduloId={modulo.id} seleccion={seleccion} onSeleccion={onSeleccion} />)}
+              elemento={elemento} tapa={tapa} moduloId={modulo.id} seleccion={seleccion} onSeleccion={onSeleccion} />)}
             {!modulo.invisible && compacto && (
               <CajonPersiana rect={modulo.rect} altoCajonMm={compacto.altoCajonMm} altoModuloMm={datos.altoMm}
                 guiaCentral={opcionMarcadaCompacto(compacto.opciones, 1) === 1}
@@ -100,8 +102,9 @@ export function LienzoCerramiento({ configuracion, moduloActivoId, seleccion, on
   )
 }
 
-function ElementoModulo({ elemento, moduloId, seleccion, onSeleccion }: {
+function ElementoModulo({ elemento, tapa, moduloId, seleccion, onSeleccion }: {
   elemento: ElementoColocado
+  tapa: BajoTecho
   moduloId: string
   seleccion: ParteSeleccionada
   onSeleccion: (seleccion: ParteSeleccionada) => void
@@ -111,7 +114,7 @@ function ElementoModulo({ elemento, moduloId, seleccion, onSeleccion }: {
     const parte = elemento.clase === 'union' ? 'union' : 'travesano'
     const clase = elemento.clase === 'union' ? 'al-union' : elemento.clase === 'travesano'
       ? 'al-traverse' : 'al-invisible-divider'
-    return <rect {...svgRect(elemento)} role="button" tabIndex={0}
+    return <PiezaDibujo rect={elemento} tapa={tapa} role="button" tabIndex={0}
       aria-label={`${parte === 'union' ? 'Unión' : 'Travesaño'} ${elemento.id}`}
       className={`${clase}${seleccionado ? ' al-part-selected' : ''}`}
       onClick={(evento) => { evento.stopPropagation(); onSeleccion({ moduloId, elemento: elemento.id, parte }) }}
@@ -126,7 +129,7 @@ function ElementoModulo({ elemento, moduloId, seleccion, onSeleccion }: {
   return (
     <g>
       {elemento.apertura !== 'fijo' && <rect {...svgRect(elemento)} className="al-sash" />}
-      <rect {...svgRect(interior)} role="button" tabIndex={0}
+      <PiezaDibujo rect={interior} tapa={tapa} role="button" tabIndex={0}
         aria-label={`Vidrio ${elemento.id}`}
         className={seleccionado && seleccion.parte === 'vidrio' ? 'al-glass al-part-selected' : 'al-glass'}
         onClick={(evento) => { evento.stopPropagation(); onSeleccion({ moduloId, elemento: elemento.id, parte: 'vidrio' }) }}

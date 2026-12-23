@@ -63,7 +63,8 @@ export function composicionVisualDisenoPropio(
 ): NodoVisual | null {
   const { nodos } = diseno
   if (new Set(nodos.map(n => n.id)).size !== nodos.length) return null
-  if (!generarPlantillaDisenoPropio({ nodos }).ok) return null
+  // El lado inclinado depende de las medidas y lo valida `disenoPropioModuloValido`; el reparto de huecos es el del marco recto.
+  if (!generarPlantillaDisenoPropio({ nodos: nodos.map(({ inclinacion: _, ...n }) => n) }).ok) return null
   const raiz = nodos.find(n => n.tipo === TIPO_NODO.marco)
   if (!raiz) return null
 

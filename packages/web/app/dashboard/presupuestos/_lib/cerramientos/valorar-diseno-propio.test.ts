@@ -1,8 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { generarPlantillaDisenoPropio, TIPO_COTA, TIPO_NODO, type NodoDiseno } from '@aluminior/core/despiece'
 import {
-  actualizarDisenoPropioModuloCerramiento, actualizarFiModuloCerramiento,
-  crearConfiguracionCerramiento, plantillaDiseno,
+  actualizarDisenoPropioModuloCerramiento, actualizarFiModuloCerramiento, cambiarInclinacionDisenoPropio,
+  crearConfiguracionCerramiento, plantillaDiseno, VERSION_COMPOSICION_CERRAMIENTO,
 } from '@aluminior/core/estructuras'
 import type { ClienteEscritura } from '../cliente-db.ts'
 import { valorarEstructura } from '../estructuras/valorar-estructura.ts'
@@ -74,3 +74,20 @@ it('en `1OFI` escribe la cota variable en la línea (`fiMm`) y al valorar manda 
   expect(vi.mocked(valorarEstructura).mock.calls[0]?.[1]?.cotas).toEqual({ FI: 300 })
 })
 
+it('con el lado inclinado mide sobre el elemento de fabricación y no cobra el catálogo si no cabe', async () => {
+  const base = crearConfiguracionCerramiento(plantillaDiseno('0')!)
+  const inclinado = cambiarInclinacionDisenoPropio({ nodos: [nodosFijoConTravesano[0]!, { id: 1, tipo: TIPO_NODO.vidrio, contenidoEn: 0, vidrio: null }] },
+    { baja: 'derecha', caidaMm: 300 })
+  const configuracion = actualizarDisenoPropioModuloCerramiento(base, 'modulo-1', inclinado)
+  await valorarCerramiento({} as ClienteEscritura, { ...entrada, configuracion })
+  expect(vi.mocked(valorarEstructura).mock.calls[0]?.[1]?.plantillaPropia?.slice(0, 2).map(f => f.formulaLargo)).toEqual(['1200', '900'])
+
+  vi.clearAllMocks()
+  const modulo = configuracion.modulos[0]!
+  // El tubo superior resta 60 mm: la caída cabe en la ventana, pero no en lo que se fabrica.
+  const justo = { ...configuracion, version: VERSION_COMPOSICION_CERRAMIENTO, modulos: [{ ...modulo, tuboSuperior: 'GMTUB60X60' as const, disenoPropio: cambiarInclinacionDisenoPropio(modulo.disenoPropio!, { baja: 'derecha', caidaMm: 1120 }) }] }
+  const resultado = await valorarCerramiento({} as ClienteEscritura, { ...entrada, configuracion: justo as typeof configuracion })
+  expect(valorarEstructura).not.toHaveBeenCalled()
+  expect(resultado.origenes[0]?.venta).toEqual({ completo: false, importe: null })
+  expect(resultado.origenes[0]?.diagnosticos[0]?.detalle).toContain('Diseño específico de 0 sin despiece')
+})

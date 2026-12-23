@@ -1,0 +1,131 @@
+/**
+ * Albaranes y facturas de venta (T3, entrega F1).
+ *
+ * Contrato: docs/paridad/CONTRATO-FACTURAS-2026-12-23.md. Cada documento COPIA
+ * cliente, textos, medidas e importes del anterior: cambiar después el
+ * presupuesto o la ficha del cliente no altera lo emitido. El dibujo y el
+ * despiece no se copian; se leen de la línea del presupuesto, que deja de ser
+ * editable al tener albarán.
+ *
+ * `precio_unitario` y `total` son obligatorios a propósito: una línea sin
+ * valorar no puede entrar, ni convertirse en 0 €.
+ */
+import { sql, type SQL } from 'drizzle-orm'
+import {
+  boolean, check, date, doublePrecision, index, integer, numeric, pgTable, text, timestamp, unique, uuid,
+  type AnyPgColumn,
+} from 'drizzle-orm/pg-core'
+import { clientes, presupuestos } from './comercial.ts'
+import { lineas } from './lineas.ts'
+
+export const TIPOS_LINEA_DOCUMENTO = ['NOTA', 'ARTICULO', 'ESTRUCTURA', 'CERRAMIENTO'] as const
+export type TipoLineaDocumento = (typeof TIPOS_LINEA_DOCUMENTO)[number]
+
+const columnasDocumento = () => ({
+  id: uuid('id').primaryKey().defaultRandom(),
+  serie: text('serie').notNull().default('A'),
+  /** AASSSS, con contador propio por tipo de documento y serie. */
+  numero: integer('numero').notNull(),
+  fecha: date('fecha').notNull(),
+
+  clienteNombre: text('cliente_nombre').notNull(),
+  clienteNif: text('cliente_nif'),
+  clienteDireccion: text('cliente_direccion'),
+  clienteCp: text('cliente_cp'),
+  clientePoblacion: text('cliente_poblacion'),
+  clienteProvincia: text('cliente_provincia'),
+  clientePais: text('cliente_pais'),
+
+  obra: text('obra'),
+  tarifa: integer('tarifa').notNull(),
+  formaPago: text('forma_pago'),
+
+  subtotal: numeric('subtotal', { precision: 14, scale: 2 }).notNull(),
+  descuentoPorc: numeric('descuento_porc', { precision: 5, scale: 2 }).notNull().default('0'),
+  descuentoImporte: numeric('descuento_importe', { precision: 14, scale: 2 }).notNull().default('0'),
+  baseImponible: numeric('base_imponible', { precision: 14, scale: 2 }).notNull(),
+  tipoIva: numeric('tipo_iva', { precision: 5, scale: 2 }).notNull(),
+  cuotaIva: numeric('cuota_iva', { precision: 14, scale: 2 }).notNull(),
+  total: numeric('total', { precision: 14, scale: 2 }).notNull(),
+
+  creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
+  creadoPor: text('creado_por'),
+})
+
+const columnasLinea = () => ({
+  id: uuid('id').primaryKey().defaultRandom(),
+  orden: integer('orden').notNull(),
+  tipo: text('tipo').$type<TipoLineaDocumento>().notNull(),
+  /** Código que ve el operador: artículo, estructura o GRUPO. */
+  codigo: text('codigo'),
+  referencia: text('referencia'),
+  descripcion: text('descripcion').notNull(),
+  anchoMm: doublePrecision('ancho_mm'),
+  altoMm: doublePrecision('alto_mm'),
+  cantidad: numeric('cantidad', { precision: 10, scale: 2 }).notNull(),
+  precioUnitario: numeric('precio_unitario', { precision: 12, scale: 4 }).notNull(),
+  descuento: numeric('descuento', { precision: 5, scale: 2 }).notNull().default('0'),
+  descuento2: numeric('descuento_2', { precision: 5, scale: 2 }).notNull().default('0'),
+  total: numeric('total', { precision: 14, scale: 2 }).notNull(),
+  pvpManual: boolean('pvp_manual').notNull().default(false),
+})
+
+type Columnas<K extends string> = Record<K, AnyPgColumn>
+
+const numeroValido = (t: Columnas<'numero' | 'fecha'>): SQL => sql`
+  ${t.numero} % 10000 > 0 AND ${t.numero} / 10000 = EXTRACT(YEAR FROM ${t.fecha})::int % 100`
+const importesValidos = (
+  t: Columnas<'subtotal' | 'descuentoImporte' | 'baseImponible' | 'cuotaIva' | 'total'>,
+): SQL => sql`
+  ${t.baseImponible} = ${t.subtotal} - ${t.descuentoImporte} AND ${t.total} = ${t.baseImponible} + ${t.cuotaIva}`
+const lineaValida = (t: Columnas<'tipo' | 'cantidad' | 'total'>, origen: AnyPgColumn): SQL => sql`
+  ${t.tipo} IN ('NOTA', 'ARTICULO', 'ESTRUCTURA', 'CERRAMIENTO')
+  AND (${t.tipo} <> 'NOTA' OR (${t.cantidad} = 0 AND ${t.total} = 0))
+  AND (${t.tipo} = 'NOTA' OR ${origen} IS NOT NULL)`
+
+/** Un presupuesto tiene como mucho un albarán, que lo copia completo. */
+export const albaranes = pgTable('albaranes', {
+  ...columnasDocumento(),
+  presupuestoId: uuid('presupuesto_id').notNull().references(() => presupuestos.id, { onDelete: 'restrict' }),
+  /** Opcional: Productor tiene albaranes sin ficha de cliente. */
+  clienteCodigo: text('cliente_codigo').references(() => clientes.codigo, { onDelete: 'restrict' }),
+}, (t) => ({
+  identidad: unique('albaranes_identidad_uq').on(t.serie, t.numero),
+  origenUnico: unique('albaranes_presupuesto_uq').on(t.presupuestoId),
+  numeroValido: check('albaranes_numero_check', numeroValido(t)),
+  importesValidos: check('albaranes_importes_check', importesValidos(t)),
+})).enableRLS()
+
+export const albaranesLineas = pgTable('albaranes_lineas', {
+  ...columnasLinea(),
+  albaranId: uuid('albaran_id').notNull().references(() => albaranes.id, { onDelete: 'cascade' }),
+  /** Null sólo en la nota que nombra el documento de origen. */
+  lineaPresupuestoId: uuid('linea_presupuesto_id').references(() => lineas.id, { onDelete: 'restrict' }),
+}, (t) => ({
+  ordenUnico: unique('albaranes_lineas_orden_uq').on(t.albaranId, t.orden),
+  origenIdx: index('albaranes_lineas_origen_idx').on(t.lineaPresupuestoId),
+  lineaValida: check('albaranes_lineas_check', lineaValida(t, t.lineaPresupuestoId)),
+})).enableRLS()
+
+/** Un albarán va a una sola factura. No hay borradores: existir es estar emitida. */
+export const facturas = pgTable('facturas', {
+  ...columnasDocumento(),
+  albaranId: uuid('albaran_id').notNull().references(() => albaranes.id, { onDelete: 'restrict' }),
+  clienteCodigo: text('cliente_codigo').notNull().references(() => clientes.codigo, { onDelete: 'restrict' }),
+}, (t) => ({
+  identidad: unique('facturas_identidad_uq').on(t.serie, t.numero),
+  origenUnico: unique('facturas_albaran_uq').on(t.albaranId),
+  clienteIdx: index('facturas_cliente_idx').on(t.clienteCodigo),
+  numeroValido: check('facturas_numero_check', numeroValido(t)),
+  importesValidos: check('facturas_importes_check', importesValidos(t)),
+})).enableRLS()
+
+export const facturasLineas = pgTable('facturas_lineas', {
+  ...columnasLinea(),
+  facturaId: uuid('factura_id').notNull().references(() => facturas.id, { onDelete: 'cascade' }),
+  lineaAlbaranId: uuid('linea_albaran_id').references(() => albaranesLineas.id, { onDelete: 'restrict' }),
+}, (t) => ({
+  ordenUnico: unique('facturas_lineas_orden_uq').on(t.facturaId, t.orden),
+  origenIdx: index('facturas_lineas_origen_idx').on(t.lineaAlbaranId),
+  lineaValida: check('facturas_lineas_check', lineaValida(t, t.lineaAlbaranId)),
+})).enableRLS()

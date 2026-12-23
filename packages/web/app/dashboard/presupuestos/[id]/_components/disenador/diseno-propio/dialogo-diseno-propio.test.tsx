@@ -2,7 +2,7 @@ import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import {
-  actualizarDisenoPropioModuloCerramiento, cambiarBarrotilloHuecoDisenoPropio,
+  actualizarDisenoPropioModuloCerramiento, cambiarBarrotilloHuecoDisenoPropio, cambiarInclinacionDisenoPropio,
   cambiarInvisibleModulo, cambiarVidrioHuecoDisenoPropio,
   crearConfiguracionCerramiento, dividirHuecoDisenoPropio,
   plantillaDiseno, sembrarDisenoPropioModulo,
@@ -10,6 +10,7 @@ import {
 import { DisenadorEstructura } from '../../disenador-estructura.tsx'
 import { configuracionTrasAceptarDiseno } from './aplicar-diseno.ts'
 import { DialogoDisenoPropio } from './dialogo-diseno-propio.tsx'
+import { PanelMarcoDiseno } from './panel-marco-diseno.tsx'
 import { PanelTravesanoDiseno } from './panel-travesano-diseno.tsx'
 
 vi.mock('../../../../_lib/vidrios/acciones.ts', () => ({ buscarVidrios: vi.fn(async () => []) }))
@@ -98,6 +99,22 @@ describe('editor `Diseño V3` en el configurador (DS4 paso 3)', () => {
         indice={1} valido={false} onCambiar={vi.fn()} onEliminar={vi.fn()} />,
     )
     expect(htmlInvalido).toContain('Cota para travesaño no válida.')
+  })
+
+  it('ofrece la forma inclinada del marco y la dibuja con su contorno', () => {
+    const base = crearConfiguracionCerramiento(plantillaDiseno('0')!)
+    const inclinado = cambiarInclinacionDisenoPropio(sembrarDisenoPropioModulo(base.modulos[0]!)!, { baja: 'izquierda', caidaMm: 400 })
+    const modulo = actualizarDisenoPropioModuloCerramiento(base, 'modulo-1', inclinado).modulos[0]!
+    const html = renderToStaticMarkup(<DialogoDisenoPropio modulo={modulo} vidrioGeneral="VCG4" onCerrar={vi.fn()} onAceptar={vi.fn()} onRestablecer={vi.fn()} />)
+    expect(html).toContain('>Marco</button>')
+    expect(html.match(/<polygon/g)).toHaveLength(2)
+    expect(html).not.toContain('Forma no admitida')
+
+    const panel = (forma: Parameters<typeof PanelMarcoDiseno>[0]['inclinacion']) => renderToStaticMarkup(
+      <PanelMarcoDiseno inclinacion={forma} anchoMm={1200} altoMm={1200} aviso={null} onCambiar={vi.fn()} />)
+    expect(panel({ baja: 'izquierda', caidaMm: 400 })).toContain('Hi (mm)')
+    expect(panel({ baja: 'derecha', caidaMm: 400 })).toContain('Hd (mm)')
+    expect(panel(null)).not.toContain('Hd (mm)')
   })
 
   it('no da por guardado un diseño que el núcleo rechaza', () => {

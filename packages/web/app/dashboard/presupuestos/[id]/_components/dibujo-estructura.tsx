@@ -3,8 +3,10 @@
 import React from 'react'
 import {
   distribuirComposicionAcotada, distribuirModuloCerramiento, geometriaAperturaVisual, lineasBarrotilloVisual,
-  type AperturaVisual, type ClaseSeparador, type ModuloCerramiento, type PlantillaDiseno,
+  techoInclinadoModulo,
+  type AperturaVisual, type ClaseSeparador, type ModuloCerramiento, type PlantillaDiseno, type RectVisual,
 } from '@aluminior/core/estructuras'
+import { PiezaDibujo, type BajoTecho } from './pieza-dibujo.tsx'
 
 export type ParteVisual = 'marco' | 'hoja' | 'vidrio' | 'travesano' | 'union'
 export type ParteSeleccionada = { elemento: string; parte: ParteVisual }
@@ -38,19 +40,22 @@ export function DibujoEstructura({
       compacto ? { anchoMm: plantilla.anchoMm, altoMm: plantilla.altoMm } : { anchoMm, altoMm },
       rect, compacto ? 12 : 18)
   const marco = compacto ? 13 : 20
+  const techo = modulo ? techoInclinadoModulo(modulo) : null
+  const tapa: BajoTecho = techo && { marco: rect, techo }
 
   return (
     <svg className="al-window-drawing" viewBox={`0 0 ${viewW} ${viewH}`}
       role="img" aria-label={plantilla.descripcion} preserveAspectRatio="xMidYMid meet">
       <g onClick={() => onSeleccion?.({ elemento: 'marco', parte: 'marco' })}
         className="al-window-part">
-        <rect x={margen} y={margen} width={viewW - margen * 2} height={viewH - margen * 2}
+        <PiezaDibujo rect={rect} tapa={tapa}
           className={seleccion?.parte === 'marco' ? 'al-frame al-part-selected' : 'al-frame'} />
       </g>
       {elementos.filter((e) => e.tipo === 'hueco').map((hueco) => {
         const { x, y, ancho: w, alto: h } = hueco
         const esFijo = hueco.apertura === 'fijo'
         const relleno = esFijo ? marco * .7 : marco
+        const vidrio = { x: x + relleno, y: y + relleno, ancho: Math.max(3, w - relleno * 2), alto: Math.max(3, h - relleno * 2) }
         return (
           <g key={hueco.id}>
             {!esFijo && (
@@ -58,14 +63,10 @@ export function DibujoEstructura({
                 seleccionado={seleccion?.elemento === hueco.id && seleccion.parte === 'hoja'}
                 onClick={() => onSeleccion?.({ elemento: hueco.id, parte: 'hoja' })} />
             )}
-            <Vidrio x={x + relleno} y={y + relleno}
-              w={Math.max(3, w - relleno * 2)} h={Math.max(3, h - relleno * 2)}
+            <Vidrio rect={vidrio} tapa={tapa}
               seleccionado={seleccion?.elemento === hueco.id && seleccion.parte === 'vidrio'}
               onClick={() => onSeleccion?.({ elemento: hueco.id, parte: 'vidrio' })} />
-            {lineasBarrotilloVisual(
-              { x: x + relleno, y: y + relleno, ancho: Math.max(3, w - relleno * 2), alto: Math.max(3, h - relleno * 2) },
-              hueco.barrotillo,
-            ).map((l, indice) => <line key={indice} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} className="al-muntin" />)}
+            {lineasBarrotilloVisual(vidrio, hueco.barrotillo).map((l, indice) => <line key={indice} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} className="al-muntin" />)}
             <SimboloApertura apertura={hueco.apertura} x={x + marco} y={y + marco}
               w={Math.max(3, w - marco * 2)} h={Math.max(3, h - marco * 2)} />
             {!esFijo && !compacto && (
@@ -78,7 +79,7 @@ export function DibujoEstructura({
         )
       })}
       {elementos.filter((e) => e.tipo === 'separador').map((separador) => (
-        <Separador key={separador.id} {...separador}
+        <Separador key={separador.id} {...separador} tapa={tapa}
           seleccionado={seleccion?.elemento === separador.id}
           onClick={() => onSeleccion?.({
             elemento: separador.id,
@@ -90,16 +91,16 @@ export function DibujoEstructura({
 }
 
 function Separador({
-  x, y, ancho, alto, clase, seleccionado, onClick,
+  x, y, ancho, alto, clase, tapa, seleccionado, onClick,
 }: {
-  x: number; y: number; ancho: number; alto: number; clase: ClaseSeparador
+  x: number; y: number; ancho: number; alto: number; clase: ClaseSeparador; tapa: BajoTecho
   seleccionado: boolean; onClick: () => void
 }) {
   const claseCss = clase === 'union' ? 'al-union' : clase === 'travesano'
     ? 'al-traverse' : 'al-invisible-divider'
   return (
     <g onClick={onClick} className="al-window-part">
-      <rect x={x} y={y} width={ancho} height={alto}
+      <PiezaDibujo rect={{ x, y, ancho, alto }} tapa={tapa}
         className={`${claseCss}${seleccionado ? ' al-part-selected' : ''}`} />
     </g>
   )
@@ -121,10 +122,10 @@ function MarcoModulo({ x, y, w, h, grosor, seleccionado, onClick }: {
   )
 }
 
-function Vidrio({ x, y, w, h, seleccionado, onClick }: {
-  x: number; y: number; w: number; h: number; seleccionado: boolean; onClick: () => void
+function Vidrio({ rect, tapa, seleccionado, onClick }: {
+  rect: RectVisual; tapa: BajoTecho; seleccionado: boolean; onClick: () => void
 }) {
-  return <rect x={x} y={y} width={w} height={h} onClick={onClick}
+  return <PiezaDibujo rect={rect} tapa={tapa} onClick={onClick}
     className={seleccionado ? 'al-glass al-part-selected' : 'al-glass'} />
 }
 

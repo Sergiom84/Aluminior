@@ -162,6 +162,7 @@ export function sembrarDisenoPropioModulo(modulo: ModuloCerramiento): DisenoProp
         ...n,
         ...(n.cortes ? { cortes: [...n.cortes] } : {}),
         ...(n.accesorios ? { accesorios: [...n.accesorios] } : {}),
+        ...(n.inclinacion ? { inclinacion: { ...n.inclinacion } } : {}),
       })),
     }
   }

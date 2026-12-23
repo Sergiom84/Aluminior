@@ -54,6 +54,7 @@ export function despiezarLineaCatalogo(catalogo: CatalogoLinea, entrada: Entrada
   }
 
   let total = 0
+  const forma = catalogo.formaInclinada?.(entrada.serie) ?? null
   const sinPrecio: PiezaSinPrecio[] = [], conPrecioManual = new Set<string>(), aCero = new Set<string>()
   for (const f of filas) {
     const articulo = catalogo.articulo(f.articulo)
@@ -65,6 +66,9 @@ export function despiezarLineaCatalogo(catalogo: CatalogoLinea, entrada: Entrada
       if (!tabla.completo) { incidencias.push(`${f.articulo}: ${tabla.motivo}`); continue }
       tarifa = { tipoMetraje: 'UD', pvp: tabla.precio, minimo: 0, multiploAnchoCm: 0, multiploLargoCm: 0, incrementos: [] }
     } else if (bloqueo) { incidencias.push(bloqueo); continue }
+    else if (f.origen === 'plantilla' && forma?.articulo === f.articulo) {
+      tarifa = { tipoMetraje: 'UD', pvp: forma.pvp, minimo: 0, multiploAnchoCm: 0, multiploLargoCm: 0, incrementos: [] }
+    }
     const efectiva = tarifaConPrecioManual(tarifa, buscarPrecioManual(entrada.preciosManuales, f.articulo, f.acabado))
     if (efectiva.manual) { f.precioManual = true; conPrecioManual.add(f.articulo) }
     const r = importeFila(f, efectiva.tarifa)

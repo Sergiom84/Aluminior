@@ -14,7 +14,7 @@ import {
   clavesTipoHoja, esTipoHojaMarco, type CatalogoLinea, type FilaPlantillaCatalogo,
 } from '@aluminior/core/despiece'
 import { construirResoluciones, expandirCadena } from '@aluminior/core/series'
-import { incidenciaPrecioEnTabla, resolverPvpCatalogo } from '@aluminior/core/precios'
+import { formaInclinadaDeSerie, incidenciaPrecioEnTabla, resolverPvpCatalogo } from '@aluminior/core/precios'
 import type { ClienteEscritura } from '../../cliente-db.ts'
 import { tablasMotorCatalogo } from './disponible.ts'
 import { leerCatalogoPreciosTabla, seleccionarDesdeCatalogo } from '../../precios-tabla/index.ts'
@@ -137,6 +137,8 @@ async function cargarCatalogoLinea(cliente: ClienteEscritura, e: EntradaCatalogo
   for (const t of tacris) for (const c of [t.junquillo, t.juntaExterior, t.juntaInterior]) if (c) codigos.add(c)
   if (e.vidrio) codigos.add(e.vidrio)
   for (const f of plantilla) if (f.vidrioPropio) codigos.add(f.vidrioPropio)
+  const forma = formaInclinadaDeSerie(e.serie, e.tarifa)
+  if (forma) codigos.add(forma.articulo)
   // Horas manuales por unidad: fabricación y colocación.
   for (const c of ['MO', 'MOCOL']) codigos.add(c)
   // Guías del compacto: perfil y mano de obra por guía.
@@ -202,6 +204,7 @@ async function cargarCatalogoLinea(cliente: ClienteEscritura, e: EntradaCatalogo
       categoria: c.categoria,
     })),
     tipoPerfil: codigo => parametrosEstructura.find(p => p.estructuraCodigo === codigo)?.tipoPerfil ?? null,
+    formaInclinada: serie => serie === e.serie ? forma : null,
     precioTabla: (articuloCodigo, acabadoCodigo, anchoMm, largoMm) => seleccionarDesdeCatalogo(preciosTabla,
       { articuloCodigo, acabadoCodigo, tarifa: e.tarifa, anchoMm, largoMm }),
     tarifa: (codigo, acabado) => {

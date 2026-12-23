@@ -35,6 +35,7 @@ export function esPartida(v: unknown): v is PartidaValoracionCerramiento {
     (v.precioUnitario !== null || v.importeExacto !== null || v.incidencia === null)) return false
   if (v.criterioPrecio === 'GENERICO' && v.acabadoCodigo !== 'UNI') return false
   if (v.criterioPrecio === 'EXACTO' && !texto(v.acabadoCodigo)) return false
+  if (v.metrajeSimple !== undefined && v.metrajeSimple !== true) return false
   if (v.incidencia !== null) return v.importeExacto === null
   return texto(v.unidad) && decimal(v.cantidadFacturable, 14, 6) &&
     decimal(v.precioUnitario) && decimal(v.importeExacto, 26, 10) &&

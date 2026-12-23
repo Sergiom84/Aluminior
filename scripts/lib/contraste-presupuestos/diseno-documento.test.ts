@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { generarPlantillaDisenoPropio } from '@aluminior/core/despiece'
-import { nodoDisenoDeProductor } from './diseno-documento.ts'
+import { disenoInclinadoDeProductor, nodoDisenoDeProductor } from './diseno-documento.ts'
 
 const marco = { Id: '0', Tipo: '1', ContenidoEn: '-1', TipoMarco: 'NOR', TipoCorte1: '1', TipoCorte2: '1', TipoCorte3: '1', TipoCorte4: '1', TipoCurva: '0' }
 
@@ -31,6 +31,17 @@ test('el árbol leído de Productor entra en el generador: fijo con cota fija a 
 test('un nodo con curva o de un tipo sin regla queda fuera del alcance en vez de generar una plantilla', () => {
   assert.deepEqual(generarPlantillaDisenoPropio({ nodos: [nodoDisenoDeProductor({ ...marco, TipoCurva: '8' })] }), { ok: false, motivo: 'diseño con curva' })
   assert.deepEqual(generarPlantillaDisenoPropio({ nodos: [marco, { Id: '1', Tipo: '9', ContenidoEn: '0' }].map(nodoDisenoDeProductor) }), { ok: false, motivo: 'nodo de tipo 9' })
+})
+
+test('un solo lado inclinado en todo el ancho se traduce con sus medidas; los demás siguen fuera', () => {
+  const raiz = { ...marco, TipoCurva: '8', Hd: '1600', Ld: '2500', Hi: '0', Li: '0' }, vidrio = { Id: '1', Tipo: '5', ContenidoEn: '0' }
+  const filas = [{ Funcion: 'MV', LargoCorteCurva: '1750' }, { Funcion: 'MV', LargoCorteCurva: '150' }, { Funcion: 'MH', DisPosPerf: 'INF' }]
+  const d = disenoInclinadoDeProductor([raiz, vidrio], filas)
+  assert.deepEqual(d?.medidas, { anchoMm: 2500, altoMm: 1750 })
+  assert.deepEqual(d?.nodos[0]?.inclinacion, { baja: 'derecha', caidaMm: 1600 })
+  assert.equal(disenoInclinadoDeProductor([raiz, vidrio], [...filas, { Funcion: 'MH', DisPosPerf: 'SUP' }]), null)
+  assert.equal(disenoInclinadoDeProductor([{ ...raiz, Hi: '200', Li: '600' }, vidrio], filas), null)
+  assert.equal(disenoInclinadoDeProductor([{ ...raiz, TipoCurva: '1' }, vidrio], filas), null)
 })
 
 test('la hoja conserva tipo, clase, vierteaguas y accesorios de diseño; la cota variable, su símbolo', () => {

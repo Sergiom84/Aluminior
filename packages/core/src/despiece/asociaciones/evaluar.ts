@@ -15,7 +15,7 @@ import type {
   AmbitoAsociacion, AsociadoEmitido, ElementoAsociable, ReglaAsociacion, ResultadoAsociaciones,
 } from './tipos.ts'
 
-const FUNCIONES_PERFIL = new Set(['MV', 'MH', 'HV', 'HH'])
+const FUNCIONES_PERFIL = new Set(['MV', 'MH', 'HV', 'HH', 'MD'])
 
 export interface EntradaAsociaciones {
   ambitos: readonly AmbitoAsociacion[]

@@ -31,6 +31,11 @@ describe('acristalarVidrio', () => {
       { articulo: 'JI3', cantidad: 2, largoMm: 1100, funcion: 'JINT' },
     ])
   })
+  it('con lado inclinado corta cuatro junquillos a la medida del módulo y deja las juntas igual', () => {
+    const r = acristalarVidrio({ ...vidrio, moduloLargoMm: 1000, moduloAnchoMm: 600, caidaMm: 450 }, tabla, descuentos, existe)
+    expect(r.piezas.filter(p => p.funcion === 'JUNQ').map(p => [p.cantidad, p.largoMm])).toEqual([[1, 600], [1, 750], [1, 1000], [1, 550]])
+    expect(r.piezas.filter(p => p.funcion === 'JEXT').map(p => [p.cantidad, p.largoMm])).toEqual([[2, 600], [2, 1000]])
+  })
   it('un junquillo 0 no genera pieza y una junta inexistente se omite con aviso', () => {
     const r = acristalarVidrio(vidrio, [{ posicion: '*', junquillo: '0', juntaExterior: 'NOEXISTE', juntaInterior: 'NOEXISTE', grosor: 99 }], descuentos, existe)
     expect(r.piezas).toEqual([])

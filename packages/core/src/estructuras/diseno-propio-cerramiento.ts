@@ -7,7 +7,7 @@
  * ofrece la generación de plantilla y la escritura inmutable sobre la línea.
  */
 import {
-  generarPlantillaDisenoPropio, TIPO_COTA, TIPO_NODO,
+  generarPlantillaDisenoPropio, TIPO_COTA, TIPO_NODO, type MedidasDiseno,
 } from '../despiece/diseno-propio/index.ts'
 import type { FilaPlantillaCatalogo } from '../despiece/linea-catalogo/tipos.ts'
 import type { ConfiguracionCerramiento, ModuloCerramiento } from './cerramiento.ts'
@@ -26,8 +26,8 @@ import {
 } from './diseno-propio/inspeccionar.ts'
 import {
   actualizarDivisionDisenoPropio, cambiarBarrotilloHuecoDisenoPropio,
-  cambiarHojaHuecoDisenoPropio, cambiarVidrioHuecoDisenoPropio,
-  dividirHuecoDisenoPropio, eliminarDivisionDisenoPropio,
+  cambiarHojaHuecoDisenoPropio, cambiarInclinacionDisenoPropio, cambiarVidrioHuecoDisenoPropio,
+  dividirHuecoDisenoPropio, eliminarDivisionDisenoPropio, inclinacionDisenoPropio,
   type SeleccionHojaHueco,
 } from './diseno-propio/operaciones.ts'
 import {
@@ -41,8 +41,8 @@ import {
 
 export {
   actualizarDivisionDisenoPropio, cambiarBarrotilloHuecoDisenoPropio,
-  cambiarHojaHuecoDisenoPropio, cambiarVidrioHuecoDisenoPropio,
-  composicionVisualDisenoPropio, disenoPropioModuloValido,
+  cambiarHojaHuecoDisenoPropio, cambiarInclinacionDisenoPropio, cambiarVidrioHuecoDisenoPropio,
+  inclinacionDisenoPropio, composicionVisualDisenoPropio, disenoPropioModuloValido,
   disenoReproduceCatalogo, dividirHuecoDisenoPropio, eliminarDivisionDisenoPropio,
   inspeccionarDisenoPropio, lineasBarrotilloVisual,
   cotasHorizontalesDelDiseno, normalizarArbolDiseno, sembrarDisenoPropioModulo,
@@ -51,12 +51,16 @@ export {
   type SegmentoBarrotillo, type SeleccionHojaHueco, type TipoHojaPareja, type TipoHojaSuelta,
 }
 
-/** Plantilla de despiece generada para el módulo, o `null` si no lleva diseño propio. */
+/**
+ * Plantilla de despiece generada para el módulo, o `null` si no lleva diseño propio.
+ * `medidas` son las de fabricación cuando difieren de las del módulo (guías, cajón, uniones).
+ */
 export function plantillaDisenoPropioModulo(
-  modulo: Pick<ModuloCerramiento, 'disenoPropio'>,
+  modulo: Pick<ModuloCerramiento, 'disenoPropio' | 'anchoMm' | 'altoMm'>,
+  medidas: MedidasDiseno = { anchoMm: modulo.anchoMm, altoMm: modulo.altoMm },
 ): readonly FilaPlantillaCatalogo[] | null {
   if (!modulo.disenoPropio) return null
-  const r = generarPlantillaDisenoPropio({ nodos: modulo.disenoPropio.nodos })
+  const r = generarPlantillaDisenoPropio({ nodos: modulo.disenoPropio.nodos, medidas })
   return r.ok ? r.filas : null
 }
 
@@ -141,6 +145,7 @@ export function actualizarDisenoPropioModuloCerramiento(
       ...n,
       ...(n.cortes ? { cortes: [...n.cortes] } : {}),
       ...(n.accesorios ? { accesorios: [...n.accesorios] } : {}),
+      ...(n.inclinacion ? { inclinacion: { ...n.inclinacion } } : {}),
     })),
   }
   return {

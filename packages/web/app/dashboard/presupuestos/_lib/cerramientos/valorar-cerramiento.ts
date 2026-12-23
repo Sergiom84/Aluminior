@@ -90,6 +90,17 @@ export async function valorarCerramiento(cliente: ClienteEscritura,
         { codigo: 'MATERIAL_INCOMPLETO', ambito: 'VENTA', bloqueante: true, detalle },
         ...(materialIncompleto ? [{ codigo: 'COBERTURA_INCOMPLETA', ambito: 'FABRICACION' as const, bloqueante: true, detalle }] : [])]
     }
+    // Las medidas de fabricación mandan: el lado inclinado guarda milímetros, no fórmulas.
+    const modulo = g.tipo === 'MODULO' ? porModulo.get(g.id)! : null
+    const propia = modulo && plantillaDisenoPropioModulo(modulo, { anchoMm: g.anchoMm, altoMm: g.altoMm })
+    if (modulo?.disenoPropio && !propia) {
+      // Nunca se cobra la plantilla de catálogo en lugar del diseño del operador.
+      const detalle = `Diseño específico de ${g.codigo} sin despiece para ${g.anchoMm} × ${g.altoMm} mm`
+      bloquear(detalle)
+      origen.diagnosticos = [...origen.diagnosticos, { codigo: 'COSTE_INCOMPLETO', ambito: 'COSTE', bloqueante: true, detalle }]
+      origenes.push(origen)
+      continue
+    }
     // Horas y comisión del cerramiento se aplican a la línea (importesLineaCerramiento), nunca por módulo.
     const parametros = { ...entrada, horasFabricacion: null, horasColocacion: null, compacto: g.compacto, accesorios: g.accesorios,
       comisionPorc: null, cotas: g.cotas ?? undefined,
@@ -100,7 +111,7 @@ export async function valorarCerramiento(cliente: ClienteEscritura,
       vidrioCodigo: origen.vidrioCodigo, opcionesHerraje: entrada.opcionesHerraje,
       preciosManuales: entrada.configuracion.preciosManuales,
       plantillaPropia: g.tipo === 'MODULO'
-        ? entrada.plantillasPropias?.get(g.id) ?? plantillaDisenoPropioModulo(porModulo.get(g.id)!) ?? undefined
+        ? entrada.plantillasPropias?.get(g.id) ?? propia ?? undefined
         : undefined }
     let ventaMotor: number | null = null
     let avisoMotor: string | null = null

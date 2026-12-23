@@ -5,26 +5,24 @@
  * Alcance demostrado contra el catálogo y los documentos reales: marco normal
  * o de puerta recto con travesaños de marco (equidistantes o a cota fija, anidados),
  * vidrio por hueco, barrotillo interior, hojas abatibles u oscilobatientes
- * sueltas y la pareja de dos hojas con una oscilobatiente. Lo demás se devuelve como no soportado: nunca se
- * inventa una plantilla.
+ * sueltas, la pareja de dos hojas con una oscilobatiente y el fijo con el lado
+ * superior inclinado (`inclinado.ts`). Lo demás se devuelve como no soportado:
+ * nunca se inventa una plantilla.
  */
 import type { FilaPlantillaCatalogo } from '../linea-catalogo/tipos.ts'
-import { ARTICULO_ESCUADRA, REFERENCIA, SIN_APOYO, crearEmisor, sobreReferencia, type Emisor } from './emisor.ts'
+import { ARTICULO, ARTICULO_ESCUADRA, MODULO_MO, REFERENCIA, SIN_APOYO, crearEmisor, sobreReferencia, type Emisor } from './emisor.ts'
 import { emitirHoja, emitirHojaDePareja, type FilasHoja } from './hoja.ts'
+import { generarInclinado } from './inclinado.ts'
 import {
   DisenoNoSoportado, esMarcoPuerta, esTravesanoPuerta, grupoTravesano, resolverRegiones, type Division, type Region,
 } from './regiones.ts'
 import { TIPO_NODO, type EntradaDisenoPropio, type NodoDiseno, type PlantillaDisenoPropio } from './tipos.ts'
 
-/** Ranuras genéricas de la plantilla; la serie las resuelve a su artículo. */
-const ARTICULO = { marcoVertical: '1', marcoSuperior: '2', marcoInferior: '3', vidrio: '8', travesano: '11', travesanoPuerta: '97', final: '62' } as const
 /** Perfiles, escuadra y mano de obra del marco: el de ventana distingue los horizontales, el de puerta (`PTA`) no. */
 const MARCO = {
   ventana: { vertical: [ARTICULO.marcoVertical, '12', 'MV'], superior: [ARTICULO.marcoSuperior, '11', 'MH'], inferior: [ARTICULO.marcoInferior, '10', 'MH'], escuadra: [ARTICULO_ESCUADRA, '58'], modulo: '1' },
   puerta: { vertical: ['55', '13', 'MG'], superior: ['56', '14', 'MG'], inferior: ['56', '14', 'MG'], escuadra: ['106', '59'], modulo: '2' },
 } as const
-/** Módulos de mano de obra de las filas `infMOmof` (`DisVidrio`). */
-const MODULO_MO = { acristalar: '18', pareja: '21', hueco: '41' } as const
 
 function comprobarAlcance(entrada: EntradaDisenoPropio): NodoDiseno {
   if (entrada.fijoIndependiente) throw new DisenoNoSoportado('fijo independiente de corredera')
@@ -98,6 +96,7 @@ function generar(entrada: EntradaDisenoPropio): FilaPlantillaCatalogo[] {
   const raiz = comprobarAlcance(entrada)
   const nodos = [...entrada.nodos].sort((a, b) => a.id - b.id)
   const { regiones, divisiones, divididas } = resolverRegiones(nodos, raiz)
+  if (raiz.inclinacion) return generarInclinado(raiz, nodos, divisiones, entrada.medidas)
   const hojas = nodos.filter(n => n.tipo === TIPO_NODO.hoja)
   const ocupadas = new Set([...divididas, ...hojas.map(h => h.contenidoEn)])
   const region = (id: number): Region => {
