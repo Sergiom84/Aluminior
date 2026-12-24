@@ -62,6 +62,21 @@ Consulta antes `docs/paridad/CAUSAS-CERRADAS.md`. Una regla solo entra si explic
 ### T8. Puertas guardadas con el fallo antiguo
 - Los `Diseño específico` de puertas guardados antes conservan marco de ventana y un precio menor. Preparar una consulta de solo lectura que los localice en producción; ejecutarla solo con permiso de Sergio. Se corrigen con `Restablecer catálogo` y rehaciendo el diseño, sin cambiar importes por detrás.
 
+### T9. Migración 0040 y publicación de la rama
+- **Estado:** pendiente. Aplicada solo en `aluminior_real_test` y `aluminior_test`. No se ha consultado qué migraciones tiene producción.
+- **Qué hace:** crea `albaranes`, `albaranes_lineas`, `facturas` y `facturas_lineas`, con RLS y sin acceso para `anon` ni `authenticated`. No modifica columnas ni datos existentes.
+- **Orden obligatorio:** primero la migración y después `main`. Render despliega `main` solo; sin las tablas fallan Albaranes, Facturas y la ficha de cada presupuesto.
+- **Decisión previa de Sergio:** al publicar, «Facturar» queda visible en producción. Las facturas de Aluminior son solo ensayo (contrato, apartado 7) y F1 no permite borrarlas. Recomendado: ocultar la emisión en producción antes de publicar. Hoy no existe ese interruptor.
+- **Pasos, cada escritura con permiso expreso de Sergio:**
+  1. En solo lectura, comparar `drizzle.__drizzle_migrations` de Supabase con `packages/db/migrations/meta/_journal.json`. Debe faltar únicamente la 0040; si falta otra o hay diferencias, parar.
+  2. Hacer respaldo de Supabase en `export_datos/respaldos/` y comprobar que se puede leer. No se versiona.
+  3. Aplicar con `npm run db:migrate`, que usa la `DATABASE_URL` del `.env` (Supabase). Confirmar antes el destino sin mostrar la clave.
+  4. Comprobar las cuatro tablas vacías, RLS activo y la 0040 registrada.
+  5. Integrar la rama en `main` y publicar. Comprobar en Render que el despliegue termina.
+  6. En la web publicada, abrir un presupuesto, Albaranes y Facturas, sin crear documentos.
+- **Vuelta atrás:** volver al despliegue anterior de Render; el código anterior no usa las tablas nuevas, que pueden quedarse. No borrarlas sin permiso.
+- Para migrar en local, dar siempre la URL local explícita: el valor por defecto es producción.
+
 ## 4. Preguntas para el titular
 
 1. ¿Cuándo escribe el PVP a mano: para redondear, por acuerdo con el cliente o porque Productor no calcula bien esa ventana?
