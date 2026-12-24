@@ -36,7 +36,7 @@ export interface EntradaEdicionCerramiento {
 }
 
 export type ResultadoEdicionCerramiento =
-  | { ok: true; aviso: string }
+  | { ok: true; aviso: string; incompleta?: boolean }
   | { ok: false; errores: Record<string, string[]>; mensaje?: string }
 
 export interface EdicionCerramientoPreparada {
@@ -83,7 +83,8 @@ export async function actualizarCerramiento(
       ...(preparada.estado === 'VALORADA'
         ? { resultado: preparada.resultado, importes: preparada.importes }
         : {}) })
-    return { ok: true, aviso: (entrada.precioUnitarioManual ? null : preparada.aviso) ?? 'Cerramiento actualizado' }
+    return { ok: true, aviso: (entrada.precioUnitarioManual ? null : preparada.aviso) ?? 'Cerramiento actualizado',
+      ...(!entrada.precioUnitarioManual && !preparada.importes.valoracionCompleta ? { incompleta: true } : {}) }
   })
 }
 

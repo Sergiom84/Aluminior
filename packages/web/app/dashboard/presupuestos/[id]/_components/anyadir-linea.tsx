@@ -8,8 +8,9 @@ import {
 import { anyadirLinea, type Estado } from '../../_lib/acciones.ts'
 import { DisenadorEstructura } from './disenador-estructura.tsx'
 import { CamposArticulo, CamposCerramiento } from './campos-alta.tsx'
-import { MensajeError } from './mensaje-error.tsx'
-import { enfocarEdicion } from './foco-edicion.ts'
+import { frenarEnvioImplicito } from './envio-implicito.ts'
+import { useAvisosCerramiento } from './use-avisos-cerramiento.tsx'
+import { seriesQueNoSirven } from './disenador/pendientes-elemento.ts'
 import { useSeriesValidas } from './use-series-validas.ts'
 import { MosquiterasCatalogo, type ModeloMosquitera } from './disenador/mosquiteras-catalogo.tsx'
 import type { CatalogoComplementosDisenador } from './disenador/complementos-elemento.tsx'
@@ -49,7 +50,8 @@ export function AnyadirLinea({
   const [altoMm, setAltoMm] = useState(1200)
   const [configuracion, setConfiguracion] = useState<ConfiguracionCerramiento | null>(null)
   const [edicion, setEdicion] = useState(0)
-  const [configuracionValida, setConfiguracionValida] = useState(true)
+  const [motivo, setMotivo] = useState<string | null>(null)
+  const alCambiarValidez = useCallback((_valida: boolean, porque: string | null) => setMotivo(porque), [])
   const [herraje, setHerraje] = useState<EstadoCargaCatalogo | null>(null)
   const [acristalamiento, setAcristalamiento] = useState<EstadoCargaCatalogo | null>(null)
   const [elementoOpciones, setElementoOpciones] = useState<{ serie: string; estructura: string } | null>(null)
@@ -79,10 +81,6 @@ export function AnyadirLinea({
     formulario.current?.querySelector<HTMLButtonElement>('[data-foco-configurador-vacio]')?.focus()
   }, [edicion])
 
-  useEffect(() => {
-    if (estado && !estado.ok) enfocarEdicion(estado, formulario.current)
-  }, [estado])
-
   const elegirTipo = (siguiente: TipoLinea) => {
     setTipo(siguiente)
   }
@@ -95,7 +93,9 @@ export function AnyadirLinea({
   const estructuraOpciones = elementoOpciones?.estructura ?? ''
   const opcionesListas = !serieOpciones || !estructuraOpciones ||
     catalogosEstructuraListos(serieOpciones, estructuraOpciones, herraje, acristalamiento)
-  const puedeEnviar = tipo !== 'CERRAMIENTO' || (configuracionValida && opcionesListas)
+  const esCerramiento = tipo === 'CERRAMIENTO'
+  const avisos = useAvisosCerramiento({ estado, formulario, motivo: esCerramiento ? motivo : null,
+    seriesMal: esCerramiento ? seriesQueNoSirven(configuracion, serie, seriesValidas.porEstructura) : [] })
   const falloCatalogos = Boolean(
     serieOpciones && estructuraOpciones && (
       (herraje?.clave === claveCatalogoHerraje(serieOpciones, estructuraOpciones) && herraje.estado === 'ERROR') ||
@@ -105,9 +105,9 @@ export function AnyadirLinea({
 
   return (
     <form ref={formulario} onSubmit={evento => {
-      if (!puedeEnviar) { evento.preventDefault(); return }
+      if (!avisos.revisar(evento)) return
       void enviar(evento)
-    }} id="configurador" tabIndex={-1} aria-label="Introducir línea" aria-keyshortcuts="F7"
+    }} onKeyDown={esCerramiento ? frenarEnvioImplicito : undefined} id="configurador" tabIndex={-1} aria-label="Introducir línea" aria-keyshortcuts="F7"
       className={`${styles.formCard} rounded-lg border`}
       style={{ background: 'var(--al-surface)', borderColor: 'var(--al-border)' }}>
       <input type="hidden" name="presupuestoId" value={presupuestoId} />
@@ -136,8 +136,9 @@ export function AnyadirLinea({
         ))}
       </div>
 
-      {estado?.mensaje && (
-        <div role={estado.ok ? 'status' : 'alert'} tabIndex={-1} className="mb-4 rounded-md border p-3 text-sm"
+      {avisos.dialogo}
+      {estado?.ok && estado.mensaje && !estado.incompleta && (
+        <div role="status" className="mb-4 rounded-md border p-3 text-sm"
           style={{ background: 'var(--al-warn-soft)', borderColor: 'var(--al-warn)' }}>
           {estado.mensaje}
         </div>
@@ -145,12 +146,10 @@ export function AnyadirLinea({
 
       <fieldset disabled={tipo !== 'CERRAMIENTO'} hidden={tipo !== 'CERRAMIENTO'}
         style={tipo !== 'CERRAMIENTO' ? { display: 'none' } : { border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-        <MensajeError campo="codigo" errores={tipo === 'CERRAMIENTO' ? err : {}} />
-        <MensajeError campo="configuracionCerramiento" errores={tipo === 'CERRAMIENTO' ? err : {}} />
         <DisenadorEstructura key={edicion} codigo="2O" anchoMm={anchoMm} altoMm={altoMm} vacio
           onConfiguracionChange={setConfiguracion}
           onDimensionesChange={actualizarDimensiones}
-          onValidezChange={setConfiguracionValida} series={seriesValidas.grupo}
+          onValidezChange={alCambiarValidez} series={seriesValidas.grupo}
           seriesPorEstructura={seriesValidas.porEstructura} catalogoUniones={catalogoUniones}
           cotasCatalogo={cotasCatalogo} complementosCatalogo={complementosCatalogo}
           opcionesCatalogo={{
@@ -165,6 +164,7 @@ export function AnyadirLinea({
           generales={{ serieCodigo: serie || null, vidrioCodigo: vidrio || null }} acabados={acabados} />
         <CamposCerramiento err={tipo === 'CERRAMIENTO' ? err : {}} series={seriesValidas.grupo} acabados={acabados}
           serie={serie} setSerie={setSerie} vidrio={vidrio} setVidrio={setVidrio} reinicio={edicion}
+          varios={(configuracion?.modulos.length ?? 0) > 1}
           presupuestoId={presupuestoId} precioColocacionDefecto={precioColocacionActual}
           onDefectoGuardado={setPrecioColocacionActual} />
       </fieldset>
@@ -182,7 +182,7 @@ export function AnyadirLinea({
               : 'Cargando opciones de la estructura…'}
           </p>
         )}
-        <button type="submit" disabled={enviando || !puedeEnviar}
+        <button type="submit" disabled={enviando || (esCerramiento && !opcionesListas)}
           className="al-command-primary disabled:opacity-50">
           {enviando ? 'Añadiendo…' : 'Aceptar'}
         </button>

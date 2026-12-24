@@ -4,11 +4,12 @@ import React from 'react'
 import {
   UNION_SIN_CONFIGURAR, UNIONES_VISUALES, unionesOfrecidas, type UnionCerramiento, type UnionVisual,
 } from '@aluminior/core/estructuras'
+import { aplicarConIntro } from './envio-implicito.ts'
 import type { BorradorUnion } from './use-borradores-cerramiento.ts'
 import { AcabadosElemento, type AcabadoCatalogo } from './disenador/acabados-elemento.tsx'
 
 export function EditorUnion({ union, indice, pendiente, onChange, onActualizar, onDescartar,
-  onSiguienteUnion = null, onActualizarTodas = null, catalogoUniones = UNIONES_VISUALES, serieCodigo = null, acabados = [] }: {
+  onSiguienteUnion = null, onActualizarTodas = null, catalogoUniones = UNIONES_VISUALES, series = [], acabados = [] }: {
   /** La unión guardada con su borrador encima; los acabados del borrador van en la raíz. */
   union: UnionCerramiento & BorradorUnion; indice: number; pendiente: boolean
   onChange: (cambios: BorradorUnion) => void
@@ -17,17 +18,23 @@ export function EditorUnion({ union, indice, pendiente, onChange, onActualizar, 
   /** Copia código y acabados de esta unión a todas; null con una sola unión. */
   onActualizarTodas?: (() => void) | null
   catalogoUniones?: readonly UnionVisual[]
-  serieCodigo?: string | null
+  /** Series de los dos elementos que junta. */
+  series?: readonly string[]
   acabados?: readonly AcabadoCatalogo[]
 }) {
   const acabado = (campo: 'acabadoCodigo' | 'acabadoAccesoriosCodigo') =>
     Object.hasOwn(union, campo) ? union[campo] ?? '' : union.materiales?.[campo] ?? ''
-  const ofrecidas = unionesOfrecidas(catalogoUniones, serieCodigo)
+  const ofrecidas = unionesOfrecidas(catalogoUniones, series)
   const opciones = ofrecidas.some(item => item.codigo === union.codigo) || !union.codigo
     ? ofrecidas
     : [...ofrecidas, ...catalogoUniones.filter(item => item.codigo === union.codigo)]
   const catalogo = opciones.find(item => item.codigo === union.codigo)
-  return <fieldset>
+  const propias = opciones.filter(item => item.seriesEspecificas)
+  const libres = opciones.filter(item => !item.seriesEspecificas)
+  const opcion = (item: UnionVisual) => <option key={item.codigo} value={item.codigo}>
+    {item.codigo} · {item.descripcion}
+  </option>
+  return <fieldset onKeyDown={aplicarConIntro(pendiente ? onActualizar : null)}>
     <legend>Unión {indice}</legend>
     <label>Unión
       <select aria-label={`Código unión ${indice}`} value={union.codigo} onChange={evento => {
@@ -39,9 +46,12 @@ export function EditorUnion({ union, indice, pendiente, onChange, onActualizar, 
         if (elegido) onChange({ codigo: elegido.codigo, grosorMm: elegido.grosorMm })
       }}>
         <option value={UNION_SIN_CONFIGURAR.codigo}>*(UNION NO CONFIG.)</option>
-        {opciones.map(item => <option key={item.codigo} value={item.codigo}>
-          {item.codigo} · {item.descripcion}
-        </option>)}
+        {propias.length > 0
+          ? <>
+              <optgroup label={`Para ${series.join(' y ') || 'series concretas'}`}>{propias.map(opcion)}</optgroup>
+              <optgroup label="Para cualquier serie">{libres.map(opcion)}</optgroup>
+            </>
+          : opciones.map(opcion)}
       </select>
     </label>
     {catalogo && <span className="al-union-descripcion">{catalogo.descripcion}</span>}

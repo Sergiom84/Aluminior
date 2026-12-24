@@ -22,12 +22,13 @@ export function MaterialesElemento({ modulo, borrador, generales, series, acabad
     ? borrador[campo] ?? '' : modulo.materiales?.[campo] ?? ''
   const general = (campo: keyof CambiosMaterial) => `General · ${generales[campo] || 'sin asignar'}`
   const serie = valor('serieCodigo')
+  const serieMal = Boolean(!serie && generales.serieCodigo && series.length && !series.includes(generales.serieCodigo))
   return <>
     <label className="al-designer-measure">
       <span className="al-designer-properties-label">Perfiles del elemento</span>
-      <select value={serie} data-excepcion={Boolean(serie) || undefined}
+      <select value={serie} data-excepcion={Boolean(serie) || undefined} aria-invalid={serieMal || undefined}
         onChange={(evento) => onChange({ serieCodigo: evento.target.value || null })}>
-        <option value="">{general('serieCodigo')}</option>
+        <option value="">{general('serieCodigo')}{serieMal && ' · no sirve para este modelo'}</option>
         {serie && !series.includes(serie) && <option value={serie}>{serie}</option>}
         {series.map((codigo) => <option key={codigo} value={codigo}>{codigo}</option>)}
       </select>

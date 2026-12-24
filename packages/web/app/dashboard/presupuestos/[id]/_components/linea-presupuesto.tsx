@@ -85,7 +85,15 @@ export function LineaPresupuesto({
   return (
     <>
       <tr className="border-b" style={{ borderColor: 'var(--al-border)' }}>
-        <td className="px-3 py-2 font-mono text-[11px]">{articulo}</td>
+        <td className="px-3 py-2 font-mono text-[11px]">{articulo}
+          {(esCerramientoEditable || esArticuloEditable) && (
+            <button ref={botonEditar} type="button" disabled={otraEnEdicion}
+              onClick={() => editando ? cerrarEditor() : edicionActiva.abrir(l.id)}
+              className="al-command al-linea-editar" aria-expanded={editando}>
+              {editando ? 'Cerrar edición' : 'Editar'}
+            </button>
+          )}
+        </td>
         <td className="px-3 py-2" style={{ whiteSpace: 'pre-line', overflowWrap: 'break-word', minWidth: '22rem' }}>
           {l.descripcion}
           {l.avisoValoracion && (
@@ -123,16 +131,7 @@ export function LineaPresupuesto({
           )}
         </td>
         <td className="px-3 py-2 text-right">
-          <div className="flex justify-end gap-2">
-            {(esCerramientoEditable || esArticuloEditable) && (
-              <button ref={botonEditar} type="button" disabled={otraEnEdicion}
-                onClick={() => editando ? cerrarEditor() : edicionActiva.abrir(l.id)}
-                className="text-xs" style={{ color: 'var(--al-accent)' }} aria-expanded={editando}>
-                {editando ? 'Cerrar edición' : 'Editar'}
-              </button>
-            )}
-            {editable && <BotonBorrarLinea lineaId={l.id} presupuestoId={presupuestoId} />}
-          </div>
+          {editable && <BotonBorrarLinea lineaId={l.id} presupuestoId={presupuestoId} />}
         </td>
       </tr>
       {editando && esCerramientoEditable && edicion && (

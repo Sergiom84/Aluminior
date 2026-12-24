@@ -1,0 +1,6 @@
+/* Avisos y preguntas en mitad de la pantalla. */
+.al-dialogo-disenador.al-dialogo-compacto { width: min(520px, calc(100vw - 24px)); }
+.al-aviso-mensajes { display: grid; gap: 8px; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.al-aviso-acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+/* Botones de una línea del presupuesto: Editar a la izquierda, junto al código. */
+.al-linea-editar { display: block; margin-top: 6px; min-height: 32px; white-space: nowrap; font-family: var(--al-font); }

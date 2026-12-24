@@ -184,7 +184,11 @@ y el formato del precio. Sin desbordamiento a 375 px.
 contradice la etiqueta; la numeración debe confirmarse en Productor antes de
 darla por buena.
 
-Sigue abierto: importar `EstructurasSeriesAsoc` con su semántica (E2),
+**24/12/2026, local.** `sincronizarSeriesUnion` importa `EstructurasSeriesAsoc.Serie`
+de las uniones de catálogo (173 pares, 37 uniones). `SerieUnir` no se importa: viene
+vacía o con `GMPCM`. Sin cargar en Supabase.
+
+Sigue abierto: contrastar en Productor qué uniones ofrece entre dos series distintas,
 confirmar `UnionTipo` en Productor, contraste de la 0016 y comparación visual
 con Productor. Fuera de M1 (para después): precio manual explícito para
 piezas sin perfil en catálogo.

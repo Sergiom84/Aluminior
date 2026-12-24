@@ -54,6 +54,12 @@ describe('catálogo de uniones inyectado', () => {
     expect(unionOfrecida({ ...QA, seriesEspecificas: false }, null)).toBe(true)
   })
 
+  it('entre dos series, la unión limitada tiene que admitir las dos', () => {
+    expect(unionOfrecida({ ...QA, series: ['C70', 'A50'] }, ['C70', 'A50'])).toBe(true)
+    expect(unionOfrecida(QA, ['C70', 'A50'])).toBe(false)
+    expect(unionOfrecida(QA, [])).toBe(false)
+  })
+
   it('al escribir, un código fuera del catálogo recibido no se admite', () => {
     expect(unionAdmitida({ codigo: 'XX999', grosorMm: 60 }, [QA])).toBe(false)
     expect(unionAdmitida({ codigo: 'QA-U60', grosorMm: 60 }, [QA])).toBe(true)

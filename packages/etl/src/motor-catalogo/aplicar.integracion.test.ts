@@ -215,7 +215,10 @@ describe('carga dirigida del catálogo del motor', () => {
       VALUES ('QA-U60', 1, 0, 'GM60X60', 1, 0, ARRAY['','','',''], 'UNION1', 'L')`
     writeFileSync(join(origen, 'Estructuras.csv'),
       'Codigo,Familia,TipoPerf,UnionGrosor,UnionL1,UnionL2,UnionTipo,AsocASeriesSN,UsuarioSN\n' +
-      'QA-MOTOR,001,A,0,0,0,0,False,False\nQA-U60,103,,99,1,2,0,False,False\nQA-CAT,103,,40,0,0,2,False,False\n')
+      'QA-MOTOR,001,A,0,0,0,0,False,False\nQA-U60,103,,99,1,2,0,False,False\nQA-CAT,103,,40,0,0,2,True,False\n')
+    await sql`INSERT INTO estructura_union_series (estructura_codigo, serie_codigo) VALUES ('QA-U60', 'QA-PROPIA')`
+    writeFileSync(join(origen, 'EstructurasSeriesAsoc.csv'),
+      'nLin,Estructura,Serie,SerieUnir\n1,QA-CAT,QA-S1,\n2,QA-CAT,QA-S1,GMPCM\n3,QA-CAT,QA-S2,\n4,QA-U60,QA-S1,\n5,QA-MOTOR,QA-S1,\n')
     try {
       await cargarMotorCatalogo(sql, origen, { aplicar: true })
       expect(await sql`SELECT grosor::float AS grosor, de_usuario FROM estructura_union WHERE estructura_codigo = 'QA-U60'`)
@@ -224,6 +227,9 @@ describe('carga dirigida del catálogo del motor', () => {
         .toEqual([{ articulo: 'GM60X60' }])
       expect(await sql`SELECT grosor::float AS grosor, de_usuario FROM estructura_union WHERE estructura_codigo = 'QA-CAT'`)
         .toEqual([{ grosor: 40, de_usuario: false }])
+      expect(await sql`SELECT estructura_codigo AS u, serie_codigo AS s FROM estructura_union_series
+        WHERE estructura_codigo LIKE 'QA-%' ORDER BY 1, 2`).toEqual([
+        { u: 'QA-CAT', s: 'QA-S1' }, { u: 'QA-CAT', s: 'QA-S2' }, { u: 'QA-U60', s: 'QA-PROPIA' }])
     } finally {
       await sql`DELETE FROM estructura_plantilla_catalogo WHERE estructura_codigo IN ('QA-U60', 'QA-CAT')`
       await sql`DELETE FROM estructura_union WHERE estructura_codigo IN ('QA-U60', 'QA-CAT')`

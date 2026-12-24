@@ -18,7 +18,7 @@ describe('complementos del elemento', () => {
       modulo: { ...modulo, compacto: { estructuraCodigo: 'COM001', altoCajonMm: 185, descontarHueco: true } },
       borrador: {},
       catalogo,
-      onChange: () => undefined,
+      onChange: () => undefined, onAplicar: () => undefined, onQuitar: () => undefined,
     }))
     expect(html).toContain('Guía izquierda')
     expect(html).toContain('Guía derecha')
@@ -31,7 +31,7 @@ describe('complementos del elemento', () => {
 
   it('ofrece la mosquitera del catálogo y marca la guardada', () => {
     const pintar = (m: ModuloCerramiento) => renderToStaticMarkup(createElement(ComplementosElemento, {
-      modulo: m, borrador: {}, onChange: () => undefined,
+      modulo: m, borrador: {}, onChange: () => undefined, onAplicar: () => undefined, onQuitar: () => undefined,
       catalogo: { ...catalogo, mosquiteras: [{ codigo: 'PSM001', descripcion: '(PS) MOSQUITERA ENROLLABLE' }] },
     }))
     expect(pintar(modulo)).toContain('<option value="PSM001">PSM001 · (PS) MOSQUITERA ENROLLABLE</option>')
@@ -43,8 +43,19 @@ describe('complementos del elemento', () => {
       modulo: { ...modulo, compacto: { estructuraCodigo: 'COM001', altoCajonMm: 155, guiaIzquierda: 'PSG100' } },
       borrador: {},
       catalogo,
-      onChange: () => undefined,
+      onChange: () => undefined, onAplicar: () => undefined, onQuitar: () => undefined,
     }))
     expect(html).toContain('<option value="PSG100" selected="">PSG100</option>')
+  })
+
+  it('lo elegido lleva Aplicar en su fila y lo montado se puede quitar sin tocar la ventana', () => {
+    const pintar = (borrador: object, m = modulo) => renderToStaticMarkup(createElement(ComplementosElemento, {
+      modulo: m, borrador, catalogo, onChange: () => undefined, onAplicar: () => undefined, onQuitar: () => undefined,
+    }))
+    const compacto = { estructuraCodigo: 'COM001', altoCajonMm: 185 }
+    expect(pintar({ compacto })).toMatch(/<\/select><\/label><button[^>]*aria-label="Aplicar compacto">Aplicar</)
+    expect(pintar({}, { ...modulo, compacto })).toContain('>Quitar compacto<')
+    expect(pintar({}, { ...modulo, compacto })).not.toContain('>Aplicar<')
+    expect(pintar({})).not.toMatch(/Aplicar|Quitar/)
   })
 })

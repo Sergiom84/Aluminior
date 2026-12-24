@@ -101,9 +101,10 @@ colocación**.
 
 Si hay varias ventanas en el conjunto, cada una tiene además **Perfiles del
 elemento** y **Vidrio del elemento**. Sirven para que una ventana lleve una serie o
-un cristal distinto del general. Si los dejas en «General», usa lo de la línea. El
-botón **Aplicar a modelos iguales** copia el compacto o el tapajuntas elegido a
-todas las ventanas del mismo modelo.
+un cristal distinto del general. Si los dejas en «General», usa lo de la línea. Al
+elegir un compacto, una mosquitera o un tapajuntas pulsa **Aplicar**, en su misma
+fila: solo cambia esa ventana. **Quitar** lo retira sin borrar la ventana, y
+**Actualizar a todos** copia las medidas, los materiales y los complementos a todas.
 
 **Importante:** cuando cambies el ancho o el alto, pulsa **Actualizar** (el botón
 azul) o la tecla **Intro**. Hasta entonces el cambio no se aplica.

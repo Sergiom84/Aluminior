@@ -15,7 +15,7 @@ export function acabadoPorDefecto(acabados: { codigo: string }[]): string {
 }
 
 export function CamposCerramiento({
-  err, series, acabados, serie, setSerie, vidrio, setVidrio, reinicio = 0,
+  err, series, acabados, serie, setSerie, vidrio, setVidrio, reinicio = 0, varios = false,
   presupuestoId = '', precioColocacionDefecto = '30.00', onDefectoGuardado,
 }: {
   err: Record<string, string[] | undefined>
@@ -30,10 +30,13 @@ export function CamposCerramiento({
    * sesión: si sobrevivieran, la siguiente ventana heredaría un precio fijo.
    */
   reinicio?: number
+  /** Con varios elementos estos materiales son los generales: cada elemento puede llevar los suyos. */
+  varios?: boolean
   presupuestoId?: string
   precioColocacionDefecto?: string
   onDefectoGuardado?: (nuevoPrecio: string) => void
 }) {
+  const general = varios ? ' general' : ''
   return (
     <div className={`${styles.fields} ${styles.filaCerramiento}`}>
       <div>
@@ -44,7 +47,7 @@ export function CamposCerramiento({
         <MensajeError campo="referencia" errores={err} />
       </div>
       <div>
-        <label htmlFor="serieCodigo">Serie</label>
+        <label htmlFor="serieCodigo">Serie{general}</label>
         <select {...atributosCampo('serieCodigo', err)} value={serie}
           onChange={(evento) => setSerie(evento.target.value)} className={entrada}
           style={{ ...estilo, borderColor: bordeCampo('serieCodigo', err, estilo.borderColor) }}>
@@ -57,7 +60,7 @@ export function CamposCerramiento({
         <MensajeError campo="serieCodigo" errores={err} />
       </div>
       <div>
-        <label htmlFor="vidrioCodigo">Vidrio</label>
+        <label htmlFor="vidrioCodigo">Vidrio{general}</label>
         <CampoVidrio {...atributosCampo('vidrioCodigo', err)} className={entrada}
           style={{ ...estilo, borderColor: bordeCampo('vidrioCodigo', err, estilo.borderColor) }}
           placeholder="V420AGS4"
@@ -73,7 +76,7 @@ export function CamposCerramiento({
         </select>
       </div>
       <div>
-        <label htmlFor="acabadoCodigo">Acabado</label>
+        <label htmlFor="acabadoCodigo">Acabado{general}</label>
         <select id="acabadoCodigo" name="acabadoCodigo" defaultValue={acabadoPorDefecto(acabados)}
           className={entrada} style={estilo}>
           <option value="">— sin acabado —</option>

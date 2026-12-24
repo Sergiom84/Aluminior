@@ -8,10 +8,10 @@ vi.mock('./boton-borrar-linea.tsx', () => ({ BotonBorrarLinea: () => <button>Eli
 vi.mock('./editar-articulo.tsx', () => ({ EditarArticulo: () => null }))
 vi.mock('./editar-cerramiento.tsx', () => ({ EditarCerramiento: () => null }))
 
-function renderizarLinea(configuracion: ConfiguracionCerramiento) {
+function renderizarLinea(configuracion: ConfiguracionCerramiento, editable = false) {
   expect(esConfiguracionCerramiento(configuracion)).toBe(true)
   return renderToStaticMarkup(<table><tbody><LineaPresupuesto
-    editable={false}
+    editable={editable}
     linea={{
       id: 'linea-1', orden: 1, tipo: 'CERRAMIENTO', articuloCodigo: null, acabadoArticuloCodigo: null,
       descripcion: 'CERRAMIENTO SEGÚN DIBUJO · 1OFI', referencia: null,
@@ -85,5 +85,16 @@ describe('miniatura del cerramiento persistido', () => {
     expect(html.match(/class="al-union"/g)).toHaveLength(1)
     expect(html.match(/<tr /g)).toHaveLength(1)
     expect(html).toContain('aria-label="Cerramiento 0 + 0: 1560 × 1800 mm"')
+  })
+})
+
+describe('acciones de la línea', () => {
+  it('Editar va con el código, en la primera celda, y Eliminar en la última', () => {
+    const html = renderizarLinea({ version: 1, modulos: [
+      { id: 'modulo-1', estructuraCodigo: '0', anchoMm: 900, altoMm: 1800 }], uniones: [] }, true)
+    const celdas = html.match(/<td[\s\S]*?<\/td>/g)!
+    expect(celdas[0]).toContain('>Editar</button>')
+    expect(celdas.at(-1)).toContain('Eliminar')
+    expect(celdas.at(-1)).not.toContain('Editar')
   })
 })

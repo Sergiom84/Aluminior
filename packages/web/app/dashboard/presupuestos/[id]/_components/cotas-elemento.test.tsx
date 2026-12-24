@@ -41,7 +41,7 @@ function panel(modulo: ModuloCerramiento, cotas: readonly CotaCatalogo[], borrad
     pendiente={Object.keys(borrador).length > 0} bloqueado={false} preparada={null}
     eliminable={false} generales={{ serieCodigo: null, vidrioCodigo: null }} series={[]}
     cotasCatalogo={cotas} moviendo={false} movible onChange={vi.fn()} onActualizar={vi.fn()}
-    onDescartar={vi.fn()} onSustituir={vi.fn()}
+    onDescartar={vi.fn()} onQuitarComplemento={vi.fn()} onSustituir={vi.fn()}
     onEliminar={vi.fn()} onMover={vi.fn()} />)
 }
 

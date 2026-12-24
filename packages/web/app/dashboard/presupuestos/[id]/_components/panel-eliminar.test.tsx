@@ -11,11 +11,11 @@ const panel = (bloqueado: boolean, eliminable: boolean) => {
     rect={{ x: 0, y: 0, ancho: modulo.anchoMm, alto: modulo.altoMm }}
     pendiente bloqueado={bloqueado} preparada={null} eliminable={eliminable}
     generales={{ serieCodigo: null, vidrioCodigo: null }} series={[]} moviendo={false} movible
-    onChange={vi.fn()} onActualizar={vi.fn()} onDescartar={vi.fn()} onSustituir={vi.fn()}
+    onChange={vi.fn()} onActualizar={vi.fn()} onDescartar={vi.fn()} onQuitarComplemento={vi.fn()} onSustituir={vi.fn()}
     onEliminar={vi.fn()} onMover={vi.fn()} />)
 }
 const eliminarDeshabilitado = (html: string) =>
-  /<button[^>]*disabled=""[^>]*>Eliminar elemento<\/button>/.test(html)
+  /<button[^>]*disabled=""[^>]*>Eliminar elemento 2O<\/button>/.test(html)
 
 describe('Eliminar elemento con cambios pendientes', () => {
   it('sigue disponible aunque haya cambios sin actualizar (un elemento recién añadido nace pendiente)', () => {

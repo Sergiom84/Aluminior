@@ -88,6 +88,26 @@ export function serieEfectivaUnion(
   return null
 }
 
+/** Series de los dos elementos que junta la unión, o la propia de la unión si la tiene. */
+export function seriesContiguasUnion(
+  configuracion: ConfiguracionCerramiento,
+  union: Pick<UnionCerramiento, 'id' | 'materiales'>,
+  generales: MaterialesGenerales,
+): string[] {
+  const propia = union.materiales?.serieCodigo?.trim()
+  if (propia) return [propia]
+  const series = new Set<string>()
+  for (const [hijoId, anclaje] of anclajesCerramiento(configuracion)) {
+    if (anclaje.unionId !== union.id) continue
+    for (const modulo of configuracion.modulos) {
+      if (modulo.id !== hijoId && modulo.id !== anclaje.moduloId) continue
+      const serie = materialesEfectivos(modulo, generales).serieCodigo.valor?.trim()
+      if (serie) series.add(serie)
+    }
+  }
+  return [...series]
+}
+
 /**
  * Cambios de material para uno o varios elementos. Un texto fija la excepción;
  * `null` la quita y el elemento vuelve a heredar el general. Los campos ausentes

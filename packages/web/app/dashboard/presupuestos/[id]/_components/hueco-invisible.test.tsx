@@ -53,25 +53,19 @@ describe('panel del elemento en una fila', () => {
     expect(html).not.toContain('Actualizar a todos')
   })
 
-  it('con varios elementos oculta materiales propios en un desplegable cerrado salvo excepción y ofrece Actualizar a todos', () => {
+  it('con varios elementos los materiales propios están siempre a la vista, sin desplegable', () => {
     const html = render(dosElementos())
     expect(html).toContain('Materiales propios del elemento')
     expect(html).toContain('>Perfiles del elemento<')
-    expect(html).not.toMatch(/<details[^>]*open(?:=""|>|\s)/)
+    expect(html).toContain('aria-label="Vidrio del elemento"')
+    expect(html).not.toContain('<details')
     expect(html).toContain('Actualizar a todos')
     expect(html).not.toContain('Aplicar a modelos iguales')
-
-    const base = dosElementos()
-    const conExcepcion: ConfiguracionCerramiento = {
-      ...base,
-      version: 3,
-      modulos: base.modulos.map((m, i) => i === 0 ? { ...m, materiales: { serieCodigo: 'GMA350' } } : m),
-    }
-    expect(render(conExcepcion)).toMatch(/<details[^>]*class="al-materiales-propios"[^>]*open=""/)
   })
 
-  it('Actualizar y Actualizar a todos son visibles junto a las medidas', () => {
+  it('Actualizar a todos no queda pegado a Actualizar, sino entre las acciones', () => {
     const html = render(dosElementos())
-    expect(html).toMatch(/<button type="button" class="al-command-primary" disabled="" aria-label="Actualizar elemento">Actualizar<\/button><button type="button" class="al-command" aria-label="Actualizar a todos los elementos">Actualizar a todos<\/button>/)
+    expect(html).not.toMatch(/>Actualizar<\/button><button[^>]*>Actualizar a todos/)
+    expect(html.indexOf('Actualizar a todos')).toBeGreaterThan(html.indexOf('al-panel-acciones'))
   })
 })

@@ -5,7 +5,7 @@ import {
 } from './cerramiento.ts'
 import { insertarModuloEnAnclaje } from './composicion-cerramiento.ts'
 import { accesoriosEfectivosModulo, asignarComplementosModulos } from './compacto-cerramiento.ts'
-import { asignarMaterialesModulos, materialesEfectivos, modelosIguales, serieEfectivaUnion } from './materiales-cerramiento.ts'
+import { asignarMaterialesModulos, materialesEfectivos, modelosIguales, serieEfectivaUnion, seriesContiguasUnion } from './materiales-cerramiento.ts'
 
 /** A1 y A2 iguales (2O), B1 distinto (0), como en el plan de fase 4. */
 function a1a2b1() {
@@ -94,5 +94,15 @@ describe('materiales por elemento', () => {
     expect(accesoriosEfectivosModulo(c.modulos[0], { acabadoCodigo: 'L' })).toEqual([
       { estructura: 'GMT004', acabado: 'L', opciones: ['G1O0', 'G2O0', 'G3O0', 'G4O0'] },
     ])
+  })
+})
+
+describe('series contiguas de una unión', () => {
+  it('son las de sus dos elementos, no la general ni la del resto', () => {
+    const c = asignarMaterialesModulos(a1a2b1(), ['modulo-2'], { serieCodigo: 'GMC400' })
+    expect(seriesContiguasUnion(c, c.uniones[0], generales)).toEqual(['ELEGANTPVC', 'GMC400'])
+    const iguales = asignarMaterialesModulos(c, ['modulo-3'], { serieCodigo: 'GMC400' })
+    expect(seriesContiguasUnion(iguales, iguales.uniones[1], generales)).toEqual(['GMC400'])
+    expect(seriesContiguasUnion(c, { ...c.uniones[0], materiales: { serieCodigo: 'GMA350' } }, generales)).toEqual(['GMA350'])
   })
 })

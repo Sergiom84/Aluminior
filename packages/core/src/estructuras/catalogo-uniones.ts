@@ -16,15 +16,22 @@ export function buscarUnion(catalogo: readonly UnionVisual[], codigo: string) {
   return catalogo.find(union => union.codigo === codigo)
 }
 
-/** Sin serie concreta, una unión limitada no se ofrece. */
-export function unionOfrecida(union: UnionVisual, serieCodigo: string | null): boolean {
+/** Una serie, o las de los dos elementos que junta la unión. */
+export type SeriesDeUnion = string | null | readonly string[]
+
+/**
+ * Sin serie concreta, una unión limitada no se ofrece. Con dos series distintas
+ * tiene que admitir ambas: es una hipótesis, porque los 231 GRUPO de EMP0016 solo
+ * usan uniones sin límite de serie (24/12/2026).
+ */
+export function unionOfrecida(union: UnionVisual, series: SeriesDeUnion): boolean {
   if (!union.seriesEspecificas) return true
-  if (!serieCodigo) return false
-  return (union.series ?? []).includes(serieCodigo)
+  const pedidas = typeof series === 'string' ? [series] : series ?? []
+  return pedidas.length > 0 && pedidas.every(serie => (union.series ?? []).includes(serie))
 }
 
-export function unionesOfrecidas(catalogo: readonly UnionVisual[], serieCodigo: string | null) {
-  return catalogo.filter(union => unionOfrecida(union, serieCodigo))
+export function unionesOfrecidas(catalogo: readonly UnionVisual[], series: SeriesDeUnion) {
+  return catalogo.filter(union => unionOfrecida(union, series))
 }
 
 /**

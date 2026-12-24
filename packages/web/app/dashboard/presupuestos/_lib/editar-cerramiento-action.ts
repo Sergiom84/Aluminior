@@ -11,7 +11,7 @@ import { asegurarCatalogoDiseno } from './catalogo-diseno/index.ts'
 import { leerCatalogoUniones } from '../../../../lib/catalogo-uniones/leer.ts'
 
 export type EstadoEdicionCerramiento =
-  | { ok: true; mensaje: string }
+  | { ok: true; mensaje: string; incompleta?: boolean }
   | { ok: false; errores: Record<string, string[]>; mensaje?: string }
   | null
 
@@ -51,7 +51,7 @@ export async function editarCerramiento(
     if (!resultado.ok) return resultado
     revalidatePath(`/dashboard/presupuestos/${p.data.presupuestoId}`)
     revalidatePath('/dashboard/presupuestos')
-    return { ok: true, mensaje: resultado.aviso }
+    return { ok: true, mensaje: resultado.aviso, incompleta: resultado.incompleta }
   } catch (error) {
     if (error instanceof ErrorOperacionCerramiento) return { ok: false, errores: {}, mensaje: error.message }
     return { ok: false, errores: {}, mensaje: registrarFallo('editarCerramiento', error) }

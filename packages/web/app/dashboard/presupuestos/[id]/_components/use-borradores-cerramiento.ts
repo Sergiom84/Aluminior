@@ -12,6 +12,7 @@ import {
 
 type Medidas = Partial<Pick<ModuloCerramiento, 'anchoMm' | 'altoMm' | 'fiMm'>>
 export type BorradorModulo = Medidas & CambiosMaterial & CambiosComplementosModulo & { cotas?: CambiosCotasModulo }
+export type CampoComplemento = keyof CambiosComplementosModulo
 export type BorradorUnion = Partial<Pick<UnionCerramiento, 'codigo' | 'longitudMm' | 'grosorMm'>> & CambiosMaterialUnion
 export type Borradores = { modulos: Record<string, BorradorModulo>; uniones: Record<string, BorradorUnion> }
 
@@ -123,6 +124,13 @@ export function aplicarUnionATodas(configuracion: ConfiguracionCerramiento, borr
   return esConfiguracionCerramiento(siguiente, catalogo) ? siguiente : null
 }
 
+/** Borrador sin ese campo; si no queda nada, el elemento deja de estar pendiente. */
+export function sinCampoBorrador(borradores: Borradores, id: string, campo: CampoComplemento): Borradores {
+  const { [campo]: _quitado, ...resto } = borradores.modulos[id] ?? {}
+  const { [id]: _previo, ...otros } = borradores.modulos
+  return { ...borradores, modulos: Object.keys(resto).length ? { ...otros, [id]: resto } : otros }
+}
+
 export function useBorradoresCerramiento(configuracion: ConfiguracionCerramiento | null,
   onAplicar: (configuracion: ConfiguracionCerramiento) => void,
   catalogo: readonly UnionVisual[] = UNIONES_VISUALES) {
@@ -165,6 +173,15 @@ export function useBorradoresCerramiento(configuracion: ConfiguracionCerramiento
     onAplicar(siguiente)
     descartar(tipo, id)
   }
+  /** Quita un complemento ya montado o a medio elegir, sin tocar el resto del elemento ni de su borrador. */
+  const quitarComplemento = (id: string, campo: CampoComplemento) => {
+    if (!configuracion) return
+    if (configuracion.modulos.find(item => item.id === id)?.[campo]) {
+      onAplicar(asignarComplementosModulos(configuracion, [id], { [campo]: null }))
+    }
+    setError(null)
+    setBorradores(actual => sinCampoBorrador(actual, id, campo))
+  }
   const aplicarATodosLosElementos = (id: string) => {
     const siguiente = configuracion && aplicarElementoATodos(configuracion, borradores, id, catalogo)
     if (!siguiente) {
@@ -185,6 +202,7 @@ export function useBorradoresCerramiento(configuracion: ConfiguracionCerramiento
   }
   return {
     borradores, pendientes, error, editarModulo, editarUnion, aplicar,
-    aplicarATodosLosElementos, aplicarATodasLasUniones, descartar,
+    aplicarATodosLosElementos, aplicarATodasLasUniones, descartar, quitarComplemento,
+    limpiarError: () => setError(null),
   }
 }

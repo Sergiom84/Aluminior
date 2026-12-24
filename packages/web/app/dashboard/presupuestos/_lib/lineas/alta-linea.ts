@@ -12,7 +12,7 @@ import { altaCerramientoValorado } from '../cerramientos/alta-valorada.ts'
 import { comisionDeLineas } from '../gastos/index.ts'
 
 export type EntradaAltaLinea = z.infer<typeof esquemaLinea>
-export type ResultadoAltaLinea = { ok: true; id: string; mensaje?: string } |
+export type ResultadoAltaLinea = { ok: true; id: string; mensaje?: string; incompleta?: boolean } |
   { ok: false; errores: Record<string, string[]>; mensaje?: string }
 
 export async function altaLinea(db: ReturnType<typeof crearDb>, d: EntradaAltaLinea,
@@ -141,5 +141,5 @@ export async function altaLinea(db: ReturnType<typeof crearDb>, d: EntradaAltaLi
           }
         : { tipo: 'ARTICULO', valores })
 
-    return { ok: true, id: d.presupuestoId, mensaje: aviso ?? undefined }
+    return { ok: true, id: d.presupuestoId, mensaje: aviso ?? undefined, ...(precioUnitario === null ? { incompleta: true } : {}) }
 }

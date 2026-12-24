@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { anadirModuloCerramiento, composicionExplicita, crearConfiguracionCerramiento, generarPlantillaCatalogo, plantillaDiseno,
   registrarCatalogoDiseno, UNIONES_VISUALES, esConfiguracionCerramiento } from '@aluminior/core/estructuras'
-import { aplicarBorrador, aplicarElementoATodos, aplicarUnionATodas, type Borradores } from './use-borradores-cerramiento.ts'
+import { aplicarBorrador, aplicarElementoATodos, aplicarUnionATodas, sinCampoBorrador, type Borradores } from './use-borradores-cerramiento.ts'
 
 const crear = () => anadirModuloCerramiento(
   crearConfiguracionCerramiento(plantillaDiseno('2O')!), plantillaDiseno('2O')!)
@@ -289,5 +289,14 @@ describe('cotas de instancia en el borrador', () => {
     ])
     expect(tres.uniones[1]!.codigo).toBe(segunda.codigo)
     expect(aplicarUnionATodas(tres, vacios(), 'no-existe')).toBeNull()
+  })
+})
+
+describe('quitar un complemento a medio elegir', () => {
+  it('conserva el resto del borrador y deja de estar pendiente si no queda nada', () => {
+    const compacto = { estructuraCodigo: 'COM001', altoCajonMm: 155 }
+    const borradores: Borradores = { modulos: { 'modulo-1': { compacto, anchoMm: 900 }, 'modulo-2': { compacto } }, uniones: {} }
+    expect(sinCampoBorrador(borradores, 'modulo-1', 'compacto').modulos['modulo-1']).toEqual({ anchoMm: 900 })
+    expect(sinCampoBorrador(borradores, 'modulo-2', 'compacto').modulos).not.toHaveProperty('modulo-2')
   })
 })

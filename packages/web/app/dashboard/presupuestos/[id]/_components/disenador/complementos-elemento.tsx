@@ -6,6 +6,8 @@ import {
   opcionesPredeterminadasCompacto,
   type CambiosComplementosModulo, type CompactoModulo, type ModuloCerramiento, type TapajuntasModulo,
 } from '@aluminior/core/estructuras'
+import type { CampoComplemento } from '../use-borradores-cerramiento.ts'
+import { AccionesComplemento } from './acciones-complemento.tsx'
 
 export interface ModeloComplemento {
   codigo: string
@@ -47,30 +49,41 @@ function asignarGuia(compacto: CompactoModulo, lado: 'izquierda' | 'derecha', co
   return siguiente
 }
 
-export function ComplementosElemento({ modulo, borrador, catalogo, onChange }: {
+export function ComplementosElemento({ modulo, borrador, altoMm = modulo.altoMm, catalogo, onChange, onAplicar, onQuitar }: {
   modulo: ModuloCerramiento
   borrador: CambiosComplementosModulo
+  /** Alto en pantalla, aunque aún no se haya aplicado: propone el cajón. */
+  altoMm?: number
   catalogo: CatalogoComplementosDisenador
+  /** Elegir deja el cambio pendiente; `onAplicar` lo lleva a este elemento. */
   onChange: (cambios: CambiosComplementosModulo) => void
+  onAplicar: () => void
+  onQuitar: (campo: CampoComplemento) => void
 }) {
   const compacto: CompactoModulo | null = Object.hasOwn(borrador, 'compacto')
     ? borrador.compacto ?? null : modulo.compacto ?? null
   const tapajuntas: TapajuntasModulo | null = Object.hasOwn(borrador, 'tapajuntas')
     ? borrador.tapajuntas ?? null : modulo.tapajuntas ?? null
   const mosquitera = Object.hasOwn(borrador, 'mosquitera') ? borrador.mosquitera ?? null : modulo.mosquitera ?? null
+  const tubo = Object.hasOwn(borrador, 'tuboSuperior') ? borrador.tuboSuperior ?? null : modulo.tuboSuperior ?? null
+  const acciones = (campo: CampoComplemento, nombre: string, puesto: boolean) => (
+    <AccionesComplemento campo={campo} nombre={nombre} puesto={puesto}
+      pendiente={Object.hasOwn(borrador, campo)} onAplicar={onAplicar} onQuitar={onQuitar} />
+  )
   const sinInferior = Boolean(tapajuntas?.opciones?.includes('G2O1'))
   const grupos = compacto ? gruposOpcionesVisibles(compacto.estructuraCodigo) : []
   const guias = [...catalogo.guias ?? []].sort((a, b) => a.codigo.localeCompare(b.codigo))
   return <>
-    {(catalogo.tuboSuperior || modulo.tuboSuperior) && (
+    {(catalogo.tuboSuperior || tubo) && <>
       <label className="al-designer-measure al-complemento">
         <span className="al-designer-properties-label">Tubo superior 60 × 60 (incluido en el alto)</span>
-        <input type="checkbox" checked={Boolean(modulo.tuboSuperior)}
-          disabled={!modulo.tuboSuperior && (Boolean(compacto) || modulo.altoMm <= 60)}
+        <input type="checkbox" checked={Boolean(tubo)}
+          disabled={!tubo && (Boolean(compacto) || altoMm <= 60)}
           onChange={e => onChange({ tuboSuperior: e.target.checked ? 'GMTUB60X60' : null })} />
       </label>
-    )}
-    {catalogo.compactos.length > 0 && !modulo.tuboSuperior && (
+      {acciones('tuboSuperior', 'tubo', false)}
+    </>}
+    {catalogo.compactos.length > 0 && !tubo && (
       <fieldset className="al-complementos">
         <legend>Compacto</legend>
         <label className="al-designer-measure al-complemento">
@@ -80,7 +93,7 @@ export function ComplementosElemento({ modulo, borrador, catalogo, onChange }: {
             onChange={(e) => {
               const codigo = e.target.value
               onChange({
-                compacto: codigo ? compactoAlElegir(codigo, modulo.altoMm, compacto) : null,
+                compacto: codigo ? compactoAlElegir(codigo, altoMm, compacto) : null,
               })
             }}>
             <option value="">Sin compacto</option>
@@ -89,6 +102,7 @@ export function ComplementosElemento({ modulo, borrador, catalogo, onChange }: {
             ))}
           </select>
         </label>
+        {acciones('compacto', 'compacto', Boolean(compacto))}
         {compacto && (
           <>
             <label className="al-designer-measure al-complemento-corto">
@@ -159,7 +173,7 @@ export function ComplementosElemento({ modulo, borrador, catalogo, onChange }: {
         )}
       </fieldset>
     )}
-    {(Boolean(catalogo.mosquiteras?.length) || mosquitera) && (
+    {(Boolean(catalogo.mosquiteras?.length) || mosquitera) && <>
       <label className="al-designer-measure al-complemento">
         <span className="al-designer-properties-label">Mosquitera</span>
         <select aria-label="Mosquitera" value={mosquitera?.estructuraCodigo ?? ''}
@@ -173,7 +187,8 @@ export function ComplementosElemento({ modulo, borrador, catalogo, onChange }: {
           ))}
         </select>
       </label>
-    )}
+      {acciones('mosquitera', 'mosquitera', Boolean(mosquitera))}
+    </>}
     {catalogo.tapajuntas.length > 0 && (
       <>
         <label className="al-designer-measure al-complemento">
@@ -198,6 +213,7 @@ export function ComplementosElemento({ modulo, borrador, catalogo, onChange }: {
             ))}
           </select>
         </label>
+        {acciones('tapajuntas', 'tapajuntas', Boolean(tapajuntas))}
         {tapajuntas && (
           <>
             <label className="al-designer-measure">

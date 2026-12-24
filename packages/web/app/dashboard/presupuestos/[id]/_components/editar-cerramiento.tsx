@@ -12,6 +12,9 @@ import { useSeriesValidas } from './use-series-validas.ts'
 import { CampoVidrio } from './vidrios/campo-vidrio.tsx'
 import { CampoPrecioColocacion } from './campo-precio-colocacion.tsx'
 import { usarResultadoEdicion } from './campo-edicion.tsx'
+import { frenarEnvioImplicito } from './envio-implicito.ts'
+import { useAvisosCerramiento } from './use-avisos-cerramiento.tsx'
+import { seriesQueNoSirven } from './disenador/pendientes-elemento.ts'
 
 export interface DatosEdicionCerramiento {
   configuracion: ConfiguracionCerramiento
@@ -48,12 +51,17 @@ export function EditarCerramiento({
 }) {
   const { estado, enviar, enviando: guardando } = useEnvioFormulario<EstadoEdicionCerramiento>(editarCerramiento)
   const formulario = useRef<HTMLFormElement>(null)
-  usarResultadoEdicion(estado, formulario, onCancelar)
+  // Guardada sin importe: el editor sigue abierto para completar lo que falta.
+  usarResultadoEdicion(estado?.ok && estado.incompleta ? null : estado, formulario, onCancelar)
   const [configuracion, setConfiguracion] = useState(datos.configuracion)
   const [serie, setSerie] = useState(datos.serieCodigo ?? '')
   const [vidrio, setVidrio] = useState(datos.vidrioCodigo ?? '')
-  const [configuracionValida, setConfiguracionValida] = useState(true)
+  const [motivo, setMotivo] = useState<string | null>(null)
+  const alCambiarValidez = useCallback((_valida: boolean, porque: string | null) => setMotivo(porque), [])
   const seriesValidas = useSeriesValidas(series, configuracion.modulos.map((m) => m.estructuraCodigo), vidrio)
+  const avisos = useAvisosCerramiento({ estado, formulario, motivo,
+    seriesMal: seriesQueNoSirven(configuracion, serie, seriesValidas.porEstructura) })
+  const general = configuracion.modulos.length > 1 ? ' general' : ''
   const medidasIniciales = medidasCerramiento(datos.configuracion)
   const [anchoMm, setAnchoMm] = useState(medidasIniciales.anchoMm)
   const [altoMm, setAltoMm] = useState(medidasIniciales.altoMm)
@@ -76,29 +84,23 @@ export function EditarCerramiento({
   ) : null
 
   return (
-    <form ref={formulario} onSubmit={enviar} aria-label="Editar cerramiento" className={`${styles.editorForm} rounded-md border p-4`}
+    <form ref={formulario} onSubmit={evento => { if (avisos.revisar(evento)) void enviar(evento) }}
+      onKeyDown={frenarEnvioImplicito} aria-label="Editar cerramiento" className={`${styles.editorForm} rounded-md border p-4`}
       style={{ background: 'var(--al-surface)', borderColor: 'var(--al-accent)' }}>
       <input type="hidden" name="presupuestoId" value={presupuestoId} />
       <input type="hidden" name="lineaId" value={lineaId} />
       <input type="hidden" name="tipo" value="CERRAMIENTO" />
       <input type="hidden" name="codigo" value="GRUPO" />
       <input type="hidden" name="configuracionCerramiento" value={JSON.stringify(configuracion)} />
-      <ErrorCampo nombre="configuracionCerramiento" />
+      {avisos.dialogo}
 
       <DisenadorEstructura codigo={configuracion.modulos[0].estructuraCodigo}
         anchoMm={anchoMm} altoMm={altoMm} configuracionInicial={datos.configuracion}
         onConfiguracionChange={setConfiguracion} onDimensionesChange={actualizarDimensiones}
-        onValidezChange={setConfiguracionValida} series={seriesValidas.grupo}
+        onValidezChange={alCambiarValidez} series={seriesValidas.grupo}
         seriesPorEstructura={seriesValidas.porEstructura} catalogoUniones={catalogoUniones}
         cotasCatalogo={cotasCatalogo} complementosCatalogo={complementosCatalogo}
         generales={{ serieCodigo: serie || null, vidrioCodigo: vidrio || null }} acabados={acabados} />
-
-      {estado?.mensaje && (
-        <div role={estado.ok ? 'status' : 'alert'} tabIndex={-1} className="mb-3 mt-4 rounded-md border p-3 text-sm"
-          style={{ borderColor: estado.ok ? 'var(--al-accent)' : 'var(--al-error)' }}>
-          {estado.mensaje}
-        </div>
-      )}
 
       <div className={`${styles.fields} ${styles.filaCerramiento} mt-4`}>
         <div>
@@ -107,7 +109,7 @@ export function EditarCerramiento({
           <ErrorCampo nombre="referencia" />
         </div>
         <div>
-          <label htmlFor={identificador('serieCodigo')} className="mb-1 block text-sm">Serie</label>
+          <label htmlFor={identificador('serieCodigo')} className="mb-1 block text-sm">Serie{general}</label>
           <select {...campo('serieCodigo')} value={serie} onChange={e => setSerie(e.target.value)} className={entrada} style={estilo}>
             <option value="">— sin serie —</option>
             {serie && !seriesValidas.grupo.includes(serie) && (
@@ -118,7 +120,7 @@ export function EditarCerramiento({
           <ErrorCampo nombre="serieCodigo" />
         </div>
         <div>
-          <label htmlFor={identificador('vidrioCodigo')} className="mb-1 block text-sm">Vidrio</label>
+          <label htmlFor={identificador('vidrioCodigo')} className="mb-1 block text-sm">Vidrio{general}</label>
           <CampoVidrio {...campo('vidrioCodigo')} value={vidrio} onChange={setVidrio} className={entrada} style={estilo} />
           <ErrorCampo nombre="vidrioCodigo" />
         </div>
@@ -131,7 +133,7 @@ export function EditarCerramiento({
           </select>
         </div>
         <div>
-          <label htmlFor={identificador('acabadoCodigo')} className="mb-1 block text-sm">Acabado</label>
+          <label htmlFor={identificador('acabadoCodigo')} className="mb-1 block text-sm">Acabado{general}</label>
           <select {...campo('acabadoCodigo')} defaultValue={datos.acabadoCodigo ?? ''} className={entrada} style={estilo}>
             <option value="">— sin acabado —</option>
             {acabados.map((acabado) => (
@@ -193,7 +195,7 @@ export function EditarCerramiento({
           className="rounded-md border px-4 py-2 text-sm" style={{ borderColor: 'var(--al-border-strong)' }}>
           Cancelar
         </button>
-        <button type="submit" disabled={guardando || !configuracionValida}
+        <button type="submit" disabled={guardando}
           className="rounded-md px-4 py-2 text-sm font-medium"
           style={{ background: 'var(--al-accent)', color: 'var(--al-accent-contrast)' }}>
           {guardando ? 'Guardando…' : 'Guardar cambios'}

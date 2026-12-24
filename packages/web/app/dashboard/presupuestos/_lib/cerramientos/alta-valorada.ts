@@ -15,6 +15,7 @@ export async function altaCerramientoValorado(db: Pick<ReturnType<typeof crearDb
     configuracionSerializada: entrada.configuracionCerramiento, catalogoUniones, opcionesHerraje })
   if (!alta.ok) return alta
   let aviso: string | null = null
+  let incompleta = false
   await guardarLineaValorada(db, entrada.presupuestoId, async (tx, cabecera) => {
     const preparada = await prepararLineaValorada(tx, alta.alta, { ...entrada, tarifa: cabecera.tarifa })
     aviso = preparada.aviso
@@ -26,6 +27,7 @@ export async function altaCerramientoValorado(db: Pick<ReturnType<typeof crearDb
     }))
     const manual = entrada.precioUnitarioManual
     const importes = manual == null ? preparada.importes : importesPvpManual(manual, entrada.cantidad)
+    incompleta = !importes.valoracionCompleta
     return { tipo: 'CERRAMIENTO', cerramiento: alta.alta,
       ...(preparada.estado === 'VALORADA' ? { resultado: preparada.resultado } : {}),
       manoObra: preparada.manoObra,
@@ -35,5 +37,5 @@ export async function altaCerramientoValorado(db: Pick<ReturnType<typeof crearDb
         ...importes, avisoValoracion: manual == null ? preparada.aviso : null,
         ...(manual == null ? {} : { pvpManual: true }) } }
   }, entrada.solicitudId ? { id: entrada.solicitudId, alRepetir: valor => { aviso = valor } } : undefined)
-  return { ok: true, id: entrada.presupuestoId, mensaje: aviso ?? undefined }
+  return { ok: true, id: entrada.presupuestoId, mensaje: aviso ?? undefined, ...(incompleta ? { incompleta } : {}) }
 }

@@ -1,10 +1,10 @@
 'use client'
 
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import React, { useEffect, useId, useRef, type ReactNode } from 'react'
 
 /** Diálogo nativo: foco atrapado, Escape y retorno al control que lo abrió. */
-export function DialogoDisenador({ titulo, onCerrar, children, bloqueado = false }: {
-  titulo: string; onCerrar: () => void; children: ReactNode; bloqueado?: boolean
+export function DialogoDisenador({ titulo, onCerrar, children, bloqueado = false, compacto = false }: {
+  titulo: string; onCerrar: () => void; children: ReactNode; bloqueado?: boolean; compacto?: boolean
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const tituloId = useId()
@@ -20,7 +20,7 @@ export function DialogoDisenador({ titulo, onCerrar, children, bloqueado = false
       else queueMicrotask(() => region?.querySelector<SVGElement>('.al-chain-module[data-selected="true"]')?.focus())
     }
   }, [])
-  return <dialog ref={ref} aria-labelledby={tituloId} className="al-dialogo-disenador"
+  return <dialog ref={ref} aria-labelledby={tituloId} className={`al-dialogo-disenador${compacto ? ' al-dialogo-compacto' : ''}`}
     onCancel={evento => { evento.preventDefault(); if (!bloqueado) onCerrar() }}>
     <div className="al-dialogo-cabecera">
       <h3 id={tituloId}>{titulo}</h3>

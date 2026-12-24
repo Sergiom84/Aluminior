@@ -39,6 +39,10 @@
     minmax(0, 1.3fr) minmax(0, .6fr) minmax(8.75rem, .9fr) minmax(8.75rem, .9fr);
 }
 
+/* El editor vive en una fila de la tabla, que se desplaza en horizontal: ocupa lo visible, no el ancho de la tabla. */
+.tableScroll { container-type: inline-size; }
+.editorCell > .editorForm { position: sticky; left: .75rem; width: calc(100cqw - 1.5rem); max-width: calc(100cqw - 1.5rem); }
+
 @media (max-width: 1100px) {
   .filaCerramiento { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
@@ -149,17 +153,6 @@
 
   .designer :global(.al-panel-acciones) {
     margin-left: 0;
-  }
-
-  .designer :global(.al-materiales-propios) {
-    grid-column: 1 / -1;
-    min-width: 0;
-  }
-
-  .designer :global(.al-materiales-propios-campos) {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: .625rem;
   }
 
   .designer :global(.al-designer-measure) {

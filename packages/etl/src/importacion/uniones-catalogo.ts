@@ -60,6 +60,29 @@ export async function sincronizarUnionesCatalogo(
         WHERE NOT estructura_union.de_usuario`
     }
   }
+  await sincronizarSeriesUnion(tx, origen)
+}
+
+/**
+ * `EstructurasSeriesAsoc`: series que admite cada unión de catálogo. `SerieUnir`
+ * no se importa: viene vacía o con `GMPCM` y no distingue nada. Sin el fichero se
+ * conserva lo que hubiera; las uniones de usuario no se tocan.
+ */
+export async function sincronizarSeriesUnion(tx: Sql, origen: string) {
+  const ruta = rutaTabla(origen, 'EstructurasSeriesAsoc')
+  if (!ruta) return
+  const uniones = new Set((await tx<{ estructura_codigo: string }[]>`
+    SELECT estructura_codigo FROM estructura_union WHERE NOT de_usuario`).map(f => f.estructura_codigo))
+  await tx`DELETE FROM estructura_union_series s USING estructura_union u
+    WHERE u.estructura_codigo = s.estructura_codigo AND NOT u.de_usuario`
+  for await (const lote of leerLotes(ruta, 500)) {
+    const filas = lote.flatMap(fila => {
+      const estructura = txt(fila.Estructura), serie = txt(fila.Serie)
+      return estructura && serie && uniones.has(estructura)
+        ? [{ estructura_codigo: estructura, serie_codigo: serie }] : []
+    })
+    if (filas.length) await tx`INSERT INTO estructura_union_series ${tx(filas)} ON CONFLICT DO NOTHING`
+  }
 }
 
 async function minutosManoObra(origen: string) {
