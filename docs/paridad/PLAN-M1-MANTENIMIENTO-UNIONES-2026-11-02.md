@@ -184,9 +184,9 @@ y el formato del precio. Sin desbordamiento a 375 px.
 contradice la etiqueta; la numeración debe confirmarse en Productor antes de
 darla por buena.
 
-**24/12/2026, local.** `sincronizarSeriesUnion` importa `EstructurasSeriesAsoc.Serie`
+**24/12/2026.** `sincronizarSeriesUnion` importa `EstructurasSeriesAsoc.Serie`
 de las uniones de catálogo (173 pares, 37 uniones). `SerieUnir` no se importa: viene
-vacía o con `GMPCM`. Sin cargar en Supabase.
+vacía o con `GMPCM`. Cargado en Supabase el mismo día.
 
 Sigue abierto: contrastar en Productor qué uniones ofrece entre dos series distintas,
 confirmar `UnionTipo` en Productor, contraste de la 0016 y comparación visual
