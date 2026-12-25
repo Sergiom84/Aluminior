@@ -43,3 +43,17 @@ base y destino comprobados antes de migrar; servidor QA local sin Auth Supabase.
 El caso decimal conserva precio nulo: no certifica valoración comercial.
 [Aislamiento, recibos y límites](../docs/paridad/AUDITORIA-INTEGRACION-REA-2026-10-19.md#pruebas-ejecutadas-en-aislamiento).
 No sustituye la evidencia CI fechada ni acredita una publicación nueva.
+
+Corrección local del 25/12/2026: diez de diez, con la ficha sin compilar al empezar.
+El workflow fallaba desde el 07/11 por la prueba, no por la app. Reglas que evitan repetirlo:
+
+- Una acción de servidor se identifica por su cuerpo, nunca por «la primera que
+  pase» ni por una ruta: la pantalla lanza otras consultas al cargar.
+- Para simular un catálogo caído se cortan todas sus consultas: en desarrollo
+  React monta dos veces y descarta la primera.
+- `Acabado` está en `Cerramiento` y en `Artículos`; usar `#acabadoCodigo`.
+- La ficha se compila en `beforeAll` para que no consuma el plazo de una comprobación.
+
+Control negativo (escritorio): sin la clave de operación estable, el alta crea un segundo
+documento y la prueba falla; sin el bloqueo de `Aceptar` mientras cargan las
+opciones, falla la del catálogo. Cambios revertidos tras medirlo.
