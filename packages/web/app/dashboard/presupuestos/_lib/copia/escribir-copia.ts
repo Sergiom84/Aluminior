@@ -14,6 +14,7 @@ import { leerNombresDescripcion } from '../cerramientos/nombres-descripcion.ts'
 import { validarConfiguracionCerramiento } from '../cerramientos/validacion.ts'
 import { actualizarTotales } from '../totales.ts'
 import { copiarGastos } from '../gastos/index.ts'
+import { copiarFacturacion } from '../facturacion-presupuesto/index.ts'
 import type { NumeracionDocumento } from './destino-documento.ts'
 import type { LineaConSatelites } from './leer-origen.ts'
 import type { CambioLinea, PlanCopia } from './plan-copia.ts'
@@ -135,6 +136,7 @@ export async function escribirCopia(
     .values(valoresCabecera(entrada.origen, entrada.cabecera))
     .returning({ id: schema.presupuestos.id })
   await copiarGastos(cliente, entrada.origen.id, cabecera.id)
+  await copiarFacturacion(cliente, entrada.origen.id, cabecera.id)
 
   const cambios = new Map(entrada.plan.lineas.map((cambio) => [cambio.lineaId, cambio]))
   let copiadas = 0

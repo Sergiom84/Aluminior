@@ -27,3 +27,11 @@
 .al-precios-tabla select:focus-visible, .al-precios-tabla input:focus-visible { outline: 2px solid var(--al-accent); outline-offset: 1px; }
 .al-precios-error { margin: 0; color: var(--al-error); font-size: 13px; }
 .al-precios-acciones { display: flex; justify-content: flex-end; gap: 8px; }
+.al-alta-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 10px; }
+.al-alta-campos label { display: grid; gap: 4px; color: var(--al-text-muted); font-size: 12px; }
+.al-alta-campos input, .al-alta-campos select {
+  min-width: 0; width: 100%; padding: 5px 8px; border: 1px solid var(--al-border-strong); border-radius: var(--al-radius-sm);
+  background: var(--al-surface); color: var(--al-text); font-size: 13px;
+}
+.al-alta-campos input[readonly] { background: var(--al-warn-soft); }
+.al-alta-campos input:focus-visible, .al-alta-campos select:focus-visible { outline: 2px solid var(--al-accent); outline-offset: 1px; }

@@ -288,6 +288,13 @@
       "when": 1798070400000,
       "tag": "0040_albaranes_facturas",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798156800000,
+      "tag": "0041_presupuesto_facturacion",
+      "breakpoints": true
     }
   ]
 }

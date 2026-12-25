@@ -109,7 +109,7 @@ describe('integridad referencial del borrado', () => {
     `)) as unknown as { hija: string; padre: string; borrado: string }[]
 
     const hijas = new Set(filas.map((f) => f.hija))
-    expect(hijas).toEqual(new Set(['lineas', 'presupuestos_gastos', 'lineas_estructura', 'lineas_cargos',
+    expect(hijas).toEqual(new Set(['lineas', 'presupuestos_gastos', 'presupuestos_facturacion', 'lineas_estructura', 'lineas_cargos',
       'lineas_cerramiento', 'lineas_opciones_herraje', 'lineas_acristalamiento', 'lineas_despiece',
       'lineas_mano_obra', 'lineas_cerramiento_resultados']))
     expect(filas.filter((f) => f.borrado !== 'c')).toEqual([])

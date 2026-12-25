@@ -32,6 +32,10 @@ import { codigosDibujables, leerCotasCatalogoDiseno } from '../_lib/estructuras/
 import { listarGuiasCompacto } from '../_lib/estructuras/catalogo-despiece/guias-compacto.ts'
 import { leerPendientesPrecio } from '../_lib/precios-manuales/index.ts'
 import { PreciosPendientes } from './_components/precios-pendientes/precios-pendientes.tsx'
+import { leerArticulosFaltantes } from '../_lib/articulos-faltantes/index.ts'
+import { BannerArticulosFaltantes } from './_components/articulos-faltantes/articulos-faltantes.tsx'
+import { leerFacturacion } from '../_lib/facturacion-presupuesto/index.ts'
+import { AceptarPresupuesto } from './_components/aceptar-presupuesto.tsx'
 import styles from './presupuesto-movil.module.css'
 
 export const dynamic = 'force-dynamic'
@@ -89,6 +93,7 @@ export default async function DetallePresupuesto({ params, searchParams }: {
   const resultadosPorLinea = new Map(await Promise.all(cerramientos.map(async c =>
     [c.lineaId, await leerResultadoCerramiento(db, c.lineaId)] as const)))
   const pendientesPrecio = await leerPendientesPrecio(db, lineas, resultadosPorLinea)
+  const faltantes = await leerArticulosFaltantes(db, lineas, resultadosPorLinea)
   const piezasPorLinea = new Map<string, typeof piezas>()
   for (const pieza of piezas) {
     const lista = piezasPorLinea.get(pieza.lineaId) ?? []
@@ -124,6 +129,7 @@ export default async function DetallePresupuesto({ params, searchParams }: {
   const precioColocacionDefecto = await leerPrecioHoraColocacion(db, await usuarioActual())
   const incompleto = presupuestoIncompleto(lineas)
   const albaran = await albaranDePresupuesto(db, id)
+  const facturacion = await leerFacturacion(db, id)
   const gastos = pagina === 'gastos' ? await leerGastos(db, id) : null
   const p = presupuesto
 
@@ -140,9 +146,7 @@ export default async function DetallePresupuesto({ params, searchParams }: {
         </header>
 
         <div className="al-commandbar" aria-label="Acciones del presupuesto">
-          <Link href="/dashboard/presupuestos" className="al-command-primary">
-            Aceptar
-          </Link>
+          <AceptarPresupuesto presupuestoId={id} disponible={facturacion.disponible} conFactura={facturacion.conFactura} />
           <Link href="/dashboard/presupuestos" className="al-command">Cerrar</Link>
           <a href={`/dashboard/presupuestos/${id}/pdf`} target="_blank" rel="noopener"
             className={`${styles.pdfAction} al-command`}>Emitir</a>
@@ -159,6 +163,7 @@ export default async function DetallePresupuesto({ params, searchParams }: {
           <span>Serie {presupuesto.serie}</span>
           <span>Tarifa {presupuesto.tarifa}</span>
           <span>{destinatario}</span>
+          {facturacion.conFactura !== null && <span>{facturacion.conFactura ? 'Con factura' : 'Sin factura'}</span>}
           {presupuesto.obraTexto && <span>Obra: {presupuesto.obraTexto}</span>}
         </div>
 
@@ -181,6 +186,8 @@ export default async function DetallePresupuesto({ params, searchParams }: {
           </AltaSinEdicionActiva>
         )}
 
+        <BannerArticulosFaltantes presupuestoId={id} tarifa={presupuesto.tarifa} datos={faltantes}
+          editable={p.estado === 'PENDIENTE'} />
         <PreciosPendientes presupuestoId={id} tarifa={presupuesto.tarifa} lineas={pendientesPrecio}
           editable={p.estado === 'PENDIENTE'} />
         <div className={`${styles.tableScroll} al-ficha-lines`} tabIndex={0}

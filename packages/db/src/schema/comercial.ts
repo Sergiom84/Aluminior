@@ -189,3 +189,10 @@ export const presupuestosGastos = pgTable('presupuestos_gastos', {
   comisionValida: check('presupuestos_gastos_comision_check',
     sql`${t.comisionPorc} > -100 AND ${t.comisionPorc} < 1000`),
 })).enableRLS()
+
+/** Elección hecha al `Aceptar`: es una anotación, no cambia IVA ni total. Sin fila, sin indicar. */
+export const presupuestosFacturacion = pgTable('presupuestos_facturacion', {
+  presupuestoId: uuid('presupuesto_id').primaryKey()
+    .references(() => presupuestos.id, { onDelete: 'cascade' }),
+  conFactura: boolean('con_factura').notNull(),
+}).enableRLS()
