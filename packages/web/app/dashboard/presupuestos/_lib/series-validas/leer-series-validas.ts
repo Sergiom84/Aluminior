@@ -1,6 +1,6 @@
 import { and, inArray } from 'drizzle-orm'
 import { schema, type crearDb } from '@aluminior/db'
-import { expandirCadena } from '@aluminior/core/series'
+import { expandirCadena, seriesDelTipo } from '@aluminior/core/series'
 import {
   ranurasDeSerie, seriesValidas, type FilaPlantillaSerie, type SerieEvaluable, type VidrioEvaluable,
 } from './series-validas.ts'
@@ -41,6 +41,16 @@ async function leerRanuras(db: Db, estructuras: readonly string[]): Promise<Map<
     porEstructura.set(fila.estructura, lista)
   }
   return new Map([...porEstructura].map(([estructura, lista]) => [estructura, ranurasDeSerie(lista)]))
+}
+
+async function leerTipos(db: Db, estructuras: readonly string[]): Promise<Map<string, string | null>> {
+  if (!estructuras.length) return new Map()
+  const filas = await db.select({
+    estructura: schema.estructuraParametrosDespiece.estructuraCodigo,
+    tipo: schema.estructuraParametrosDespiece.tipoPerfil,
+  }).from(schema.estructuraParametrosDespiece)
+    .where(inArray(schema.estructuraParametrosDespiece.estructuraCodigo, [...estructuras]))
+  return new Map(filas.map((fila) => [fila.estructura, fila.tipo]))
 }
 
 async function leerVidrio(db: Db, vidrio: string | null): Promise<VidrioEvaluable | null> {
@@ -102,25 +112,31 @@ async function leerSeries(
 }
 
 /**
- * Series que valoran cada estructura por separado con el vidrio elegido.
- * Una estructura sin ranuras que exijan serie (o desconocida) admite todas.
+ * Series que valoran cada estructura por separado con el vidrio elegido, y son
+ * de su tipo (corredera, abatible…). Una estructura sin ranuras que exijan serie
+ * (o desconocida) admite todas las de su tipo.
  */
 export async function leerSeriesValidas(
   db: Db,
   entrada: { estructuras: readonly string[]; vidrio: string | null; series: readonly string[] },
 ): Promise<Record<string, string[]>> {
-  const ranurasPor = await leerRanuras(db, entrada.estructuras)
+  const [ranurasPor, tipos] = await Promise.all([
+    leerRanuras(db, entrada.estructuras), leerTipos(db, entrada.estructuras),
+  ])
   const todasRanuras = [...new Set([...ranurasPor.values()].flat())]
   const resultado: Record<string, string[]> = {}
   if (!todasRanuras.length) {
-    for (const estructura of entrada.estructuras) resultado[estructura] = [...entrada.series]
+    for (const estructura of entrada.estructuras) resultado[estructura] = seriesDelTipo(entrada.series, tipos.get(estructura))
     return resultado
   }
   const [series, vidrio] = await Promise.all([
     leerSeries(db, entrada.series, todasRanuras), leerVidrio(db, entrada.vidrio),
   ])
   for (const estructura of entrada.estructuras) {
-    resultado[estructura] = seriesValidas(series, ranurasPor.get(estructura) ?? [], vidrio)
+    const tipo = tipos.get(estructura)
+    const validas = seriesDelTipo(seriesValidas(series, ranurasPor.get(estructura) ?? [], vidrio), tipo)
+    // Ninguna de su tipo la resuelve (`1E`, `2E`): se ofrecen las del tipo, como Productor.
+    resultado[estructura] = validas.length ? validas : seriesDelTipo(entrada.series, tipo)
   }
   return resultado
 }
