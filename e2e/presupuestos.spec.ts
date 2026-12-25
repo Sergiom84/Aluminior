@@ -5,12 +5,25 @@ import { entornoE2e } from './entorno.ts'
 const sql = postgres(entornoE2e().destino)
 test.afterAll(() => sql.end())
 
-/** Ejecuta el POST completo, consume su respuesta y corta solo la entrega al navegador. */
-async function perderRespuesta(page: Page) {
+/** `next dev` compila la ficha en la primera visita; que no consuma el plazo de una comprobación. */
+test.beforeAll(async ({ playwright }, info) => {
+  const api = await playwright.request.newContext({ baseURL: info.project.use.baseURL })
+  const ficha = await api.get('/dashboard/presupuestos/00000000-0000-4000-8000-000000000000', { timeout: 80_000 })
+  expect(ficha.status()).toBe(404)
+  await api.dispose()
+})
+
+/**
+ * Ejecuta el POST completo, consume su respuesta y corta solo la entrega al navegador.
+ * `dato` identifica la acción por su cuerpo: la pantalla lanza otras (p. ej. el
+ * número previsto) y cortar la primera que pase no probaría la escritura.
+ */
+async function perderRespuesta(page: Page, dato: string) {
   let descartada = false
   await page.route('**/dashboard/presupuestos**', async route => {
     const req = route.request()
-    if (descartada || req.method() !== 'POST' || !req.headers()['next-action']) return route.continue()
+    if (descartada || req.method() !== 'POST' || !req.headers()['next-action'] ||
+      !req.postData()?.includes(dato)) return route.continue()
     descartada = true
     const respuesta = await route.fetch()
     expect(respuesta.status()).toBe(200)
@@ -34,7 +47,7 @@ async function documento(nombre: string) {
 
 test('alta y ambas copias recuperan el mismo documento tras perder respuesta', async ({ page }, info) => {
   const nombre = `QA CI reintentos ${info.project.name} ${Date.now()}`
-  await perderRespuesta(page)
+  await perderRespuesta(page, nombre)
   await alta(page, nombre)
   await expect(page.getByRole('button', { name: 'Reintentar', exact: true })).toBeVisible()
   const creados = await documento(nombre)
@@ -49,7 +62,7 @@ test('alta y ambas copias recuperan el mismo documento tras perder respuesta', a
     await page.goto(`/dashboard/presupuestos?q=${encodeURIComponent(nombre)}`)
     const fila = page.getByRole('row').filter({ has: page.locator(`a[href="/dashboard/presupuestos/${creados[0].id}"]`) })
     await fila.getByRole('button', { name: 'Copiar…', exact: true }).click()
-    await perderRespuesta(page)
+    await perderRespuesta(page, creados[0].id)
     await fila.getByRole('button', { name: operacion, exact: true }).click()
     await expect(fila.getByRole('button', { name: 'Reintentar', exact: true })).toBeVisible()
     const antes = await documento(nombre)
@@ -76,7 +89,7 @@ test('medidas fraccionarias: guardar, reabrir y emitir PDF', async ({ page }, in
   await page.getByRole('button', { name: 'Actualizar elemento', exact: true }).press('Enter')
   await page.getByLabel('Serie', { exact: true }).selectOption('QA-J04-S')
   await page.locator('#vidrioCodigo').fill('QA-E2E-VIDRIO')
-  await page.getByLabel('Acabado', { exact: true }).selectOption('QA-J04-L')
+  await page.locator('#acabadoCodigo').selectOption('QA-J04-L')
   await page.getByRole('button', { name: 'Aceptar', exact: true }).click()
   await expect(page.getByRole('cell', { name: '439.5', exact: true })).toBeVisible()
   await page.reload()
@@ -111,10 +124,13 @@ test('el catálogo bloquea guardar durante latencia y permite reintentar un fall
   let capturar!: () => void
   const puerta = new Promise<void>(resolve => { soltar = resolve })
   const capturada = new Promise<void>(resolve => { capturar = resolve })
-  let fallada = false
-  await page.route('**/dashboard/presupuestos/herraje**', async route => {
-    if (fallada || !route.request().url().includes('QA-J04-S')) return route.continue()
-    fallada = true
+  // Las opciones de herraje se piden con una acción de servidor: [serie, estructura].
+  // Se cortan todas: en desarrollo React monta dos veces y descarta la primera.
+  const consulta = JSON.stringify(['QA-J04-S', '0'])
+  await page.route('**/dashboard/presupuestos/**', async route => {
+    const req = route.request()
+    if (req.method() !== 'POST' || !req.headers()['next-action'] ||
+      req.postData() !== consulta) return route.continue()
     capturar()
     await puerta
     await route.abort('connectionreset')
@@ -139,7 +155,7 @@ test('el catálogo bloquea guardar durante latencia y permite reintentar un fall
   await page.getByLabel('Alto elemento', { exact: true }).fill('439.5')
   await page.getByRole('button', { name: 'Actualizar elemento', exact: true }).press('Enter')
   await page.locator('#vidrioCodigo').fill('QA-E2E-VIDRIO')
-  await page.getByLabel('Acabado', { exact: true }).selectOption('QA-J04-L')
+  await page.locator('#acabadoCodigo').selectOption('QA-J04-L')
   await page.getByRole('button', { name: 'Aceptar', exact: true }).press('Enter')
   await expect(page.getByRole('cell', { name: '439.5', exact: true })).toBeVisible()
 })
