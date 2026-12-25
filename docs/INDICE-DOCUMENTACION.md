@@ -39,6 +39,8 @@ propuesta entonces exclusiva del main local (integrada como herramienta el 13/10
 | [Contexto operativo](CONTEXTO-OPERATIVO.md) | Quién prueba, URL publicada, ruta de Productor, solo EMP0016 y dónde están los accesos |
 | [Estado actual](ESTADO-ACTUAL.md) | Estado, riesgos y siguiente paso |
 | [Contrato de facturas 23/12/2026](paridad/CONTRATO-FACTURAS-2026-12-23.md) | Aprobado el 23/12/2026: flujo, numeración, anticipos, casos y entregas; resultado de F1 en local |
+| [Desviaciones de precio 24/12/2026](paridad/DESVIACIONES-PRODUCTOR-2026-12-24.md) | Vigente: reglas nuevas de precio, resultado del contraste completo y diferencias sin regla |
+| [Tarifa y ventas 24/12/2026](paridad/CONTRASTE-TARIFA-VENTAS-2026-12-24.md) | Vigente: precios comprobados con las ventas de 2026, cambio de `COM009` y pendientes de tarifa |
 | [Lado inclinado 23/12/2026](paridad/EVIDENCIA-LADO-INCLINADO-2026-12-23.md) | Regla de la `03V` inclinada, alcance y límites |
 | [Guía del diseñador de Productor](paridad/GUIA-DISENADOR-PRODUCTOR.md) | Referencia viva: qué hace cada botón, pestaña y diálogo del diseñador y su equivalente en Aluminior; leer antes de operar Productor o cambiar el configurador |
 | [Roadmap de paridad](../ROADMAP-PARIDAD-PRODUCTOR.md) | Registro único de etapas/orden de tareas e instrucciones para actualizar o retirar documentos obsoletos |

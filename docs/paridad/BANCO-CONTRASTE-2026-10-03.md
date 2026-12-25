@@ -251,6 +251,7 @@ Productor tenían un factor constante por documento (0,85; 0,90; 1,05; 1,10; 1,2
 Las hijas conservan los importes base. El residuo de 1 a 4 céntimos (y 7 céntimos por unidad / 14 en el total en el GRUPO `nDoc 887`, `caso-02119`, con 8 líneas de estructura, `Cdad = 2`, 30 h de colocación y +15 % de comisión: 5.233,35 € / 10.466,70 € en Productor frente a 5.233,28 € / 10.466,56 €) lleva el signo de
 la comisión y crece con el número de filas; ningún orden de redondeo ensayado (total,
 por fila, por PVP a 2 o 4 decimales, truncado) lo reproduce: queda como hipótesis.
+**Resuelto el 24/12/2026:** Productor divide la comisión entre 99,99 ([desviaciones](DESVIACIONES-PRODUCTOR-2026-12-24.md)).
 Cambio: `core/precios/comision.ts` (factor sobre el precio de línea, a céntimos);
 `valorarEstructura` y `importesLineaCerramiento` aceptan `comisionPorc` opcional y el
 cerramiento no lo propaga a sus módulos. La cabecera web no tiene aún comisión: el

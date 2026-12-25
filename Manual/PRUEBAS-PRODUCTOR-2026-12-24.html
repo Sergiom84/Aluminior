@@ -1,0 +1,78 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Pruebas en Productor</title><style>
+@page{size:A4;margin:12mm 16mm 12mm}
+body{font:10.5pt/1.4 "Segoe UI",Arial,sans-serif;color:#1c1f24;max-width:180mm;margin:0 auto}
+h1{font-size:19pt;margin:0 0 2mm}h2{font-size:13.5pt;margin:5mm 0 2mm;padding-top:3mm;border-top:1px solid #b9c0ca;break-after:avoid}
+p{margin:0 0 2.5mm}ol,ul{margin:0 0 3mm;padding-left:6mm}li{margin-bottom:1.2mm}
+code{font:9.5pt "Cascadia Mono",Consolas,monospace;background:#eef1f5;padding:0 1mm;border-radius:2px}
+table{border-collapse:collapse;width:100%;margin:2mm 0 3mm;break-inside:avoid}th,td{border:1px solid #b9c0ca;padding:1.8mm 2.2mm;text-align:left;vertical-align:top}
+th{background:#eef1f5;font-weight:600}td.r{min-width:28mm;height:6mm}
+.no{border:1.5px solid #a3302a;padding:3mm 4mm;margin:3mm 0;break-inside:avoid}.no b{color:#a3302a}
+.por{color:#4a525e}pre{font:9pt/1.45 "Cascadia Mono",Consolas,monospace;white-space:pre-wrap;background:#eef1f5;padding:3mm;break-inside:avoid}
+</style></head><body>
+<h1>Pruebas en Productor</h1>
+<p>24/12/2026. Sirven para que Aluminior calcule los mismos precios que Productor. Son una copia de un archivo y tres pruebas cortas, en el ordenador que tiene Productor y su llave USB.</p>
+
+<div class="no"><p><b>Antes de empezar</b></p><ul>
+<li>Al abrir Productor, elige <b>PRUEBAS ALUMINIOR - 2026 [0017]</b>. El programa propone la 0016, que es la de verdad: no la aceptes. Mira arriba que ponga 0017 antes de tocar nada.</li>
+<li>No abras el menú <b>Utilidades</b> ni cambies la configuración, los artículos o las tarifas.</li>
+<li>Si sale un error que no conoces, haz una foto y para. No instales nada.</li>
+<li>No borres los presupuestos de prueba al terminar.</li></ul></div>
+
+<h2>1. Copiar los datos actuales</h2>
+<p class="por">Para qué: la copia que tenemos es del 13 de noviembre. Con una nueva se comparan los presupuestos y los precios que han cambiado desde entonces.</p>
+<ol><li>Cierra Productor en todos los ordenadores que lo usen.</li>
+<li>En la carpeta de Productor, abre <code>EMP0016</code>. Si hay un archivo <code>aluminio.ldb</code>, alguien lo tiene abierto todavía: espera a que desaparezca.</li>
+<li><b>Copia</b> (no muevas ni abras) el archivo <code>aluminio.mdb</code> a una memoria USB.</li>
+<li>Dale la memoria a Sergio en mano. Lleva datos de clientes: no la mandes por correo ni la subas a internet.</li></ol>
+
+<h2>2. Herraje cuando la hoja no mide un número entero</h2>
+<p class="por">Para qué: el compás de la ventana cambia cuando la hoja pasa de 795 a 796 mm. Falta saber qué pone Productor cuando mide 795,3.</p>
+<ol><li>En la 0017, crea un presupuesto nuevo con el nombre <b>PRUEBA HERRAJE</b>.</li>
+<li>Añade una ventana <code>1O</code> (oscilobatiente de una hoja) con perfiles <code>ELEGANTPVC</code>, vidrio <code>V420AGS4</code>, acabado <code>L</code> y cantidad 1. Deja las opciones de herraje como salgan.</li>
+<li>Pon la primera medida de la tabla, pulsa <b>Actualizar</b>, acepta y apunta el precio.</li>
+<li>Repite con una línea nueva por cada medida, sin cambiar nada más.</li>
+<li>En el despiece de cada línea, busca el compás y apunta su código.</li></ol>
+<table><tr><th>Ancho × alto</th><th>Hoja prevista</th><th>Precio</th><th>¿<code>GM5317</code> o <code>GM5318</code>?</th></tr>
+<tr><td>865 × 1200</td><td>795</td><td class="r"></td><td class="r"></td></tr>
+<tr><td>865,3 × 1200</td><td>795,3</td><td class="r"></td><td class="r"></td></tr>
+<tr><td>865,5 × 1200</td><td>795,5</td><td class="r"></td><td class="r"></td></tr>
+<tr><td>866 × 1200</td><td>796</td><td class="r"></td><td class="r"></td></tr></table>
+<p>Si la hoja no mide lo previsto, apunta la medida que salga. Si no aparece ninguno de los dos códigos en 865,3, apúntalo también: es un resultado válido.</p>
+
+<h2>3. Los dos iconos de «Tipo de Unión»</h2>
+<p class="por">Para qué: Productor guarda la unión como exterior o interior, pero no sabemos qué icono es cada una. Cambia el ancho de las piezas y, con él, el precio.</p>
+<ol><li>Crea otro presupuesto en la 0017: <b>PRUEBA UNIONES</b>.</li>
+<li>Coloca tres fijos de un hueco (<code>0</code>), uno al lado de otro, de 1200 × 1200 cada uno, con <code>ELEGANTPVC</code>, <code>V420AGS4</code> y acabado <code>L</code>.</li>
+<li>Pulsa el botón de seleccionar la siguiente unión. En la pestaña <b>Unión</b> pon <code>GMU038</code> con acabado <code>L</code> y pulsa <b>Actualizar todas las uniones</b>.</li>
+<li>Haz una captura de los dos iconos de <b>Tipo de Unión</b> <b>sin tocarlos</b>: queremos ver cuál viene marcado.</li>
+<li>Marca el icono de la izquierda en las dos uniones, acepta y apunta el ancho de cada fijo en su despiece.</li>
+<li>Haz otra línea igual con el icono de la derecha en las dos uniones.</li></ol>
+<table><tr><th>Icono</th><th>Fijo 1</th><th>Fijo 2</th><th>Fijo 3</th><th>Precio</th></tr>
+<tr><td>Izquierda</td><td class="r"></td><td class="r"></td><td class="r"></td><td class="r"></td></tr>
+<tr><td>Derecha</td><td class="r"></td><td class="r"></td><td class="r"></td><td class="r"></td></tr></table>
+<p>Lo esperado: con la exterior, 1170, 1140 y 1170; con la interior, 1160 los tres. Si sale otra cosa, apúntala tal cual.</p>
+
+<h2>4. Unión vertical que cruza un tubo horizontal</h2>
+<p class="por">Para qué: unas veces Productor le quita a la unión los 40 mm del tubo y otras no. Creemos que depende del orden en que se montan las piezas.</p>
+<p>En el mismo presupuesto <b>PRUEBA UNIONES</b>, monta dos veces este conjunto, con la misma serie, vidrio y acabado. Son cuatro fijos <code>0</code>:</p>
+<table><tr><td>A: 1200 × 1400</td><td>B: 1200 × 1400</td></tr><tr><td>C: 1200 × 1000 (debajo de A)</td><td>D: 1200 × 1000 (debajo de B)</td></tr></table>
+<ul><li>Entre A y B, unión <code>PSU001</code>. Entre A y C, y entre B y D, unión <code>GMU040</code>. Todas con acabado <code>L</code>.</li>
+<li>Deja el tipo de unión que venga marcado y no toques la casilla de longitud manual.</li>
+<li>Si aparece una unión entre C y D, no la configures todavía: haz una captura y apúntalo.</li></ul>
+<table><tr><th>Línea</th><th>Orden de montaje</th><th>Longitud de <code>PSU001</code></th><th>Precio</th></tr>
+<tr><td>Primera</td><td>A, B y su unión; después C y D con sus tubos</td><td class="r"></td><td class="r"></td></tr>
+<tr><td>Segunda</td><td>A, C y su tubo; después B, D y su tubo; al final la unión entre A y B</td><td class="r"></td><td class="r"></td></tr></table>
+<p>Apunta la longitud dos veces: la que muestra la pestaña <b>Unión</b> y la del despiece una vez aceptada la línea. Lo que interesa es si sale 2400, 2360 u otra.</p>
+
+<h2>Qué hay que devolver a Sergio</h2>
+<ul><li>La memoria USB con la copia.</li><li>Los números de los dos presupuestos de prueba.</li><li>Las tablas rellenas, aunque sea en una foto.</li><li>Una captura de cada línea con su despiece y la de los dos iconos.</li></ul>
+
+<h2>Si lo hace una IA en ese ordenador</h2>
+<pre>Sigue el documento «Pruebas en Productor» del 24/12/2026, puntos 2, 3 y 4, manejando Productor en pantalla. El punto 1 lo hace una persona.
+- Trabaja solo en la empresa 0017. La elige una persona en el selector. Comprueba la barra superior antes de cada prueba y para si ves 0016.
+- Haz una acción y una captura cada vez. No uses Ctrl+A: abre Artículos.
+- No entres en Utilidades ni en Configuración. No instales ni registres componentes.
+- Escribir un código no lo aplica: comprueba la descripción y la medida después de Actualizar.
+- Los resultados esperados son previsiones. Apunta lo que salga aunque no coincida y no repitas la prueba para que cuadre.
+- No cambies código de Aluminior ni publiques nada. Entrega tablas, capturas y números de presupuesto.</pre>
+</body></html>

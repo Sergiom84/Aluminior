@@ -89,7 +89,7 @@ seleccionado`, con los datos del elemento elegido en el lienzo o en el árbol:
 | Aca. Acc. | Dos códigos con lupa | Acabado de accesorios. En Aluminior, desde el 16/11/2026, el alta de la línea lo pregunta; vacío conserva la deducción |
 | Muestras de color y `HUECO` | Dos cuadros + rótulo rojo | Tipo de pieza seleccionada (Pendiente de explicar) |
 | Iconos a la derecha | `P` verde, puerta, escuadra (cartabón), lápiz, casillas | Cartabón: abre `Diseño V3` del elemento (ver «Diseño específico»); el resto, pendiente |
-| `Actualizar` / papelera | Botones | Aplica cambios al elemento / elimina el elemento (borra en cascada lo anclado) |
+| `Actualizar` / papelera | Botones | Aplica cambios al elemento / elimina el elemento (borra en cascada lo anclado). En Aluminior, desde el 24/12/2026 (local), al eliminar el primero no se pierden los demás: el siguiente ocupa su sitio |
 | `Actualizar todos los elementos` | Botón | Aplica los valores a todos los elementos del conjunto |
 
 ### Cotas de fijo y travesaño — hipótesis, 03/11/2026
@@ -125,12 +125,17 @@ La descripción lleva prefijo de proveedor (`(GM) ALG 65 OPTIMA (RPT)`); la de
 ventas lo omite. **Observado el 01/11/2026:** filtra por tipo de estructura.
 Con una `C2` seleccionada solo lista series de corredera (`GMC…`, `GMPC…`).
 Con la `2O` lista las abatibles y `ELEGANTPVC`.
+**Capturas del 24/12/2026:** correderas 90º, puertas correderas y perimetrales 45º
+comparten la misma lista de 31; abatibles, oscilobatientes y balconeras, la misma
+de 20. Coinciden con `Conjuntos.TipoPerf` (`C`, `A`), igual a `Estructuras.TipoPerf`.
+Las demás familias siguen ese dato, sin captura.
 
 **En Aluminior: catálogo importado, interacción distinta.** Las 57 series de
 `ConfigSeries` (incluidas todas las de la captura; la fila `*` es configuración,
 no serie) están en la tabla `series`.
 El panel web (`disenador/materiales-elemento.tsx`) ofrece un desplegable solo
-con códigos, sin descripción, sin búsqueda y sin filtrar por tipo de estructura.
+con códigos, sin descripción ni búsqueda. Desde el 24/12/2026 (local) filtra por
+tipo de estructura y omite las series sin perfiles para el modelo o el vidrio.
 
 ### Lupa de VIDRIO
 
@@ -170,12 +175,16 @@ botón selecciona la unión siguiente y muestra su pestaña:
 | `Longitud de la unión Manual` | Casilla | Permite fijar la longitud a mano |
 | Longitud | mm | Por defecto la del lado común (ej. 400) |
 | Grosor | mm, bloqueado | 20 sin artículo; el del artículo si lo hay (GMU038 = 60) |
-| Tipo de Unión | Dos iconos | **Fija** o **variable** (ver abajo) |
+| Tipo de Unión | Dos iconos | Exterior o interior (ver abajo). En Aluminior, desplegable `Tipo de unión` |
 | `Actualizar todas las uniones` / `Actualizar` | Botones | A todas las uniones / solo a esta. En Aluminior (18/11/2026), «Actualizar todas las uniones» aplica el borrador de la unión y copia su código (con el grosor de catálogo), `Acabado` y `Aca. Acc.` a las demás; cada una conserva su longitud y su serie. Observado: todas las juntas cambian de código (fase-4/01). Hipótesis: que copie los acabados y no la longitud. Desde el 24/12/2026 la lista solo ofrece las uniones de la serie de los dos elementos contiguos (`EstructurasSeriesAsoc`) y las que no tienen límite |
 | Vista previa | Recuadro + casilla | Pendiente |
 
-**Tipo de unión.** Dos tipos según Sergio: fija y variable. Pendiente: qué
-icono corresponde a cada uno y qué cambia en medida, despiece o precio.
+**Tipo de unión (resuelto el 24/12/2026 con la 0016, campo `TipoLatFrente`).**
+Exterior (`E`): cada pieza cede media unión. Interior (`I`): las piezas forman un
+módulo, reparten por igual lo que quitan sus uniones y una sola persiana las cubre
+(1019 y 1020). Solo en uniones laterales de la fila superior. Lo elige el operador;
+Aluminior propone exterior. Pendiente: qué icono es cada uno y si son la «fija» y
+la «variable» de Sergio. Evidencia: [desviaciones](DESVIACIONES-PRODUCTOR-2026-12-24.md).
 
 **Observado el 01–02/11/2026** (ver la
 [comparativa](COMPARATIVA-PRESUPUESTOS-2026-11-01.md)):
@@ -244,7 +253,19 @@ la regla está contrastada (ver «Contraste del 12/11/2026», abajo) y la línea
 las guías estrechan la ventana y el compacto toma el acabado de la ventana. `PSG90`, `PSG100`, `PSG120` y
 `PSG120L` no tienen PVP en EMP0016: el selector las marca «sin precio» y la línea queda sin valorar.
 Productor, en cambio, las suma a 0 (desviación deliberada: un precio ausente no es un cero). Sin
-contrastar: el caso sin descontar el cajón. Registro de persiana y medidas manuales siguen sin reproducir.
+contrastar: el caso sin descontar el cajón. Registro de persiana y largos manuales de guía siguen sin reproducir.
+
+**Persiana sobre una columna (24/12/2026, 260673 y 0016).** Si de la ventana cuelga otra pieza por una unión
+horizontal, el compacto se valora al alto de toda la columna y el cajón se propone por ese alto (más de
+1.600 mm, 185). Una pieza que solo está debajo, sin unión propia con ella, no cuenta. En la 0016 acierta la
+altura en 26 de 29 compactos. Con un tubo de unión al lado (40 o 60 mm) Productor corrige la medida al añadir
+la unión y descuenta el cajón (operador, 24/12/2026; 260673, 1116 y 1339); con uniones finas, no. Sin explicar:
+la segunda columna de 1339. Aluminior lo calcula en `columna-compacto.ts` y ofrece `Altura total (mm)`, equivalente a
+`Forzar medidas manuales`. Hipótesis: un hueco invisible o una pieza con compacto propio cortan la columna.
+
+**Ancho bajo una unión vertical (24/12/2026, 260673 y 0016).** La unión recorta media anchura a las dos piezas
+que une y a todo lo que cuelga de ellas, y el tubo horizontal se corta a ese ancho. Si la pieza colgada tiene su
+propia unión en el mismo lado, Aluminior descuenta solo una; Productor suma las dos en 775, 864 y 1195, no en 1180.
 
 ### Contraste del 12/11/2026 (empresa de pruebas, presupuesto 260504)
 
@@ -629,8 +650,8 @@ hipótesis.
 | Escaparate de ventanas | Sí: 541 estructuras, 160 dibujables | Sí, con paginación y elección por código (09/11/2026); faltan familias no dibujables |
 | Composición a la derecha / debajo | — | Sí: «+» lateral e inferior y botones de la barra (01/11/2026) |
 | Mover una pieza colocada | — | Sí: arrastre con ajuste a anclajes y botón «Mover elemento», también el primero; deshacer y rehacer (DS2) |
-| Elemento seleccionado | — | Sí: posición calculada, medidas (Intro actualiza), compacto y guías, perfiles, vidrio y acabados propios (solo con varios elementos o excepción ya guardada), mover, convertir en hueco, eliminar. Desde el 24/12/2026 cada complemento se aplica o se quita en su fila |
-| Perfiles (series) | Sí: 57 series | Desplegable de códigos; falta búsqueda con descripción y filtro |
+| Elemento seleccionado | — | Sí: posición calculada, medidas (el ancho pasa al alto con la cuarta cifra o Intro; en el alto, Intro actualiza), compacto y guías, perfiles, vidrio y acabados propios (solo con varios elementos o excepción ya guardada), mover, convertir en hueco, eliminar. Desde el 24/12/2026 cada complemento se aplica o se quita en su fila |
+| Perfiles (series) | Sí: 57 series | Desplegable de códigos filtrado por tipo; falta búsqueda con descripción |
 | Vidrio | Sí: familia 050 | Búsqueda por código y descripción |
 | Acabado | Sí: 18 acabados | Sí (18/11/2026, publicado `d407051`): `Acabado` y `Aca. Acc.` propios en `Elemento seleccionado` y en la unión, por defecto «Según línea»; se aplican con `Actualizar` o a modelos iguales. Cada origen se valora con su acabado y su `Acabado2`, y la descripción del `GRUPO` dice el color de cada elemento (la unión no entra en ella: Productor escribe su color solo en la fila hija, `Lin 406280` «… EN COLOR L. BLANCO», y ninguna de las 176 descripciones de `GRUPO` de la copia nombra la unión). Caso real: 260289, `PSU006` en `L` dentro de un mirador en `VS` (2 de 231 `GRUPO` de la copia mezclan acabados). Sin mezcla en la línea, todo hereda como antes. «Actualizar todas las uniones» hecho el 18/11. Pendiente: lupa y tonalidad (`*`) |
 | Unión | Sí: artículos de unión | Parcial; sin «siguiente unión», tipo fija/variable ni escaparate |
@@ -647,9 +668,8 @@ Registrado el 01/11/2026. July no estaba disponible en este equipo: pasar
 esta lista a July como pendientes desde el equipo donde está instalado.
 
 1. `Insertar tapajuntas cerramientos` (botón 4): qué hace y cuándo se habilita.
-2. Tipo de unión: icono de fija y de variable, y qué cambia. Ya observado el
-   efecto de `U` y `GMU038` en medida y precio (ver «Unión»); falta el icono
-   y el tipo variable.
+2. Tipo de unión: qué cambia está resuelto (24/12/2026); falta solo el icono. Ya observado el
+   efecto de `U` y `GMU038` en medida y precio (ver «Unión»).
 3. Registro de persiana frente a compacto y su `Cajón` de 300 mm.
 4. ~~Lupa de perfiles: si filtra las series por tipo de estructura.~~
    Resuelta el 01/11/2026: sí filtra.

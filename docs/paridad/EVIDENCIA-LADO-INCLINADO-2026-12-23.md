@@ -41,3 +41,5 @@ La implementación está en `packages/core/src/despiece/diseno-propio/inclinado.
 ## Medio céntimo
 
 Cuando el importe cae justo en medio céntimo, Productor parte del metraje en precisión simple y puede bajar: 1,90 × 2,55 = 4,84 €, no 4,85 €. En las filas con precio en precisión doble explica 848 de 850 empates; la regla actual, «siempre sube», acierta unos 1.078 de los 1.193 empates totales. Aquí se aplica **solo a los junquillos inclinados**. Extenderlo cambiaría céntimos en todos los presupuestos y necesita su propio contraste.
+
+**Actualización 24/12/2026:** contrastado y extendido (1.278 de 1.281 empates): [desviaciones](DESVIACIONES-PRODUCTOR-2026-12-24.md).

@@ -45,7 +45,7 @@ También están hechos: puertas en `Diseño específico`, PVP manual al editar, 
 | 260668, cuatro líneas | | 0,01–0,04 € por línea | Cómo se aplica la comisión |
 | 260384, `GRUPO` | 2.120,73 € | 2.113,10 € | Reparto del tubo vertical que toca tres piezas; contrato de facturas, apartado 10 |
 
-Pista nueva para T4: el redondeo del medio céntimo con metraje en precisión simple, medido en [EVIDENCIA-LADO-INCLINADO](paridad/EVIDENCIA-LADO-INCLINADO-2026-12-23.md); hoy solo se aplica a los junquillos inclinados y generalizarlo exige contrastar todos los presupuestos.
+**Actualización 24/12/2026:** el medio céntimo y la comisión (entre 99,99) ya están resueltos y aplicados en local; no repetirlos. Siguen sin regla el vidrio de la 260665 y el reparto de la 260384; falta repetir la 260671 con la regla nueva. Ver [desviaciones](paridad/DESVIACIONES-PRODUCTOR-2026-12-24.md).
 
 Consulta antes `docs/paridad/CAUSAS-CERRADAS.md`. Una regla solo entra si explica otros documentos además del suyo y no empeora ninguno. Hecho cuando cada diferencia tiene regla demostrada o queda cerrada con su evidencia.
 

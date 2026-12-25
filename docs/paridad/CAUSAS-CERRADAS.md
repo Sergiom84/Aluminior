@@ -29,7 +29,7 @@ Estos no se reabren con evidencia, sino con acceso. No los investigues.
 
 | Bloqueo | Qué desbloquea |
 |---|---|
-| E1, despunte de cabecera | Mochila USB de licencia de Productor |
+| E1, despunte de cabecera: solo cómo se calcula el importe del cargo. El reparto entre líneas ya está demostrado sin mochila ([desviaciones, 24/12/2026](DESVIACIONES-PRODUCTOR-2026-12-24.md)) | Mochila USB de licencia de Productor |
 | Comparación lateral de cualquier unidad de paridad | La misma mochila |
 | Auth real y comparación humana de P.6/P.7 | Decisión y ejecución de Sergio |
 | G6 | No se opera |
