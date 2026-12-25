@@ -15,7 +15,11 @@ visión (Computer Use: captura, una acción, captura); no delega los clics en
 Sergio** salvo elegir la empresa en el selector. Tras cada observación, afina
 Aluminior solo con la regla demostrada (ver «Afinar la app» abajo).
 
-**Relevo del 13/11/2026 (vigente): del equipo del titular al equipo de Sergio.**
+**Relevo del 25/12/2026 (vigente para el portátil del titular, sin July):** seguir
+[contraste en Productor](paridad/CONTRASTE-PRODUCTOR-6-PRESUPUESTOS-2026-12-25.md): seis
+presupuestos que no cuadran, qué está demostrado, qué buscar y dónde anotarlo.
+
+**Relevo del 13/11/2026 (antecedente): del equipo del titular al equipo de Sergio.**
 Todo el código y la documentación están en `main` (`git pull`). Lo que no viaja por
 Git hay que copiarlo a mano, con la misma ruta relativa dentro del repositorio:
 
