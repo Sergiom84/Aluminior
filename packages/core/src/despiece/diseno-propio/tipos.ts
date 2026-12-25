@@ -7,7 +7,7 @@
 import type { FilaPlantillaCatalogo } from '../linea-catalogo/tipos.ts'
 
 /** `EstructurasDiseño.Tipo` de los nodos que el generador entiende. */
-export const TIPO_NODO = { marco: 1, hueco: 2, hoja: 3, vidrio: 5, travesano: 6, barrotillo: 7 } as const
+export const TIPO_NODO = { marco: 1, hueco: 2, hoja: 3, huecoHoja: 4, vidrio: 5, travesano: 6, barrotillo: 7 } as const
 
 /** `TipoTrav`: horizontal contando desde arriba o abajo, vertical desde la izquierda o la derecha. */
 export type PosicionTravesano = 'HA' | 'HB' | 'VI' | 'VD'

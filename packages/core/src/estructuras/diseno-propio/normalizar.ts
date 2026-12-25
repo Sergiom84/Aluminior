@@ -1,7 +1,7 @@
 /**
  * Normalización canónica del árbol `NodoDiseno[]` para el editor `Diseño V3`:
  * marco raíz (`0`), divisiones en anchura (`travesano`s seguidos de sus
- * `hueco`s), `hoja`s por hueco y `vidrio`s (con su `barrotillo` detrás) en el
+ * `hueco`s), `hoja`s por hueco, travesaños de dentro de las hojas y `vidrio`s (con su `barrotillo` detrás) en el
  * orden de los huecos finales, igual que escribe Productor en `EstructurasDiseño`.
  */
 import { TIPO_NODO, type NodoDiseno } from '../../despiece/diseno-propio/index.ts'
@@ -18,7 +18,7 @@ export function normalizarArbolDiseno(nodosEntrada: readonly NodoDiseno[]): Dise
       const grupo = porDivision.get(clave) ?? { travesanos: [], huecos: [] }
       grupo.travesanos.push(n)
       porDivision.set(clave, grupo)
-    } else if (n.tipo === TIPO_NODO.hueco) {
+    } else if (n.tipo === TIPO_NODO.hueco || n.tipo === TIPO_NODO.huecoHoja) {
       const clave = n.division ?? -1
       const grupo = porDivision.get(clave) ?? { travesanos: [], huecos: [] }
       grupo.huecos.push(n)
@@ -44,6 +44,16 @@ export function normalizarArbolDiseno(nodosEntrada: readonly NodoDiseno[]): Dise
 
   emitir({ ...raiz, contenidoEn: -1, tipoMarco: raiz.tipoMarco ?? 'NOR', cortes: [...(raiz.cortes ?? [1, 1, 1, 1])] })
 
+  const emitirDivision = (contenedorAntiguo: number, div: { travesanos: NodoDiseno[]; huecos: NodoDiseno[] }) => {
+    const contenidoEn = mapaId.get(contenedorAntiguo)!
+    let division = -1
+    div.travesanos.forEach((t, idx) => {
+      const creado = emitir({ ...t, contenidoEn, orden: idx + 1, division: division === -1 ? salida.length : division })
+      if (idx === 0) division = creado
+    })
+    div.huecos.forEach((h, idx) => emitir({ ...h, contenidoEn, division, orden: idx + 1 }))
+  }
+
   const colaRegiones: number[] = [raiz.id]
   const regionesFinalesAntiguas: number[] = []
   while (colaRegiones.length > 0) {
@@ -53,21 +63,8 @@ export function normalizarArbolDiseno(nodosEntrada: readonly NodoDiseno[]): Dise
       regionesFinalesAntiguas.push(regAntigua)
       continue
     }
-    const contenedorNuevo = mapaId.get(regAntigua)!
-    let idDivisionNuevo = -1
-    div.travesanos.forEach((t, idx) => {
-      const creado = emitir({
-        ...t,
-        contenidoEn: contenedorNuevo,
-        orden: idx + 1,
-        division: idDivisionNuevo === -1 ? salida.length : idDivisionNuevo,
-      })
-      if (idx === 0) idDivisionNuevo = creado
-    })
-    div.huecos.forEach((h, idx) => {
-      emitir({ ...h, contenidoEn: contenedorNuevo, division: idDivisionNuevo, orden: idx + 1 })
-      colaRegiones.push(h.id)
-    })
+    emitirDivision(regAntigua, div)
+    colaRegiones.push(...div.huecos.map(h => h.id))
   }
 
   const hojaAntiguaPorRegion = new Map<number, NodoDiseno>()
@@ -84,9 +81,17 @@ export function normalizarArbolDiseno(nodosEntrada: readonly NodoDiseno[]): Dise
     }
   }
 
-  for (const regAntigua of regionesFinalesAntiguas) {
-    const hojaAntigua = hojaAntiguaPorRegion.get(regAntigua)
-    const contenedorAntiguo = hojaAntigua ? hojaAntigua.id : regAntigua
+  for (const hoja of hojaAntiguaPorRegion.values()) {
+    const div = divPorContenedor.get(hoja.id)
+    if (div) emitirDivision(hoja.id, div)
+  }
+
+  const superficies = regionesFinalesAntiguas.flatMap(regAntigua => {
+    const hoja = hojaAntiguaPorRegion.get(regAntigua)
+    if (!hoja) return [regAntigua]
+    return divPorContenedor.get(hoja.id)?.huecos.map(h => h.id) ?? [hoja.id]
+  })
+  for (const contenedorAntiguo of superficies) {
     const contenedorNuevo = mapaId.get(contenedorAntiguo)!
     const vidrio = nodosEntrada.find(n => n.tipo === TIPO_NODO.vidrio && n.contenidoEn === contenedorAntiguo)
     const idVidrioNuevo = emitir({

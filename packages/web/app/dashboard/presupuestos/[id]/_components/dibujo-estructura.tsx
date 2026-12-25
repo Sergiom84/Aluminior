@@ -2,7 +2,7 @@
 
 import React from 'react'
 import {
-  distribuirComposicionAcotada, distribuirModuloCerramiento, geometriaAperturaVisual, lineasBarrotilloVisual,
+  distribuirComposicionAcotada, distribuirModuloCerramiento, geometriaAperturaVisual, lineasBarrotilloVisual, superficieHojaVisual,
   techoInclinadoModulo,
   type AperturaVisual, type ClaseSeparador, type ModuloCerramiento, type PlantillaDiseno, type RectVisual,
 } from '@aluminior/core/estructuras'
@@ -56,6 +56,7 @@ export function DibujoEstructura({
         const esFijo = hueco.apertura === 'fijo'
         const relleno = esFijo ? marco * .7 : marco
         const vidrio = { x: x + relleno, y: y + relleno, ancho: Math.max(3, w - relleno * 2), alto: Math.max(3, h - relleno * 2) }
+        const superficie = superficieHojaVisual(vidrio, hueco, marco)
         return (
           <g key={hueco.id}>
             {!esFijo && (
@@ -63,10 +64,14 @@ export function DibujoEstructura({
                 seleccionado={seleccion?.elemento === hueco.id && seleccion.parte === 'hoja'}
                 onClick={() => onSeleccion?.({ elemento: hueco.id, parte: 'hoja' })} />
             )}
-            <Vidrio rect={vidrio} tapa={tapa}
-              seleccionado={seleccion?.elemento === hueco.id && seleccion.parte === 'vidrio'}
-              onClick={() => onSeleccion?.({ elemento: hueco.id, parte: 'vidrio' })} />
-            {lineasBarrotilloVisual(vidrio, hueco.barrotillo).map((l, indice) => <line key={indice} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} className="al-muntin" />)}
+            {superficie.cristales.map(cristal => <React.Fragment key={cristal.id}>
+              <Vidrio rect={cristal.rect} tapa={tapa}
+                seleccionado={seleccion?.elemento === cristal.id && seleccion.parte === 'vidrio'}
+                onClick={() => onSeleccion?.({ elemento: cristal.id, parte: 'vidrio' })} />
+              {lineasBarrotilloVisual(cristal.rect, cristal.barrotillo).map((l, indice) => <line key={indice} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} className="al-muntin" />)}
+            </React.Fragment>)}
+            {superficie.travesanos.map(({ id, ...rect }) => <Separador key={id} {...rect} clase="travesano" tapa={tapa}
+              seleccionado={seleccion?.elemento === id} onClick={() => onSeleccion?.({ elemento: id, parte: 'travesano' })} />)}
             <SimboloApertura apertura={hueco.apertura} x={x + marco} y={y + marco}
               w={Math.max(3, w - marco * 2)} h={Math.max(3, h - marco * 2)} />
             {!esFijo && !compacto && (

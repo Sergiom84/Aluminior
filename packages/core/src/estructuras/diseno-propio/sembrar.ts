@@ -51,7 +51,7 @@ export function plantillaAdmiteCotaHorizontal(estructuraCodigo: string, simbolo:
   const desde = simbolo === 'FI' ? 'fin' : 'inicio'
   const visitar = (nodo: NodoVisual): boolean => {
     if (nodo.tipo !== 'division') return false
-    if (nodo.eje === 'horizontal' && nodo.cotaFija?.desde === desde) return true
+    if (nodo.eje === 'horizontal' && !nodo.cotaFija?.fija && nodo.cotaFija?.desde === desde) return true
     return nodo.hijos.some(hijo => visitar(hijo.nodo))
   }
   return visitar(plantilla.composicion)
@@ -125,7 +125,7 @@ export function sembrarDesdePlantilla(plantilla: PlantillaDiseno, modulo: Modulo
       if (nodo.hijos.some(h => h.proporcion !== primeraProp)) return false
     } else if (nodo.hijos.length !== 2) return false
 
-    const simbolo = tieneCota && nodo.eje === 'horizontal'
+    const simbolo = tieneCota && !nodo.cotaFija!.fija && nodo.eje === 'horizontal'
       ? (nodo.cotaFija!.desde === 'fin' ? 'FI' as const : 'FS' as const)
       : null
     const posicion: PosicionTravesano = nodo.eje === 'horizontal'

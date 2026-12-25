@@ -119,7 +119,7 @@ export function PanelElemento({
             Sustituir por {preparada.codigo}
           </button>
         )}
-        {!invisible && !modulo.sinDibujo && onDisenoPropio && (
+        {!invisible && (!modulo.sinDibujo || admiteDiseno) && onDisenoPropio && (
           <button type="button" className="al-command"
             data-excepcion={Boolean(modulo.disenoPropio) || undefined}
             disabled={bloqueado || !admiteDiseno}

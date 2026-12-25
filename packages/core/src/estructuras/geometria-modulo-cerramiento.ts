@@ -20,7 +20,7 @@ export function composicionConCotasModulo(
   // El símbolo lo fija el catálogo de la estructura (FZ, FI, FD…). Sin él, solo la
   // regla histórica horizontal: FI desde abajo, FS desde arriba. Un travesaño
   // vertical sin símbolo no se adivina: conserva su medida de plantilla.
-  const simbolo = composicion.cotaFija
+  const simbolo = composicion.cotaFija && !composicion.cotaFija.fija
     ? (composicion.cotaFija.simbolo
       ?? (composicion.eje === 'horizontal' ? (composicion.cotaFija.desde === 'fin' ? 'FI' : 'FS') : null))
     : null

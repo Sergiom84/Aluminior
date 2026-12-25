@@ -12,7 +12,7 @@ import {
   generarPlantillaDisenoPropio, resolverRegiones, TIPO_COTA, TIPO_NODO,
   type Division, type NodoDiseno,
 } from '../../despiece/diseno-propio/index.ts'
-import type { BarrotilloVisual, NodoVisual, RectVisual } from '../diseno.ts'
+import type { BarrotilloVisual, NodoVisual, ParticionHojaVisual, RectVisual } from '../diseno.ts'
 import { aperturaTipoHoja } from '../tipos-hoja-catalogo.ts'
 
 export interface DisenoPropioModulo {
@@ -55,6 +55,23 @@ function barrotilloDeVidrio(nodos: readonly NodoDiseno[], vidrioId: number | und
     .filter(n => n.tipo === TIPO_NODO.barrotillo && n.contenidoEn === vidrioId)
     .reduce((suma, n) => suma + (n.verticales ?? 0), 0)
   return horizontales > 0 || verticales > 0 ? { horizontales, verticales } : undefined
+}
+
+/** Cristales de una hoja partida por travesaños; `undefined` si lleva uno solo. */
+function particionDeHoja(nodos: readonly NodoDiseno[], hojaId: number): ParticionHojaVisual | undefined {
+  const orden = (a: NodoDiseno, b: NodoDiseno) => (a.orden ?? 0) - (b.orden ?? 0)
+  const primero = nodos.filter(n => n.tipo === TIPO_NODO.travesano && n.contenidoEn === hojaId).sort(orden)[0]
+  if (!primero) return undefined
+  const huecos = nodos.filter(n => n.tipo === TIPO_NODO.huecoHoja && n.contenidoEn === hojaId).sort(orden)
+  return {
+    id: `division-${primero.id}`,
+    ...(primero.tipoCota === TIPO_COTA.fija ? { cota: { desde: primero.posicion === 'HB' ? 'fin' as const : 'inicio' as const, mm: primero.cota ?? 0 } } : {}),
+    cristales: huecos.map(h => {
+      const vidrio = nodos.find(n => n.tipo === TIPO_NODO.vidrio && n.contenidoEn === h.id)
+      const barrotillo = barrotilloDeVidrio(nodos, vidrio?.id)
+      return { id: `nodo-${vidrio?.id ?? h.id}`, ...(barrotillo ? { barrotillo } : {}) }
+    }),
+  }
 }
 
 export function composicionVisualDisenoPropio(
@@ -115,12 +132,14 @@ export function composicionVisualDisenoPropio(
       if (!apertura) return null
       const vidrio = nodos.find(n => n.tipo === TIPO_NODO.vidrio && n.contenidoEn === hoja.id)
       const barrotillo = barrotilloDeVidrio(nodos, vidrio?.id)
+      const particion = particionDeHoja(nodos, hoja.id)
       const manilla = hoja.accesorios !== undefined
         ? hoja.accesorios.length > 0
         : apertura.startsWith('oscilobatiente') || numeroEnPareja === 0
       return {
         tipo: 'hueco', id: `nodo-${hoja.id}`, apertura, manilla,
         ...(barrotillo ? { barrotillo } : {}),
+        ...(particion ? { particion } : {}),
       }
     }
 

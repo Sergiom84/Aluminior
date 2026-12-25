@@ -24,6 +24,16 @@ export function cambiarHojaHuecoDisenoPropio(
   if (nodos.some(n => n.tipo === TIPO_NODO.travesano && !n.invisible && n.contenidoEn === regionId)) {
     return diseno
   }
+  // Cambiar la apertura de una hoja partida conserva sus travesaños y cristales.
+  const partida = nodos.find(n => n.tipo === TIPO_NODO.hoja && n.contenidoEn === regionId &&
+    nodos.some(t => t.tipo === TIPO_NODO.travesano && t.contenidoEn === n.id))
+  if (partida && seleccion.modo === 'hoja') {
+    const manilla = seleccion.manilla ?? true
+    return normalizarArbolDiseno(nodos.map(n => n.id === partida.id ? {
+      ...n, tipoHoja: seleccion.tipoHoja, vierteaguas: seleccion.vierteaguas ?? true,
+      accesorios: manilla ? [esHojaPuerta(seleccion.tipoHoja) ? 'CM' : 'MI'] : [],
+    } : n))
+  }
   const desc = descendientesDe(nodos, new Set([regionId]))
   const primerVidrio = nodos.find(n => n.tipo === TIPO_NODO.vidrio && desc.has(n.id))
   const primerBarrotillo = primerVidrio

@@ -41,7 +41,8 @@ export type ResultadoPlantilla =
 const apertura = (nodo: NodoCatalogo) => aperturaTipoHoja(nodo.hoja, nodo.numeroHoja)
 
 /** Candidata visual, NO acreditación de valoración ni fabricación.
- * TipoCota=1 conserva la distancia física y las proporciones iniciales.
+ * TipoCota=1 conserva la distancia física y las proporciones iniciales; la 2 es
+ * la misma distancia, pero ninguna cota de la línea la cambia.
  */
 export function generarPlantillaCatalogo(entrada: EstructuraCatalogo): ResultadoPlantilla {
   const motivos = new Set<string>()
@@ -108,17 +109,18 @@ export function generarPlantillaCatalogo(entrada: EstructuraCatalogo): Resultado
     let medidas: number[]
     if (trav.tipoCota === 0 && trav.cota === 0 && trav.equidistantes === huecos.length) {
       medidas = huecos.map(() => longitud / huecos.length)
-    } else if (trav.tipoCota === 1 && huecos.length === 2 && trav.cota > 0 && trav.cota < longitud) {
+    } else if ((trav.tipoCota === 1 || trav.tipoCota === 2) && huecos.length === 2 && trav.cota > 0 && trav.cota < longitud) {
       medidas = ['HB', 'VD'].includes(trav.travesano)
         ? [longitud - trav.cota, trav.cota] : [trav.cota, longitud - trav.cota]
     } else return fallar('regla de cota sin verificar')
     return {
       tipo: 'division', id: `division-${trav.id}`, eje,
       separador: trav.invisible ? 'division-invisible' : 'travesano',
-      ...(trav.tipoCota === 1 ? { cotaFija: {
+      ...(trav.tipoCota !== 0 ? { cotaFija: {
         desde: ['HB', 'VD'].includes(trav.travesano) ? 'fin' as const : 'inicio' as const,
         mm: trav.cota,
-        ...(simbolos.get(trav.division) ? { simbolo: simbolos.get(trav.division) } : {}),
+        ...(trav.tipoCota === 2 ? { fija: true as const }
+          : simbolos.get(trav.division) ? { simbolo: simbolos.get(trav.division) } : {}),
       } } : {}),
       hijos: huecos.map((h, i) => ({ proporcion: medidas[i], nodo: visitar(h,
         eje === 'vertical' ? medidas[i] : ancho, eje === 'horizontal' ? medidas[i] : alto, profundidad + 1) })),
@@ -132,6 +134,7 @@ export function generarPlantillaCatalogo(entrada: EstructuraCatalogo): Resultado
       plantilla: { codigo: entrada.codigo, descripcion: entrada.descripcion, familiaCodigo: entrada.familiaCodigo,
         familia: 'CATALOGO', anchoMm: entrada.anchoMm, altoMm: entrada.altoMm, composicion,
         ...(raices[0].marco !== 'NOR' ? { marco: raices[0].marco } : {}),
+        ...(nodos.some(n => n.tipo === 6 && n.tipoCota === 2) ? { antesSinDibujo: true as const } : {}),
         ...(entrada.claseTravesano ? { claseTravesano: entrada.claseTravesano } : {}) },
     }
   } catch (error) {

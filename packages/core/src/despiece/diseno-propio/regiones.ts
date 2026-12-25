@@ -41,7 +41,7 @@ export class DisenoNoSoportado extends Error {}
 const esHorizontal = (p: PosicionTravesano) => p === 'HA' || p === 'HB'
 
 /** Medida de cada hueco de la división sobre el eje que parte. */
-function medidas(eje: string, travesanos: readonly NodoDiseno[], huecos: number): string[] {
+export function medidasDivision(eje: string, travesanos: readonly NodoDiseno[], huecos: number): string[] {
   const primero = travesanos[0]!
   if ((primero.tipoCota ?? 0) === TIPO_COTA.equidistante) return Array.from({ length: huecos }, () => `(${eje})/${huecos}`)
   if (travesanos.length !== 1) throw new DisenoNoSoportado('varios travesaños acotados en la misma división')
@@ -64,8 +64,10 @@ export interface RegionesDiseno {
 
 export function resolverRegiones(nodos: readonly NodoDiseno[], raiz: NodoDiseno): RegionesDiseno {
   const pendientes = new Map<number, Omit<Division, 'region'>>()
+  // Los travesaños de una hoja parten su cristal, no el marco: van en `travesano-hoja.ts`.
+  const hojas = new Set(nodos.filter(n => n.tipo === TIPO_NODO.hoja).map(n => n.id))
   for (const n of nodos) {
-    if (n.tipo !== TIPO_NODO.travesano) continue
+    if (n.tipo !== TIPO_NODO.travesano || (n.material === 'H' && hojas.has(n.contenidoEn))) continue
     if (!n.posicion) throw new DisenoNoSoportado('travesaño sin posición')
     const d = pendientes.get(n.division ?? n.id) ?? { contenidaEn: n.contenidoEn, horizontal: esHorizontal(n.posicion), invisible: n.invisible === true, travesanos: [], huecos: [] }
     d.travesanos.push(n)
@@ -88,7 +90,7 @@ export function resolverRegiones(nodos: readonly NodoDiseno[], raiz: NodoDiseno)
       d.travesanos.sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0))
       d.huecos.sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0))
       if (d.huecos.length !== d.travesanos.length + 1) throw new DisenoNoSoportado('división con huecos incompletos')
-      const m = medidas(d.horizontal ? region.largo : region.ancho, d.travesanos, d.huecos.length)
+      const m = medidasDivision(d.horizontal ? region.largo : region.ancho, d.travesanos, d.huecos.length)
       d.huecos.forEach((h, i) => {
         // Al otro lado de una separación invisible sigue estando el perfil del contenedor.
         const primero = d.invisible || i === 0, ultimo = d.invisible || i === d.huecos.length - 1

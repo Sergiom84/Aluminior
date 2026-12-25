@@ -16,6 +16,7 @@ import { generarInclinado } from './inclinado.ts'
 import {
   DisenoNoSoportado, esMarcoPuerta, esTravesanoPuerta, grupoTravesano, resolverRegiones, type Division, type Region,
 } from './regiones.ts'
+import { emitirTravesanoDeHoja, esTravesanoDeHoja, resolverHuecosDeHoja } from './travesano-hoja.ts'
 import { TIPO_NODO, type EntradaDisenoPropio, type NodoDiseno, type PlantillaDisenoPropio } from './tipos.ts'
 
 /** Perfiles, escuadra y mano de obra del marco: el de ventana distingue los horizontales, el de puerta (`PTA`) no. */
@@ -34,7 +35,7 @@ function comprobarAlcance(entrada: EntradaDisenoPropio): NodoDiseno {
   for (const n of entrada.nodos) {
     if (!conocidos.has(n.tipo)) throw new DisenoNoSoportado(`nodo de tipo ${n.tipo}`)
     if (n.curva) throw new DisenoNoSoportado('diseño con curva')
-    if (n.tipo === TIPO_NODO.travesano && !n.invisible && ((n.material ?? 'M') !== 'M' || !['V', 'P'].includes(n.clase ?? 'V'))) throw new DisenoNoSoportado('travesaño que no es de marco')
+    if (n.tipo === TIPO_NODO.travesano && !n.invisible && !esTravesanoDeHoja(n, entrada.nodos) && ((n.material ?? 'M') !== 'M' || !['V', 'P'].includes(n.clase ?? 'V'))) throw new DisenoNoSoportado('travesaño que no es de marco')
   }
   return raiz
 }
@@ -104,13 +105,18 @@ function generar(entrada: EntradaDisenoPropio): FilaPlantillaCatalogo[] {
     if (!r) throw new DisenoNoSoportado('nodo fuera de un hueco del diseño')
     return r
   }
+  const huecosDeHoja = resolverHuecosDeHoja(nodos, h => region(h.contenidoEn))
   const e = crearEmisor()
   emitirMarco(e, raiz, !ocupadas.has(raiz.id))
 
   const filaVidrio = new Map<number, number>(), filasHoja = new Map<number, FilasHoja>(), parejas = new Set<number>()
   let vidrios = 0
   for (const n of nodos) {
-    if (n.tipo === TIPO_NODO.travesano) {
+    if (esTravesanoDeHoja(n, nodos)) {
+      const filas = filasHoja.get(n.contenidoEn)
+      if (!filas) throw new DisenoNoSoportado('travesaño anterior a su hoja')
+      emitirTravesanoDeHoja(e, filas, region(nodos.find(h => h.id === n.contenidoEn)!.contenidoEn))
+    } else if (n.tipo === TIPO_NODO.travesano) {
       const d = divisiones.get(n.division ?? n.id)!
       if (!d.invisible) emitirTravesano(e, n, d, regiones, ocupadas)
     } else if (n.tipo === TIPO_NODO.hoja) {
@@ -124,16 +130,17 @@ function generar(entrada: EntradaDisenoPropio): FilaPlantillaCatalogo[] {
       parejas.add(n.id)
       filasHoja.set(n.id, emitirHojaDePareja(e, { nodo: n, region: region(n.contenidoEn) }, numero as 1 | 2, pareja.region, pareja.contenidaEn === raiz.id))
     } else if (n.tipo === TIPO_NODO.vidrio) {
-      const hoja = filasHoja.get(n.contenidoEn), contenedor = nodos.find(c => c.id === n.contenidoEn)
+      const parte = huecosDeHoja.get(n.contenidoEn), contenedor = parte?.hoja ?? nodos.find(c => c.id === n.contenidoEn)
+      const hoja = filasHoja.get(contenedor?.id ?? -1)
       if (!hoja && contenedor?.tipo === TIPO_NODO.hoja) throw new DisenoNoSoportado('vidrio anterior a su hoja')
       const r = region(hoja ? contenedor!.contenidoEn : n.contenidoEn), propio = n.vidrio?.trim() || null
       vidrios++
       filaVidrio.set(n.id, e.fila({
-        articulo: ARTICULO.vidrio, componente: '1', disVidrio: propio, formulaLargo: r.largo, formulaAncho: r.ancho, grupo: 'C',
+        articulo: ARTICULO.vidrio, componente: '1', disVidrio: propio, formulaLargo: parte?.largo ?? r.largo, formulaAncho: r.ancho, grupo: 'C',
         // Dentro de una hoja el cristal mide sobre los perfiles de la hoja; en un hueco, sobre el marco.
         ...(hoja
-          ? { tipoHoja: hoja.tipoHoja, referenciaLargo: hoja.vertical, referenciaAncho: hoja.superior, formulaReferenciaLargo: 'REF', formulaReferenciaAncho: 'REF',
-              grupoIzquierdo: hoja.grupo, grupoDerecho: hoja.grupo, grupoSuperior: hoja.grupo, grupoInferior: hoja.grupo }
+          ? { tipoHoja: hoja.tipoHoja, referenciaLargo: hoja.vertical, referenciaAncho: hoja.superior, formulaReferenciaLargo: parte?.largoReferencia ?? 'REF', formulaReferenciaAncho: 'REF',
+              grupoIzquierdo: hoja.grupo, grupoDerecho: hoja.grupo, grupoSuperior: parte?.superior ?? hoja.grupo, grupoInferior: parte?.inferior ?? hoja.grupo }
           : { referenciaLargo: REFERENCIA.largo, referenciaAncho: REFERENCIA.ancho, formulaReferenciaLargo: sobreReferencia(r.largo), formulaReferenciaAncho: sobreReferencia(r.ancho),
               grupoIzquierdo: r.izquierda, grupoDerecho: r.derecha, grupoSuperior: r.superior, grupoInferior: r.inferior }),
         ...(propio ? { vidrioPropio: propio } : {}),
@@ -141,11 +148,12 @@ function generar(entrada: EntradaDisenoPropio): FilaPlantillaCatalogo[] {
     } else if (n.tipo === TIPO_NODO.barrotillo) {
       const cristal = filaVidrio.get(n.contenidoEn), vidrio = nodos.find(v => v.id === n.contenidoEn)
       if (!cristal || !vidrio) throw new DisenoNoSoportado('barrotillo sin su vidrio')
-      const hoja = filasHoja.has(vidrio.contenidoEn) ? nodos.find(h => h.id === vidrio.contenidoEn)! : null
+      const parte = huecosDeHoja.get(vidrio.contenidoEn), idHoja = parte?.hoja.id ?? vidrio.contenidoEn
+      const hoja = filasHoja.has(idHoja) ? nodos.find(h => h.id === idHoja)! : null
       const r = region(hoja ? hoja.contenidoEn : vidrio.contenidoEn), articulo = n.articulo?.trim() || 'BI'
-      const barra = { tipoHoja: filasHoja.get(vidrio.contenidoEn)?.tipoHoja ?? '-1', articulo, componente: articulo, referenciaLargo: cristal, formulaReferenciaLargo: 'REF', grupo: 'BI', grupoIzquierdo: 'C', grupoDerecho: 'C' }
+      const barra = { tipoHoja: filasHoja.get(idHoja)?.tipoHoja ?? '-1', articulo, componente: articulo, referenciaLargo: cristal, formulaReferenciaLargo: 'REF', grupo: 'BI', grupoIzquierdo: 'C', grupoDerecho: 'C' }
       e.fila({ ...barra, cantidad: n.horizontales ?? 0, posicionTrabajo: 'A', formulaLargo: r.ancho })
-      e.fila({ ...barra, cantidad: n.verticales ?? 0, posicionTrabajo: 'L', formulaLargo: r.largo })
+      e.fila({ ...barra, cantidad: n.verticales ?? 0, posicionTrabajo: 'L', formulaLargo: parte?.largo ?? r.largo })
     }
   }
   if (vidrios > 0) e.manoObra({ disVidrio: MODULO_MO.acristalar, cantidad: vidrios, formulaLargo: MODULO_MO.acristalar, ...SIN_APOYO })

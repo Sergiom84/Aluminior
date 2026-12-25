@@ -57,6 +57,9 @@ export function PanelHuecoDiseno({
   const [huecosDiv, setHuecosDiv] = useState(2)
   const [cotaMm, setCotaMm] = useState(300)
 
+  const enHoja = hueco.hojaId !== undefined
+  const posicionNueva: PosicionTravesano = enHoja && !posicion.startsWith('H') ? 'HB' : posicion
+
   const hBarr = hueco.barrotillo?.horizontales ?? 0
   const vBarr = hueco.barrotillo?.verticales ?? 0
   const medidas = hueco.rectMm ? `${Math.round(hueco.rectMm.ancho)} × ${Math.round(hueco.rectMm.alto)} mm` : ''
@@ -141,18 +144,18 @@ export function PanelHuecoDiseno({
         </div>
       </div>
 
-      {hueco.contenido.modo === 'fijo' && (
+      {!hueco.enHojaPartida && (
         <div className="al-diseno-v3-bloque">
-          <span className="al-designer-properties-label">Añadir travesaño</span>
+          <span className="al-designer-properties-label">{enHoja ? 'Añadir travesaño en la hoja' : 'Añadir travesaño'}</span>
           <div className="al-diseno-v3-fila">
             <label className="al-designer-measure">
               <span className="al-designer-properties-label">Posición</span>
-              <select aria-label="Posición del nuevo travesaño" value={posicion}
+              <select aria-label="Posición del nuevo travesaño" value={posicionNueva}
                 onChange={e => setPosicion(e.target.value as PosicionTravesano)}>
                 <option value="HB">Horizontal (Abajo)</option>
                 <option value="HA">Horizontal (Arriba)</option>
-                <option value="VI">Vertical (Izquierda)</option>
-                <option value="VD">Vertical (Derecha)</option>
+                {!enHoja && <option value="VI">Vertical (Izquierda)</option>}
+                {!enHoja && <option value="VD">Vertical (Derecha)</option>}
               </select>
             </label>
             <label className="al-designer-measure">
@@ -177,7 +180,7 @@ export function PanelHuecoDiseno({
               </label>
             )}
             <button type="button" className="al-command"
-              onClick={() => onDividir({ posicion, tipoCota, huecos: huecosDiv, cotaMm })}>
+              onClick={() => onDividir({ posicion: posicionNueva, tipoCota, huecos: huecosDiv, cotaMm })}>
               Añadir travesaño
             </button>
           </div>

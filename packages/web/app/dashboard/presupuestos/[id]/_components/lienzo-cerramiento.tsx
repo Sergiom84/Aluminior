@@ -2,7 +2,7 @@
 
 import { useRef } from 'react'
 import {
-  geometriaAperturaVisual, geometriaCerramiento, lineasBarrotilloVisual, opcionMarcadaCompacto, plantillaDiseno,
+  geometriaAperturaVisual, geometriaCerramiento, lineasBarrotilloVisual, superficieHojaVisual, opcionMarcadaCompacto, plantillaDiseno,
   type AnclajeLibre, type ConfiguracionCerramiento, type ElementoColocado, type RectVisual,
 } from '@aluminior/core/estructuras'
 import { PiezaDibujo, type BajoTecho } from './pieza-dibujo.tsx'
@@ -126,6 +126,7 @@ function ElementoModulo({ elemento, tapa, moduloId, seleccion, onSeleccion }: {
   }
   const grosor = Math.min(elemento.ancho, elemento.alto) * .055
   const interior = contraer(elemento, grosor)
+  const superficie = superficieHojaVisual(interior, elemento, grosor)
   return (
     <g>
       {elemento.apertura !== 'fijo' && <rect {...svgRect(elemento)} className="al-sash" />}
@@ -138,8 +139,11 @@ function ElementoModulo({ elemento, tapa, moduloId, seleccion, onSeleccion }: {
             evento.preventDefault(); evento.stopPropagation(); onSeleccion({ moduloId, elemento: elemento.id, parte: 'vidrio' })
           }
         }} />
-      {lineasBarrotilloVisual(interior, elemento.barrotillo).map((l, indice) =>
-        <line key={indice} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} className="al-muntin" />)}
+      <g pointerEvents="none">
+        {superficie.cristales.flatMap(cristal => lineasBarrotilloVisual(cristal.rect, cristal.barrotillo).map((l, indice) =>
+          <line key={`${cristal.id}-${indice}`} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} className="al-muntin" />))}
+        {superficie.travesanos.map(({ id, ...rect }) => <rect key={id} {...svgRect(rect)} className="al-traverse" />)}
+      </g>
       <Simbolo elemento={elemento} rect={interior} />
     </g>
   )

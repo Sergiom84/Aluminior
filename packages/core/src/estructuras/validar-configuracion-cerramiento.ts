@@ -52,7 +52,9 @@ export function esConfiguracionCerramiento(
     if (!materialesModuloValidos(modulo.materiales) || !cotasModuloValidas(modulo.cotas, modulo.altoMm, modulo.anchoMm) || !compactoModuloValido(modulo.compacto) || !tapajuntasModuloValido(modulo.tapajuntas) || !mosquiteraModuloValida(modulo.mosquitera)) return false
     if (!disenoPropioModuloValido(modulo.disenoPropio, modulo.anchoMm, modulo.altoMm, cotasEfectivasModulo(modulo))) return false
     if (modulo.sinDibujo === true) {
-      if (plantillaDiseno(modulo.estructuraCodigo) || !estructuraSinDibujo(modulo.estructuraCodigo)) return false
+      const dibujada = plantillaDiseno(modulo.estructuraCodigo)
+      // Una línea guardada antes de que su estructura se dibujara sigue siendo válida.
+      if (dibujada ? !dibujada.antesSinDibujo : !estructuraSinDibujo(modulo.estructuraCodigo)) return false
       if (modulo.disenoPropio || Object.hasOwn(modulo, 'fiMm')) return false
       return true
     }

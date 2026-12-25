@@ -28,6 +28,13 @@ export function descendientesDe(nodos: readonly NodoDiseno[], contenedorIds: Rea
   return borrar
 }
 
+const esHoja = (nodos: readonly NodoDiseno[], id: number) => nodos.some(n => n.id === id && n.tipo === TIPO_NODO.hoja)
+
+/** Material y clase del travesaño: de hoja (`H`/`V`) o de marco. */
+const perfilTravesano = (nodos: readonly NodoDiseno[], enHoja: boolean) =>
+  enHoja ? { material: 'H', clase: 'V' } : { material: 'M', clase: claseTravesanoNuevo(nodos) }
+
+/** Parte un hueco del marco o, si `regionId` es una hoja, su cristal. */
 export function dividirHuecoDisenoPropio(
   diseno: DisenoPropioModulo,
   regionId: number,
@@ -35,6 +42,9 @@ export function dividirHuecoDisenoPropio(
 ): DisenoPropioModulo {
   const { nodos } = diseno
   if (nodos.some(n => n.tipo === TIPO_NODO.travesano && n.contenidoEn === regionId)) return diseno
+  const enHoja = esHoja(nodos, regionId)
+  // Dentro de una hoja solo hay evidencia de travesaños horizontales.
+  if (enHoja && !opciones.posicion.startsWith('H')) return diseno
 
   const numHuecos = opciones.tipoCota === TIPO_COTA.fija
     ? 2 : Math.max(2, Math.min(6, Math.trunc(opciones.huecos ?? 2)))
@@ -52,13 +62,13 @@ export function dividirHuecoDisenoPropio(
     nuevos.push({
       id: tId, tipo: TIPO_NODO.travesano, contenidoEn: regionId,
       posicion: opciones.posicion, division: divId, orden: i + 1,
-      tipoCota: opciones.tipoCota, cota, material: 'M', clase: claseTravesanoNuevo(nodos),
+      tipoCota: opciones.tipoCota, cota, ...perfilTravesano(nodos, enHoja),
     })
   }
   for (let i = 0; i < numHuecos; i++) {
     const hId = sig()
     nuevos.push(
-      { id: hId, tipo: TIPO_NODO.hueco, contenidoEn: regionId, division: divId, orden: i + 1 },
+      { id: hId, tipo: enHoja ? TIPO_NODO.huecoHoja : TIPO_NODO.hueco, contenidoEn: regionId, division: divId, orden: i + 1 },
       { id: sig(), tipo: TIPO_NODO.vidrio, contenidoEn: hId, vidrio: i === 0 ? vidrioPrevio : null },
     )
   }
@@ -77,7 +87,9 @@ export function actualizarDivisionDisenoPropio(
   if (travesanos.length === 0) return diseno
   const primero = travesanos[0]!
   const contenedor = primero.contenidoEn
-  const posicion = cambios.posicion ?? (primero.posicion ?? 'HB')
+  const enHoja = esHoja(nodos, contenedor), tipoHueco = enHoja ? TIPO_NODO.huecoHoja : TIPO_NODO.hueco
+  const pedida = enHoja && !cambios.posicion?.startsWith('H') ? undefined : cambios.posicion
+  const posicion = pedida ?? (primero.posicion ?? 'HB')
 
   if (primero.tipoCota === TIPO_COTA.variable) {
     const cota = cambios.cotaMm !== undefined ? Math.max(1, Math.round(cambios.cotaMm)) : (primero.cota ?? 300)
@@ -87,7 +99,7 @@ export function actualizarDivisionDisenoPropio(
   const tipoCota = cambios.tipoCota ?? (primero.tipoCota === TIPO_COTA.fija ? TIPO_COTA.fija : TIPO_COTA.equidistante)
   const claveDiv = primero.division ?? primero.id
   const huecosActuales = nodos
-    .filter(n => n.tipo === TIPO_NODO.hueco && n.division === claveDiv)
+    .filter(n => n.tipo === tipoHueco && n.division === claveDiv)
     .sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0))
   const numHuecos = tipoCota === TIPO_COTA.fija
     ? 2 : Math.max(2, Math.min(6, Math.trunc(cambios.huecos ?? huecosActuales.length)))
@@ -108,14 +120,14 @@ export function actualizarDivisionDisenoPropio(
     const tId = i === 0 ? claveDiv : sig()
     nuevosTravs.push({
       id: tId, tipo: TIPO_NODO.travesano, contenidoEn: contenedor,
-      posicion, division: claveDiv, orden: i + 1, tipoCota, cota, material: 'M', clase: primero.clase ?? claseTravesanoNuevo(nodos),
+      posicion, division: claveDiv, orden: i + 1, tipoCota, cota, ...perfilTravesano(nodos, enHoja), ...(primero.clase ? { clase: primero.clase } : {}),
     })
   }
   const nuevosHuecos: NodoDiseno[] = []
   for (let i = huecosActuales.length; i < numHuecos; i++) {
     const hId = sig()
     nuevosHuecos.push(
-      { id: hId, tipo: TIPO_NODO.hueco, contenidoEn: contenedor, division: claveDiv, orden: i + 1 },
+      { id: hId, tipo: tipoHueco, contenidoEn: contenedor, division: claveDiv, orden: i + 1 },
       { id: sig(), tipo: TIPO_NODO.vidrio, contenidoEn: hId, vidrio: null },
     )
   }

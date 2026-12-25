@@ -1,4 +1,5 @@
 import { distribuirComposicion } from './diseno/composicion.ts'
+import { altosParticionHoja } from './diseno/particion-hoja.ts'
 import type { ElementoColocado, NodoVisual, RectVisual } from './diseno/tipos.ts'
 
 export interface GeometriaComposicion {
@@ -21,6 +22,8 @@ function resolverNodo(nodo: NodoVisual, rect: RectVisual): ResultadoGeometriaCom
   const tieneCota = Object.hasOwn(nodo, 'cotaFija')
   if (nodo.tipo === 'hueco') return tieneCota
     ? { valido: false, motivo: 'cota-invalida' }
+    : nodo.particion && !altosParticionHoja(nodo.particion, rect.alto)
+      ? { valido: false, motivo: 'cota-fuera-de-rango', campo: 'altoMm' }
     : { valido: true, geometria: { nodo, rect, hijos: [] } }
   if ((nodo.eje !== 'horizontal' && nodo.eje !== 'vertical') ||
       !nodo.hijos.length || nodo.hijos.some(hijo => !positiva(hijo.proporcion))) {
@@ -67,7 +70,8 @@ export function resolverGeometriaComposicion(
 }
 
 function contieneCota(geometria: GeometriaComposicion): boolean {
-  return Object.hasOwn(geometria.nodo, 'cotaFija') || geometria.hijos.some(contieneCota)
+  const { nodo } = geometria
+  return Object.hasOwn(nodo, 'cotaFija') || (nodo.tipo === 'hueco' && Boolean(nodo.particion?.cota)) || geometria.hijos.some(contieneCota)
 }
 
 /** Limita el trazo en huecos muy pequeños sin mover ningún eje físico. */
@@ -88,9 +92,13 @@ interface Proyeccion {
 
 function dibujarNodo(geometria: GeometriaComposicion, rect: RectVisual, p: Proyeccion): ElementoColocado[] {
   const { nodo, hijos } = geometria
-  if (nodo.tipo === 'hueco') return [{
-    ...rect, ...nodo, manilla: nodo.apertura !== 'fijo' && (nodo.manilla ?? true),
-  }]
+  if (nodo.tipo === 'hueco') {
+    const altos = nodo.particion?.cota ? altosParticionHoja(nodo.particion, geometria.rect.alto) : null
+    return [{
+      ...rect, ...nodo, manilla: nodo.apertura !== 'fijo' && (nodo.manilla ?? true),
+      ...(nodo.particion && altos ? { particion: { ...nodo.particion, corte: altos[0]! / geometria.rect.alto } } : {}),
+    }]
+  }
   const vertical = nodo.eje === 'vertical'
   const grosorMaximo = vertical ? p.grosorX : p.grosorY
   const grosor = nodo.separador === 'division-invisible' ? Math.min(2, grosorMaximo) : grosorMaximo

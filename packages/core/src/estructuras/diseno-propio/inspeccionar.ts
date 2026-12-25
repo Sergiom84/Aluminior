@@ -7,6 +7,7 @@ import {
   resolverRegiones, TIPO_COTA, TIPO_NODO, type PosicionTravesano,
 } from '../../despiece/diseno-propio/index.ts'
 import type { BarrotilloVisual, RectVisual } from '../diseno.ts'
+import { altosParticionHoja } from '../diseno/particion-hoja.ts'
 import { resolverGeometriaComposicion, type GeometriaComposicion } from '../geometria-composicion.ts'
 import { composicionVisualDisenoPropio, type DisenoPropioModulo } from './composicion-visual.ts'
 
@@ -33,11 +34,17 @@ export interface DivisionEditableDiseno {
   readonly simbolo: string | null
   readonly anchoContenedorMm: number | null
   readonly altoContenedorMm: number | null
+  /** Parte el cristal de una hoja: solo admite posiciones horizontales. */
+  readonly enHoja?: true
 }
 
 export interface HuecoEditableDiseno {
   readonly regionId: number
   readonly regionSuperficieId: number
+  /** Hoja del hueco, si la lleva: es lo que parte un travesaño nuevo. */
+  readonly hojaId?: number
+  /** Cristal de una hoja que ya tiene travesaños. */
+  readonly enHojaPartida?: true
   readonly elementoVisualId: string
   readonly indice: number
   readonly rectMm: RectVisual | null
@@ -56,6 +63,15 @@ export interface InspeccionDisenoPropio {
 
 function indexarRectsVisuales(geo: GeometriaComposicion, mapa: Map<string, RectVisual>) {
   mapa.set(geo.nodo.id, geo.rect)
+  const particion = geo.nodo.tipo === 'hueco' ? geo.nodo.particion : undefined
+  if (particion) {
+    mapa.set(particion.id, geo.rect)
+    let y = geo.rect.y
+    for (const [i, alto] of (altosParticionHoja(particion, geo.rect.alto) ?? []).entries()) {
+      mapa.set(particion.cristales[i]!.id, { ...geo.rect, y, alto })
+      y += alto
+    }
+  }
   for (const h of geo.hijos) indexarRectsVisuales(h, mapa)
 }
 export function inspeccionarDisenoPropio(
@@ -108,6 +124,19 @@ export function inspeccionarDisenoPropio(
     })
   }
 
+  for (const hoja of nodos.filter(n => n.tipo === TIPO_NODO.hoja)) {
+    const travesanos = nodos.filter(n => n.tipo === TIPO_NODO.travesano && n.contenidoEn === hoja.id)
+    const primero = travesanos.sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0))[0]
+    if (!primero) continue
+    const rectHoja = rectsPorIdVisual.get(`division-${primero.id}`) ?? null
+    divisiones.push({
+      divisionId: primero.division ?? primero.id, elementoVisualId: `division-${primero.id}-1`, contenidaEn: hoja.id,
+      posicion: (primero.posicion ?? 'HB') as PosicionTravesano, tipoCota: (primero.tipoCota ?? TIPO_COTA.equidistante) as 0 | 1 | 2,
+      huecos: travesanos.length + 1, cotaMm: primero.cota ?? 0, simbolo: null,
+      anchoContenedorMm: rectHoja?.ancho ?? null, altoContenedorMm: rectHoja?.alto ?? null, enHoja: true,
+    })
+  }
+
   const regionesFinales: number[] = []
   const recolectarFinales = (regId: number) => {
     const div = [...regionesInfo.divisiones.values()].find(d => d.contenidaEn === regId)
@@ -116,13 +145,18 @@ export function inspeccionarDisenoPropio(
   }
   recolectarFinales(raiz.id)
 
-  const huecos: HuecoEditableDiseno[] = regionesFinales.map((regId, idx) => {
+  const superficies = regionesFinales.flatMap(regId => {
     const hoja = nodos.find(n => n.tipo === TIPO_NODO.hoja && n.contenidoEn === regId)
-    const vidrio = nodos.find(n => n.tipo === TIPO_NODO.vidrio && n.contenidoEn === (hoja ? hoja.id : regId))
+    const partes = hoja ? nodos.filter(n => n.tipo === TIPO_NODO.huecoHoja && n.contenidoEn === hoja.id)
+      .sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0)) : []
+    return partes.length ? partes.map(p => ({ regId, hoja, parteId: p.id as number | null })) : [{ regId, hoja, parteId: null }]
+  })
+  const huecos: HuecoEditableDiseno[] = superficies.map(({ regId, hoja, parteId }, idx) => {
+    const vidrio = nodos.find(n => n.tipo === TIPO_NODO.vidrio && n.contenidoEn === (parteId ?? hoja?.id ?? regId))
     const barrotillos = vidrio ? nodos.filter(n => n.tipo === TIPO_NODO.barrotillo && n.contenidoEn === vidrio.id) : []
     const hBarr = barrotillos.reduce((s, b) => s + (b.horizontales ?? 0), 0)
     const vBarr = barrotillos.reduce((s, b) => s + (b.verticales ?? 0), 0)
-    const elementoVisualId = hoja ? `nodo-${hoja.id}` : `nodo-${vidrio?.id ?? regId}`
+    const elementoVisualId = hoja && parteId === null ? `nodo-${hoja.id}` : `nodo-${vidrio?.id ?? regId}`
     const infoPareja = parejasPorHueco.get(regId)
 
     let contenido: ModoHuecoEditable = { modo: 'fijo' }
@@ -139,7 +173,9 @@ export function inspeccionarDisenoPropio(
 
     return {
       regionId: infoPareja ? infoPareja.contenidaEn : regId,
-      regionSuperficieId: regId,
+      regionSuperficieId: parteId ?? regId,
+      ...(hoja ? { hojaId: hoja.id } : {}),
+      ...(parteId !== null ? { enHojaPartida: true as const } : {}),
       elementoVisualId,
       indice: idx + 1,
       rectMm: rectsPorIdVisual.get(elementoVisualId) ?? null,

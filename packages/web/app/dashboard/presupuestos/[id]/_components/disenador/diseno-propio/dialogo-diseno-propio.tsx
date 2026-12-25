@@ -89,7 +89,7 @@ export function DialogoDisenoPropio({
     : null
 
   const seleccionSvg: SeleccionSvg | undefined = huecoActivo
-    ? { elemento: huecoActivo.elementoVisualId, parte: huecoActivo.contenido.modo === 'fijo' ? 'vidrio' : 'hoja' }
+    ? { elemento: huecoActivo.elementoVisualId, parte: huecoActivo.contenido.modo === 'fijo' || huecoActivo.enHojaPartida ? 'vidrio' : 'hoja' }
     : divisionActiva
       ? { elemento: divisionActiva.elementoVisualId, parte: 'travesano' }
       : foco.tipo === 'marco' ? { elemento: 'marco', parte: 'marco' } : undefined
@@ -102,6 +102,7 @@ export function DialogoDisenoPropio({
       return
     }
     const hueco = inspeccion.huecos.find(h => h.elementoVisualId === sel.elemento)
+      ?? inspeccion.huecos.find(h => `nodo-${h.hojaId}` === sel.elemento)
     if (hueco) setFoco({ tipo: 'hueco', indice: hueco.indice })
   }
 
@@ -169,11 +170,13 @@ export function DialogoDisenoPropio({
                 onDividir={op => {
                   if (!diseno) return
                   const objetivo = huecoActivo ?? inspeccion.huecos[0]!
-                  const siguiente = dividirHuecoDisenoPropio(diseno, objetivo.regionId, op)
+                  const siguiente = dividirHuecoDisenoPropio(diseno, objetivo.hojaId ?? objetivo.regionId, op)
                   setDiseno(siguiente)
                   const nuevaInsp = inspeccionarDisenoPropio(siguiente, modulo.anchoMm, modulo.altoMm, cotasParaVistaPrevia(modulo, siguiente))
-                  const ultimaDiv = nuevaInsp.divisiones.at(-1)
-                  if (ultimaDiv) setFoco({ tipo: 'division', divisionId: ultimaDiv.divisionId })
+                  const previas = inspeccion.divisiones
+                  const nueva = objetivo.hojaId === undefined ? nuevaInsp.divisiones.findLast(d => !d.enHoja)
+                    : nuevaInsp.divisiones.filter(d => d.enHoja)[previas.filter(d => d.enHoja && d.contenidaEn < objetivo.hojaId!).length]
+                  if (nueva) setFoco({ tipo: 'division', divisionId: nueva.divisionId })
                 }} />
             ) : null}
           </div>

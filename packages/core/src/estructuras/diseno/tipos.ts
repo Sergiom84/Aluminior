@@ -22,6 +22,14 @@ export interface BarrotilloVisual {
   readonly verticales: number
 }
 
+/** Cristal de una hoja partido por travesaños horizontales, de arriba abajo. */
+export interface ParticionHojaVisual {
+  readonly id: string
+  readonly cristales: readonly { readonly id: string; readonly barrotillo?: BarrotilloVisual }[]
+  /** Distancia física al travesaño desde un borde de la hoja; sin ella los cristales son iguales. */
+  readonly cota?: { readonly desde: 'inicio' | 'fin'; readonly mm: number }
+}
+
 export interface HuecoVisual {
   tipo: 'hueco'
   id: string
@@ -32,6 +40,7 @@ export interface HuecoVisual {
   tipoHoja?: number
   /** Barrotillo interior del cristal (`BI` en Diseño V3). */
   barrotillo?: BarrotilloVisual
+  particion?: ParticionHojaVisual
 }
 
 export interface HijoVisual {
@@ -45,8 +54,8 @@ export interface DivisionVisual {
   eje: EjeDivision
   separador: ClaseSeparador
   hijos: readonly HijoVisual[]
-  /** Distancia física al eje del travesaño; solo divisiones de dos huecos. `simbolo`: cota de línea que la gobierna (catálogo). */
-  cotaFija?: { desde: 'inicio' | 'fin'; mm: number; simbolo?: string }
+  /** Distancia física al eje del travesaño; solo divisiones de dos huecos. `simbolo`: cota de línea que la gobierna (catálogo). `fija`: medida del catálogo que ninguna cota de línea cambia. */
+  cotaFija?: { desde: 'inicio' | 'fin'; mm: number; simbolo?: string; fija?: true }
 }
 
 export type NodoVisual = HuecoVisual | DivisionVisual
@@ -76,6 +85,8 @@ export interface PlantillaDiseno {
   claseTravesano?: ClaseTravesano
   /** `false`: su diseño sembrado no reproduce el despiece de catálogo, así que no se ofrece editarlo. */
   disenoEspecifico?: boolean
+  /** Lleva cotas fijas de catálogo: hay líneas guardadas con `sinDibujo` de cuando aún no se dibujaba. */
+  antesSinDibujo?: true
 }
 
 /** Travesaño de ventana, de puerta, o estructura que mezcla los dos. */
@@ -104,6 +115,8 @@ export interface HuecoColocado extends RectVisual {
   apertura: AperturaVisual
   manilla: boolean
   barrotillo?: BarrotilloVisual
+  /** `corte`: posición del travesaño a cota fija, de 0 (arriba) a 1. */
+  particion?: ParticionHojaVisual & { readonly corte?: number }
 }
 
 export interface SeparadorColocado extends RectVisual {

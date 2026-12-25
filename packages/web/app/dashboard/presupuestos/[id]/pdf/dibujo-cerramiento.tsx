@@ -1,7 +1,7 @@
 import React from 'react'
 import { G, Path, Rect, Svg, Text, View } from '@react-pdf/renderer'
 import {
-  contornoBajoTecho, lineasBarrotilloVisual,
+  contornoBajoTecho, lineasBarrotilloVisual, superficieHojaVisual,
   type AperturaVisual, type ConfiguracionCerramiento, type RectVisual, type TechoInclinado,
 } from '@aluminior/core/estructuras'
 import {
@@ -55,10 +55,12 @@ export function DibujoCerramientoPdf({ configuracion, ancho = 240, alto = 150 }:
           const margen = Math.min(3, elemento.ancho / 6, elemento.alto / 6)
           const vidrio = { x: elemento.x + margen, y: elemento.y + margen,
             ancho: elemento.ancho - 2 * margen, alto: elemento.alto - 2 * margen }
+          const superficie = superficieHojaVisual(vidrio, elemento, margen)
           return <G key={elemento.id}>
             <Rectangulo rect={vidrio} fill="#f8fafc" tapa={tapa} />
-            {lineasBarrotilloVisual(vidrio, elemento.barrotillo).map((l, indice) =>
-              <Path key={`bi-${indice}`} d={`M ${l.x1} ${l.y1} L ${l.x2} ${l.y2}`} fill="none" stroke="#536168" strokeWidth={0.5} />)}
+            {superficie.cristales.flatMap(cristal => lineasBarrotilloVisual(cristal.rect, cristal.barrotillo).map((l, indice) =>
+              <Path key={`bi-${cristal.id}-${indice}`} d={`M ${l.x1} ${l.y1} L ${l.x2} ${l.y2}`} fill="none" stroke="#536168" strokeWidth={0.5} />))}
+            {superficie.travesanos.map(({ id, ...rect }) => <Rectangulo key={id} rect={rect} fill="#cbd5e1" />)}
             {trazosAperturaPdf(elemento.apertura, vidrio).map((d, indice) =>
               <Path key={indice} d={d} fill="none" stroke="#475569" strokeWidth={0.55}
                 strokeDasharray={indice === 1 ? '2 2' : undefined} />)}

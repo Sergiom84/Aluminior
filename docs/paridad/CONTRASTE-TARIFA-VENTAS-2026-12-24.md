@@ -62,8 +62,9 @@ como regla.
 
 1. Hecho el 25/12: 92,48 aplicado en Supabase con autorización de Sergio (marcado `de_usuario`).
    Marcha atrás: devolverlo a 78,91.
-2. Exportar `ArticulosPVP` de la misma copia del 24/12: resuelve de una vez los demás
-   acabados de `COM009` y cualquier otro cambio sin ventas.
+2. Exportación hecha el 25/12: confirma el margen 1,80 en todos los acabados de `COM009` y descubre
+   `PSM001/002/003`. Son 74 precios, **cargados en producción el 25/12**
+   ([lista](CONTRASTE-PRODUCTOR-6-PRESUPUESTOS-2026-12-25.md#tarifa-74-precios-atrasados-en-producción)).
 3. La base local vive en memoria y se vacía al parar Docker: tras recargarla hay que
    volver a poner el precio nuevo.
 

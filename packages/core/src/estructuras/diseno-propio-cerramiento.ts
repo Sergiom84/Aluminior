@@ -39,6 +39,7 @@ import {
   VERSION_COMPOSICION_CERRAMIENTO, VERSION_CONFIGURACION_CERRAMIENTO,
 } from './versiones-cerramiento.ts'
 
+export { superficieHojaVisual } from './diseno/particion-hoja.ts'
 export {
   actualizarDivisionDisenoPropio, cambiarBarrotilloHuecoDisenoPropio,
   cambiarHojaHuecoDisenoPropio, cambiarInclinacionDisenoPropio, cambiarVidrioHuecoDisenoPropio,
@@ -150,6 +151,10 @@ export function actualizarDisenoPropioModuloCerramiento(
   }
   return {
     ...base,
-    modulos: base.modulos.map(m => m.id === id ? { ...m, disenoPropio: copia } : m),
+    modulos: base.modulos.map(m => {
+      if (m.id !== id) return m
+      const { sinDibujo: _yaSeDibuja, ...resto } = m
+      return { ...resto, disenoPropio: copia }
+    }),
   }
 }

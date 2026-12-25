@@ -36,7 +36,7 @@ export function PanelTravesanoDiseno({
           <span className="al-designer-properties-label">Posición</span>
           <select aria-label="Posición del travesaño" value={division.posicion}
             onChange={e => onCambiar({ posicion: e.target.value as PosicionTravesano })}>
-            {(['HB', 'HA', 'VI', 'VD'] as const).map(pos => (
+            {(['HB', 'HA', 'VI', 'VD'] as const).filter(pos => !division.enHoja || pos.startsWith('H')).map(pos => (
               <option key={pos} value={pos}>{ETIQUETA_POSICION_TRAVESANO[pos]}</option>
             ))}
           </select>
