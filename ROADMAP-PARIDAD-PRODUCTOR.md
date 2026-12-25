@@ -1,6 +1,6 @@
 # Roadmap operativo de paridad con Productor
 
-25/12/2026, contraste hecho · [Las 6 abiertas, explicadas](docs/paridad/CONTRASTE-PRODUCTOR-6-PRESUPUESTOS-2026-12-25.md#resultado). Tarifa cargada y Nombre32, 17 y 20 corregidas en producción. En DS4, implementados y **sin publicar** el travesaño a cota fija de catálogo (`3HO` y otras) y el travesaño dentro de una hoja. **Siguiente:** (1) publicar; (2) aplicar esos diseños a Nombre14 y 15 y verlos en pantalla; (3) volver a crear las tres `PSM001` de Nombre3. T3 F2–F5 y T4 conservan su orden.
+25/12/2026, contraste hecho · [Las 6 abiertas, explicadas](docs/paridad/CONTRASTE-PRODUCTOR-6-PRESUPUESTOS-2026-12-25.md#resultado). Tarifa cargada y las 6 fichas corregidas en producción; contraste cerrado. En DS4, publicados (`92f8f1d`) y vistos en pantalla el travesaño a cota fija de catálogo (`3HO` y otras) y el travesaño dentro de una hoja. **Siguiente:** arreglar el «Recorrido web sintético» de GitHub. T3 F2–F5 y T4 conservan su orden.
 
 25/12/2026 · [Cuarta pasada de la auditoría de 37 presupuestos](docs/ESTADO-ACTUAL.md), fichas en la base local y código publicado en `main`: 19 iguales, 1 manual, 7 solo por tarifa `COM009`, 4 a menos de 1 € y 6 abiertos (Nombre3, 14, 15, 17, 20 y 32). Tapajuntas de conjunto hecho y publicado el mismo día. El contraste de esos 6 está hecho (entrada de arriba). No repetir los casos cerrados. T3 F2–F5 y T4 conservan su orden.
 

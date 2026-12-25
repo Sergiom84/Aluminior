@@ -14,8 +14,8 @@ el planteamiento previo y se conservan como antecedente.
 | Nombre32 · 260067 | PVP manual | `C4` a 2.350,00 | PVP manual 2.350,00 | Sí |
 | Nombre20 · 260086 | PVP manual en las 4 líneas; el resto es tarifa `COM009` | 535,52 · 593,01 (×3) · 411,10 · 255,30 | Esos cuatro PVP manuales | Sí |
 | Nombre3 · 260079 | Tarifa de `PSM001` atrasada en la app y cargo `VARIOS` | `PSM001` `L` a 72,37 €/m² (la app, 56,76); cargos por unidad 60, 60 y 110 | Tarifa nueva y cargo 60 (1030×1250), 60 (1500×1400) y 110 (1250×1150) | Sí |
-| Nombre14 · 260074 | Diseño específico de la `3HO` | Travesaño a 750 desde la izquierda (catálogo, 600); resto en dos hojas iguales | Misma cota en `Diseño específico` | Código hecho, sin publicar |
-| Nombre15 · 260068 | Travesaño dentro de la hoja | Horizontal a 300 desde abajo (`GM303`), dos vidrios, hoja tipo 58 | Mismo travesaño en la hoja | Código hecho, sin publicar |
+| Nombre14 · 260074 | Diseño específico de la `3HO` | Travesaño a 750 desde la izquierda (catálogo, 600); resto en dos hojas iguales | Misma cota en `Diseño específico` | Sí, aplicado |
+| Nombre15 · 260068 | Travesaño dentro de la hoja | Horizontal a 300 desde abajo (`GM303`), dos vidrios, hoja tipo 58 | Mismo travesaño en la hoja | Sí, aplicado |
 | Nombre17 · 260081 | PVP manual | `1PFS` a 1.138,28 | PVP manual 1.138,28 (el 15 % es de cabecera) | Sí |
 
 Comprobaciones:
@@ -59,9 +59,9 @@ Base imponible, sin IVA. Corregidas desde la pantalla, como lo haría el operado
 | Nombre32 · 260067 | — | 2.350,00 | 2.350,00 | Igual |
 | Nombre17 · 260081 | — | 967,54 | 967,54 | Igual (`FS` 200; sigue sin inclinar) |
 | Nombre20 · 260086 | — | 10.059,17 | 9.993,20 | 65,97, tarifa `COM009` nueva en una línea sin PVP manual; no se fuerza |
-| Nombre3 · 260079 | 6.864,73 | 6.884,24 | 7.269,55 | 385,54 de las tres `PSM001` sueltas (volver a crearlas con su cargo); entonces sobrarán 0,23, del conjunto |
-| Nombre14 · 260074 | 10.822,34 | sin tocar | 10.632,78 | 6,24 de la `3HO` (tras publicar) y 183,32 de tarifa `COM009` (no se corrigen) |
-| Nombre15 · 260068 | 1.005,61 | sin tocar | 1.088,83 | 83,22 del travesaño de la hoja (tras publicar) |
+| Nombre3 · 260079 | 6.864,73 | 7.269,78 | 7.269,55 | 0,23 del conjunto, sin investigar. Las tres `PSM001` se crearon de nuevo (153,36, 211,98 y 214,21) y se eliminaron las antiguas |
+| Nombre14 · 260074 | 10.822,34 | 10.816,10 | 10.632,78 | 183,32, tarifa `COM009` nueva; no se corrige |
+| Nombre15 · 260068 | 1.005,61 | 1.088,83 | 1.088,83 | Igual. El barrotillo horizontal del cristal inferior, sin piezas ni precio en Productor, no se ha puesto |
 
 ### Código: los dos diseños que faltaban
 
@@ -79,9 +79,7 @@ Base imponible, sin IVA. Corregidas desde la pantalla, como lo haría el operado
 
 ### Pendiente
 
-1. Publicar el código y, desde la app: Nombre14, `Diseño específico` con el travesaño a 750;
-   Nombre15, travesaño en la hoja a 300 desde abajo. Comprobar las bases de la tabla.
-2. Nombre3: volver a crear las tres `PSM001` y borrar las antiguas (borrado definitivo: con permiso).
+Nada en las fichas. Copia de las seis antes de tocarlas: `copia-previa-fichas.json`, junto a la lista de tarifa.
 
 # Antecedente: qué se buscaba
 
