@@ -27,8 +27,9 @@ export function CamposCerramiento({
   vidrio: string
   setVidrio: (valor: string) => void
   /**
-   * Cambia tras cada alta. PVP manual y Aca. Acc. son de la línea, no de la
-   * sesión: si sobrevivieran, la siguiente ventana heredaría un precio fijo.
+   * Cambia tras cada alta. Ubicación, Cdad., horas, PVP manual y Aca. Acc. son
+   * de la línea, no de la sesión: si sobrevivieran, la siguiente ventana
+   * heredaría unidades, mano de obra o un precio fijo sin que nadie lo vea.
    */
   reinicio?: number
   /** Con varios elementos estos materiales son los generales: cada elemento puede llevar los suyos. */
@@ -42,7 +43,7 @@ export function CamposCerramiento({
     <div className={`${styles.fields} ${styles.filaCerramiento}`}>
       <div>
         <label htmlFor="referencia">Ubicación</label>
-        <input {...atributosCampo('referencia', err)} className={entrada}
+        <input key={`ubi-${reinicio}`} {...atributosCampo('referencia', err)} className={entrada}
           style={{ ...estilo, borderColor: bordeCampo('referencia', err, estilo.borderColor) }}
           placeholder="SALÓN" />
         <MensajeError campo="referencia" errores={err} />
@@ -105,21 +106,21 @@ export function CamposCerramiento({
       </div>
       <div>
         <label htmlFor="cantidad">Cdad.</label>
-        <input {...atributosCampo('cantidad', err)} type="number" defaultValue={1} min={1} step={1}
+        <input key={`cant-${reinicio}`} {...atributosCampo('cantidad', err)} type="number" defaultValue={1} min={1} step={1}
           className={`cifra ${entrada}`}
           style={{ ...estilo, borderColor: bordeCampo('cantidad', err, estilo.borderColor) }} />
         <MensajeError campo="cantidad" errores={err} />
       </div>
       <div>
         <label htmlFor="horasFabricacion">Horas de fabricación</label>
-        <input {...atributosCampo('horasFabricacion', err)} type="number" min={0} step="0.01"
+        <input key={`h-fab-${reinicio}`} {...atributosCampo('horasFabricacion', err)} type="number" min={0} step="0.01"
           defaultValue={0} className={`cifra ${entrada}`}
           style={{ ...estilo, borderColor: bordeCampo('horasFabricacion', err, estilo.borderColor) }} />
         <MensajeError campo="horasFabricacion" errores={err} />
       </div>
       <div>
         <label htmlFor="horasColocacion">Horas de colocación</label>
-        <input {...atributosCampo('horasColocacion', err)} type="number" min={0} step="0.01"
+        <input key={`h-col-${reinicio}`} {...atributosCampo('horasColocacion', err)} type="number" min={0} step="0.01"
           defaultValue={0} className={`cifra ${entrada}`}
           style={{ ...estilo, borderColor: bordeCampo('horasColocacion', err, estilo.borderColor) }} />
         <MensajeError campo="horasColocacion" errores={err} />
