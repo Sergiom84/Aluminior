@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 export const numero = (n: number | string) => Number(n).toLocaleString('es-ES', { maximumFractionDigits: 8 })
 export const medida = (n: string | number | null) => n === null ? 'Sin medida' : `${numero(n)} mm`
 export const angulo = (n: string | null) => n === null ? 'Desconocido' : `${numero(n)}°`
-export const euros = (n: string | null) => n === null ? 'Sin valorar' : Number(n).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })
+export const euros = (n: string | null) => n === null ? 'Sin valorar' : Number(n).toLocaleString('es-ES', { style: 'currency', currency: 'EUR', useGrouping: 'always' })
 export function Tabla({ titulo, cabeceras, children }: { titulo: string; cabeceras: string[]; children: ReactNode }) {
   return <div className="overflow-x-auto rounded-md border" tabIndex={0} role="region" aria-label={`${titulo} desplazable`}
     style={{ borderColor: 'var(--al-border)' }}>

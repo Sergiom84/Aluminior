@@ -7,8 +7,7 @@ import { CopiarRevisionBoton } from './copiar-revision-boton.tsx'
 import { EliminarPresupuestoBoton } from './eliminar-presupuesto-boton.tsx'
 import { resolverDestinatarioPresupuesto } from '../_lib/destinatario'
 import { textoTotalListado } from '../_lib/listado-presupuestos.ts'
-
-const eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' })
+import { eur } from '../../../../lib/formato-importe.ts'
 
 function Destinatario({ fila }: { fila: FilaPresupuesto }) {
   const nombre = resolverDestinatarioPresupuesto({

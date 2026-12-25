@@ -1,7 +1,7 @@
 import type { FilaCoste } from '../../_lib/ficha/consulta.ts'
 import s from './ficha-articulo.module.css'
 
-const eur = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+const eur = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 4, useGrouping: 'always' })
 
 /** Pestaña `Coste > Coste`: coste por proveedor y acabado. */
 export function PestanaCoste({ costes }: { costes: FilaCoste[] }) {

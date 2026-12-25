@@ -4,10 +4,9 @@ import { eq, asc } from 'drizzle-orm'
 import { crearDb, schema } from '@aluminior/db'
 import { Shell } from '../../_components/shell.tsx'
 import { AnyadirLinea, BotonBorrarLinea, SelectorEstado } from './_components/anyadir-linea.tsx'
+import { eur } from '../../../../lib/formato-importe.ts'
 
 export const dynamic = 'force-dynamic'
-
-const eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' })
 
 export default async function DetallePedido({
   params,

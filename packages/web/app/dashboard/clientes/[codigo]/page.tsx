@@ -6,6 +6,7 @@ import { Shell } from '../../_components/shell.tsx'
 import { FormularioCliente } from '../_components/formulario.tsx'
 import { filtroClienteSeleccionado } from '../../presupuestos/_lib/busqueda-listado.ts'
 import { textoTotalListado } from '../../presupuestos/_lib/listado-presupuestos.ts'
+import { eur } from '../../../../lib/formato-importe.ts'
 
 export const dynamic = 'force-dynamic'
 
@@ -55,7 +56,6 @@ export default async function EditarCliente({
     .orderBy(desc(schema.presupuestos.numero))
     .limit(50)
 
-  const eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' })
   const fechaVisible = (fecha: string | Date) => {
     if (fecha instanceof Date) {
       const dia = String(fecha.getUTCDate()).padStart(2, '0')

@@ -5,7 +5,7 @@ import type { FilaPvp } from '../../_lib/ficha/consulta.ts'
 import { camposMetraje, type TipoMetraje } from '../../_lib/ficha/metraje.ts'
 import s from './ficha-articulo.module.css'
 
-const eur = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+const eur = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 4, useGrouping: 'always' })
 
 export interface DatosGeneral {
   tipoMetraje: string

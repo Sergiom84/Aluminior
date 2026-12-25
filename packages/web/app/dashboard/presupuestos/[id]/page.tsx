@@ -37,9 +37,9 @@ import { BannerArticulosFaltantes } from './_components/articulos-faltantes/arti
 import { leerFacturacion } from '../_lib/facturacion-presupuesto/index.ts'
 import { AceptarPresupuesto } from './_components/aceptar-presupuesto.tsx'
 import styles from './presupuesto-movil.module.css'
+import { eur } from '../../../../lib/formato-importe.ts'
 
 export const dynamic = 'force-dynamic'
-const eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' })
 
 export default async function DetallePresupuesto({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ pagina?: string }>

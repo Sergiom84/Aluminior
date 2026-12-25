@@ -10,8 +10,7 @@ import { BotonBorrarLinea } from './boton-borrar-linea.tsx'
 import { MiniaturaCerramiento } from './miniatura-cerramiento.tsx'
 import { EditarCerramiento, type DatosEdicionCerramiento } from './editar-cerramiento.tsx'
 import styles from '../presupuesto-movil.module.css'
-
-const eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' })
+import { eur } from '../../../../../lib/formato-importe.ts'
 
 export interface LineaDetalle {
   id: string

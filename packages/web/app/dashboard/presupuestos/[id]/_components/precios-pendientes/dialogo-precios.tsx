@@ -5,13 +5,13 @@ import { metrajeEnUnidad, type UnidadPrecioManual } from '@aluminior/core/precio
 import { DialogoDisenador } from '../disenador/dialogo-disenador.tsx'
 import { ponerPreciosLinea } from '../../../_lib/precios-manuales-action.ts'
 import type { LineaPendientePrecio, PiezaPendientePrecio } from '../../../_lib/precios-manuales/index.ts'
+import { eur } from '../../../../../../lib/formato-importe.ts'
 
 const UNIDAD: Record<string, { precio: string; cantidad: string }> = {
   ML: { precio: '€/metro', cantidad: 'm' },
   M2: { precio: '€/m²', cantidad: 'm²' },
   UD: { precio: '€/unidad', cantidad: 'ud' },
 }
-const eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' })
 const num = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 })
 
 type Destino = 'TARIFA' | 'OBRA'
