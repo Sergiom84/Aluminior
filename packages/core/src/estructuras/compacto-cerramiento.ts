@@ -83,19 +83,21 @@ export function tapajuntasModuloValido(valor: unknown): valor is TapajuntasModul
 
 /**
  * Compacto efectivo que recibe el motor de despiece para el módulo.
- * Sin acabado propio toma el de la ventana, como Productor (260504 de pruebas,
+ * Sin acabado propio toma el de la ventana (el del elemento antes que el general de
+ * la línea), como Productor (260673: cajón en K con general L; 260504 de pruebas,
  * 12/11/2026: ventana L con accesorios UNI da compacto, lamas y guías en L; 970 de
  * EMP0016: VS). El de accesorios solo se usa si la línea no tiene acabado.
  * Sin opciones guardadas no se suponen aquí: el despiece toma las predeterminadas
  * del catálogo (`EstructurasOpcOpciones`, 0033) o, sin él, lo declara incompleto.
  */
 export function compactoEfectivoModulo(
-  modulo: Pick<ModuloCerramiento, 'compacto'>,
+  modulo: Pick<ModuloCerramiento, 'compacto' | 'materiales'>,
   cerramiento: { acabadoCodigo?: string | null; acabadoAccesoriosCodigo?: string | null },
 ): CompactoLineaCatalogo | null {
   if (!modulo.compacto) return null
   const c = modulo.compacto
   const acabado = c.acabadoCodigo?.trim().toUpperCase() ||
+    modulo.materiales?.acabadoCodigo?.trim().toUpperCase() ||
     cerramiento.acabadoCodigo?.trim().toUpperCase() ||
     cerramiento.acabadoAccesoriosCodigo?.trim().toUpperCase() ||
     'UNI'
@@ -134,6 +136,7 @@ export function accesoriosEfectivosModulo(
   if (!modulo.tapajuntas) return [...tubos, ...mosquiteras]
   const t = modulo.tapajuntas
   const acabado = t.acabadoCodigo?.trim().toUpperCase() ||
+    modulo.materiales?.acabadoCodigo?.trim().toUpperCase() ||
     cerramiento.acabadoCodigo?.trim().toUpperCase() ||
     'UNI'
   return [...tubos, ...mosquiteras, {

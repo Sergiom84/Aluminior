@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  accesoriosEfectivosModulo,
   compactoEfectivoModulo,
   compactoModuloValido,
   indiceModuloCompacto,
@@ -92,6 +93,19 @@ describe('compactoEfectivoModulo', () => {
       {},
     )
     expect(c3?.acabado).toBe('UNI')
+  })
+
+  it('manda el acabado del elemento sobre el general de la linea (260673, 25/12/2026)', () => {
+    const c = compactoEfectivoModulo(
+      { compacto: { estructuraCodigo: 'com005', altoCajonMm: 155 }, materiales: { acabadoCodigo: 'K' } },
+      { acabadoCodigo: 'L' },
+    )
+    expect(c?.acabado).toBe('K')
+    const [tapajuntas] = accesoriosEfectivosModulo(
+      { tapajuntas: { estructuraCodigo: 'TAP' }, materiales: { acabadoCodigo: 'K' } },
+      { acabadoCodigo: 'L' },
+    )
+    expect(tapajuntas?.acabado).toBe('K')
   })
 
   it('pasa al despiece las guías de cada lado en mayúsculas y omite las vacías', () => {
