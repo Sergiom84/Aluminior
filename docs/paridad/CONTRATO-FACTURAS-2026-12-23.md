@@ -1,6 +1,6 @@
 # Contrato de facturas: origen, numeración y anticipos
 
-23/12/2026 · **Aprobado por Sergio el 23/12/2026**, con el albarán como documento propio. **F1 hecha en local** (apartado 10); la siguiente es F2. Tarea T2 del [relevo](../RELEVO-CODEX-2026-12-23.md).
+23/12/2026 · **Aprobado por Sergio el 23/12/2026**, con el albarán como documento propio. **F1 y F2 hechas y publicadas** (apartados 10 y 11); la siguiente es F3. Tarea T2 del [relevo](../RELEVO-CODEX-2026-12-23.md).
 
 Fuente: copia de la 0016 del 23/12, en solo lectura: 233 facturas de 2026, 182 albaranes, 13 pedidos, 693 presupuestos, 120 apuntes de cobro a cuenta y 233 vencimientos. Además, el manual de Productor (5.3.2 a 5.3.5). No se ha emitido ni modificado ningún documento.
 
@@ -152,3 +152,74 @@ Las cinco facturas se hicieron en la web local (presupuesto → albarán → fac
 **Decisiones de Sergio:** el despiece se lee de la línea del presupuesto; sin NIF se avisa, pero se puede emitir; F1 no permite deshacer ni borrar albaranes o facturas.
 
 **Hipótesis sin comprobar en Productor:** los textos «Pasar a albarán», «Crear albarán», «Facturar» y «Emitir factura»; que la factura tome los datos fiscales de la ficha del cliente y no del albarán; y qué estados del presupuesto permiten pasarlo. No se ha comparado la pantalla con Productor. El impreso y el cambio de descuento al facturar no están hechos.
+
+## 11. F2: cobros a cuenta y vencimiento, 25/12/2026
+
+**Esquema aprobado por Sergio, F2 hecha en local el 25/12/2026 y publicada el 26/12 (`763c2d5`).**
+
+### Resultado: la 260226, desde la interfaz
+
+| Dato | Productor | Aluminior |
+|---|---|---|
+| Base | 1.883,02 | 1.883,02 |
+| IVA 21 % | 395,43 | 395,43 |
+| Total | 2.278,45 | 2.278,45 |
+| Recibido a cuenta (09/11/2026) | 2.278,46 | 2.278,46 |
+| Vencimiento | 05/12/2026, −0,01 | 05/12/2026, −0,01 |
+
+- Recorrido: presupuesto, cobro, albarán y factura del 04/12/2026, con cliente ficticio. El cobro se apuntó una sola vez y se copió al albarán y a la factura. Al reabrir los tres documentos, los datos siguen iguales. Visto en escritorio y a 375 px.
+- **No prueba el cálculo de ventanas:** las dos líneas llevan PVP manual, 1.393,34 y 2 × 244,84, también en Productor. No se pusieron las horas ni el cajón de persiana de la descripción original.
+- Pruebas: core 1.309/1.309; db 56/56; web sin base 849/849; web con base 356/357, y la restante (herrajes, límite de 5 s) pasa al repetirla sola. Controles negativos: sin copiar los cobros al albarán caen 4 de 15; sin el bloqueo del documento, 2 de 15.
+
+### Publicación, 26/12/2026
+
+- Migración `0042` aplicada en Supabase con autorización de Sergio, antes del código: 43 de 43 registradas, tablas nuevas vacías, con RLS y sin acceso para `anon` ni `authenticated`. Siguen los 49 presupuestos y 137 líneas.
+- Respaldo previo: `export_datos/respaldos/supabase-antes-0042-20261226` (datos de `public` y registro de migraciones; restaurado en local sin diferencias).
+- Render en marcha con `763c2d5`. Comprobado solo leyendo: tres fichas de presupuesto con «Cobros a Cuenta», Albaranes y Facturas sin errores. No se creó ningún documento en producción.
+
+### Evidencia añadida (misma copia del 23/12)
+
+- De los 120 apuntes, 55 son originales: 28 en presupuesto, 6 en pedido, 9 en albarán y **12 directamente en la factura**. Los otros 65 son copias con el mismo importe y fecha, y ningún apunte se copia dos veces.
+- Tres de esos 12 tienen fecha posterior a la factura (dos en la 260099, uno en la 260227) y también rebajan el vencimiento.
+- `Vencimiento = total − recibido` se cumple en 232 de 233 facturas; la excepción es la 260232 (F4). Los 233 vencen un día después de la factura.
+- Todos los importes son positivos. Dos facturas tienen cobrado un céntimo más que el total: no se debe rechazar.
+- Casi todos los documentos llevan un solo apunte; tres llevan dos (un pedido y dos facturas).
+
+### Tablas
+
+`cobros_a_cuenta`
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| `id` | uuid | Clave |
+| `presupuesto_id`, `albaran_id`, `factura_id` | uuid | Exactamente una informada; no permite borrar el documento |
+| `fecha` | date | Obligatoria |
+| `importe` | numeric(14,2) | Mayor que 0 |
+| `origen_id` | uuid | Apunte del que se copió; único, para no copiarlo dos veces |
+| `creado_en`, `creado_por` | timestamptz, text | Como en F1 |
+
+`facturas_vencimientos`
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| `id` | uuid | Clave |
+| `factura_id` | uuid | Factura |
+| `orden` | integer | Único por factura; F2 crea solo el 1 |
+| `fecha` | date | Fecha de factura + 1 día |
+| `importe` | numeric(14,2) | Total − recibido; puede ser 0 o negativo |
+
+Las dos con RLS y sin acceso para `anon` ni `authenticated`. La migración crea además el vencimiento de las facturas que ya existan. No cambia columnas de otras tablas. «Recibido a cuenta» se suma de los apuntes, no se guarda aparte.
+
+### Comportamiento
+
+- Se apunta en el último documento de la cadena. Al crear el albarán y la factura, los apuntes se copian en la misma transacción.
+- Un cobro apuntado en la factura recalcula su vencimiento.
+- Base, IVA y total no cambian.
+
+- Un presupuesto con cobros no se puede eliminar hasta quitarlos.
+
+**Decisiones aprobadas por Sergio, no observadas en Productor:** un apunte original se puede eliminar mientras su documento no haya pasado al siguiente, y una copia no; `ABONADO` del presupuesto no crea ningún cobro, porque no guarda importe.
+
+**Hipótesis, sin observar en Productor:** impedir el borrado de un presupuesto con cobros.
+
+**Fuera de F2:** marcar vencimientos como cobrados, pedido (F3), anticipo facturado (F4) y copiar los cobros al copiar o revisar un presupuesto (Productor lo ofrece como opción `Copiar cobros a cuenta`; Aluminior no los copia).

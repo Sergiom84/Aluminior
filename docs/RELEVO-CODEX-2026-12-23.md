@@ -4,7 +4,7 @@ Encargo vigente. Objetivo de Sergio: que Aluminior genere los mismos presupuesto
 
 ## 1. Antes de tocar nada
 
-1. Carpeta `C:\Users\laral\Documents\Aluminior`, rama `fix/diez-presupuestos-diciembre-2026` (sale de `main` en `e938e63`; sin publicar). Comprueba `git status --short --branch` y `git log --oneline -3`.
+1. Carpeta `C:\Users\laral\Documents\Aluminior`, rama `main`, publicada (F2 en `763c2d5`, 26/12/2026). Subir a `main` despliega en Render: trabaja en una rama nueva. Comprueba `git status --short --branch` y `git log --oneline -3`.
 2. Lee `AGENTS.md`, la primera entrada de `docs/ESTADO-ACTUAL.md` y la línea 3 de `ROADMAP-PARIDAD-PRODUCTOR.md`. El detalle privado está en `export_datos/revision-231226/REVISION.md`: no se versiona ni se citan clientes.
 3. `PROMPT-GR1-OTRO-AGENTE.md` está sin seguimiento y es antiguo: no lo sigas ni lo borres.
 
@@ -33,7 +33,8 @@ También están hechos: puertas en `Diseño específico`, PVP manual al editar, 
 
 ### T3. Implementar facturas
 - **F1 HECHA en local, 23/12/2026:** cinco facturas iguales a Productor desde la interfaz. Resultado, PVP manuales e hipótesis en el [apartado 10 del contrato](paridad/CONTRATO-FACTURAS-2026-12-23.md). No repetir.
-- **Siguiente: F2**, cobros a cuenta sin factura y vencimiento; se acepta con la 260226. Presentar a Sergio el esquema antes de escribir la migración. Migración solo en las bases locales.
+- **F2 HECHA y publicada, 26/12/2026:** cobros a cuenta y vencimiento; la 260226 coincide con Productor. Migración `0042` ya en Supabase. Resultado en el [apartado 11 del contrato](paridad/CONTRATO-FACTURAS-2026-12-23.md). No repetir.
+- **Siguiente: F3**, pedido entre presupuesto y albarán; se acepta con la 260227 y la 260228 (contrato, apartado 8). Presentar a Sergio el esquema antes de escribir la migración. Migración solo en las bases locales.
 - Pruebas mínimas: albarán no facturable dos veces, altas simultáneas sin repetir ni saltar número, factura intacta si cambia el presupuesto o el cliente, y línea sin valorar que impide emitir.
 - La T3 completa, hecha cuando las diez facturas 260224–260233 se reproducen en local desde la interfaz con la misma base, IVA y total.
 
@@ -62,19 +63,11 @@ Consulta antes `docs/paridad/CAUSAS-CERRADAS.md`. Una regla solo entra si explic
 ### T8. Puertas guardadas con el fallo antiguo
 - Los `Diseño específico` de puertas guardados antes conservan marco de ventana y un precio menor. Preparar una consulta de solo lectura que los localice en producción; ejecutarla solo con permiso de Sergio. Se corrigen con `Restablecer catálogo` y rehaciendo el diseño, sin cambiar importes por detrás.
 
-### T9. Migración 0040 y publicación de la rama
-- **Estado:** pendiente. Aplicada solo en `aluminior_real_test` y `aluminior_test`. No se ha consultado qué migraciones tiene producción.
-- **Qué hace:** crea `albaranes`, `albaranes_lineas`, `facturas` y `facturas_lineas`, con RLS y sin acceso para `anon` ni `authenticated`. No modifica columnas ni datos existentes.
-- **Orden obligatorio:** primero la migración y después `main`. Render despliega `main` solo; sin las tablas fallan Albaranes, Facturas y la ficha de cada presupuesto.
-- **Decisión previa de Sergio:** al publicar, «Facturar» queda visible en producción. Las facturas de Aluminior son solo ensayo (contrato, apartado 7) y F1 no permite borrarlas. Recomendado: ocultar la emisión en producción antes de publicar. Hoy no existe ese interruptor.
-- **Pasos, cada escritura con permiso expreso de Sergio:**
-  1. En solo lectura, comparar `drizzle.__drizzle_migrations` de Supabase con `packages/db/migrations/meta/_journal.json`. Debe faltar únicamente la 0040; si falta otra o hay diferencias, parar.
-  2. Hacer respaldo de Supabase en `export_datos/respaldos/` y comprobar que se puede leer. No se versiona.
-  3. Aplicar con `npm run db:migrate`, que usa la `DATABASE_URL` del `.env` (Supabase). Confirmar antes el destino sin mostrar la clave.
-  4. Comprobar las cuatro tablas vacías, RLS activo y la 0040 registrada.
-  5. Integrar la rama en `main` y publicar. Comprobar en Render que el despliegue termina.
-  6. En la web publicada, abrir un presupuesto, Albaranes y Facturas, sin crear documentos.
-- **Vuelta atrás:** volver al despliegue anterior de Render; el código anterior no usa las tablas nuevas, que pueden quedarse. No borrarlas sin permiso.
+### T9. Migraciones y publicación — HECHA, 26/12/2026
+- Supabase tiene las 43 migraciones del repositorio (0000–0042) y `main` está publicado. No repetir.
+- «Facturar» es visible en producción. Las facturas de Aluminior son solo ensayo (contrato, apartado 7) y no se pueden borrar; no hay interruptor para ocultarla.
+- **Para la próxima migración, con permiso expreso de Sergio:** comparar el registro remoto con `_journal.json` en solo lectura, respaldar y comprobar el respaldo, `npm run db:migrate` (usa el `.env`, Supabase), comprobar, y después subir a `main`.
+- Último respaldo: `export_datos/respaldos/supabase-antes-0042-20261226` (datos de `public` y registro de migraciones; restaurado en local sin diferencias). En este PC no hay `pg_dump` 17, el que pide el servidor.
 - Para migrar en local, dar siempre la URL local explícita: el valor por defecto es producción.
 
 ## 4. Preguntas para el titular
@@ -85,16 +78,17 @@ Consulta antes `docs/paridad/CAUSAS-CERRADAS.md`. Una regla solo entra si explic
 
 ## 5. Entorno y comprobación
 
-- Docker `aluminior_pg_test` en `127.0.0.1:55433`: `aluminior_real_test` tiene los diez presupuestos (260001–260010), los cinco de F1 (260011–260015) y sus cinco albaranes y facturas; `aluminior_test` es para pruebas automáticas. **Los datos están en memoria y se pierden al parar el contenedor.**
+- Docker `aluminior_pg_test` en `127.0.0.1:55433`: `aluminior_real_test` se recreó el 25/12 con el catálogo completo y solo tiene la cadena de F2 (presupuesto, albarán y factura 260001, cliente ficticio `QAF2`); los documentos de F1 y del contraste ya no están; `aluminior_test` es para pruebas automáticas. **Los datos están en memoria y se pierden al parar el contenedor.**
 - Antes de arrancar la aplicación, mira si ya hay un servidor en el 3002: dos `next dev` a la vez estropean `.next`. La URL de un presupuesto usa su identificador interno, no su número.
 - Aplicación local: configuración `web-local-real` de `.claude/launch.json`, `http://127.0.0.1:3002`.
 - Compacto: Productor guarda el alto de la ventana. En Aluminior se teclea `Largo` + `AltoCajon`, con «Descontar del hueco» marcado.
 - El equipo tiene poca memoria: suites y tipos de uno en uno, con `--pool=threads --maxWorkers=1 --minWorkers=1`.
-- Última verificación, 23/12, tras F1: core 1.234/1.234; db 56/56; web 1.130/1.135 en la pasada completa, y las 5 restantes (límite de 5 s) pasan al repetir solos `linea-valorada` y `gastos`; tipos de core y web sin errores; arquitectura sin infracciones.
+- Verificación del 25/12, tras F2: core 1.309/1.309; db 56/56; web sin base 849/849; web con base 356/357, y la restante (herrajes, límite de 5 s) pasa sola; tipos sin errores; arquitectura sin infracciones.
+- Verificación anterior, 23/12, tras F1: core 1.234/1.234; db 56/56; web 1.130/1.135 en la pasada completa, y las 5 restantes (límite de 5 s) pasan al repetir solos `linea-valorada` y `gastos`; tipos de core y web sin errores; arquitectura sin infracciones.
 - Pruebas con base de datos: `TEST_DATABASE_URL` debe decir `localhost`, no `127.0.0.1`; si no, la conexión exige TLS y falla.
 - Cada entrega: prueba con control negativo, `npm run typecheck`, `npm run check:architecture`, recorrido en la interfaz con reapertura y actualización de estado, roadmap y este relevo.
 - July desde este equipo: `powershell -File C:\Users\laral\Documents\Memor-IA\apps\july\scripts\july.ps1 <orden>`. El MCP no conecta porque está configurado con `pwsh`, que no está instalado.
 
 ## 6. Mensaje para iniciar Codex
 
-> Continúa Aluminior en `C:\Users\laral\Documents\Aluminior`. Lee `AGENTS.md` y `docs/RELEVO-CODEX-2026-12-23.md` completos y sigue ese relevo. T1, T2 y la entrega F1 de T3 están hechas: lee también `docs/paridad/CONTRATO-FACTURAS-2026-12-23.md` y haz solo la entrega F2. Antes de escribir código o migraciones, enséñame el esquema de tablas. Los cambios de T1 y F1 están en esa rama con commit local, sin publicar; no repitas lo que figura como hecho. Trabaja en la rama indicada, sin publicar ni desplegar, y con migraciones solo en local. Comprueba cada resultado al céntimo contra Productor desde la interfaz y dime con claridad qué sale por cálculo, qué lleva PVP manual y qué no has podido verificar.
+> Continúa Aluminior en `C:\Users\laral\Documents\Aluminior`. Lee `AGENTS.md` y `docs/RELEVO-CODEX-2026-12-23.md` completos y sigue ese relevo. T1, T2 y las entregas F1 y F2 de T3 están hechas: lee también `docs/paridad/CONTRATO-FACTURAS-2026-12-23.md` y haz solo la entrega F3 (pedido entre presupuesto y albarán; se acepta con la 260227 y la 260228). Antes de escribir código o migraciones, enséñame el esquema de tablas. T1, F1 y F2 están publicadas en `main`, con las migraciones hasta la 0042 en Supabase; no repitas lo que figura como hecho. Trabaja en una rama nueva desde `main`, sin publicar ni desplegar, y con migraciones solo en local. Comprueba cada resultado al céntimo contra Productor desde la interfaz y dime con claridad qué sale por cálculo, qué lleva PVP manual y qué no has podido verificar.

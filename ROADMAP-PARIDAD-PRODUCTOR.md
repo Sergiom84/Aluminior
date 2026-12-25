@@ -311,7 +311,7 @@ antes de construir. Extraído no equivale a implementado o verificado.
 | Recepciones completas/parciales | Después — implementación pendiente | Depende del contrato de movimientos; conciliación de entregas y pendientes |
 | Facturas de compra | Después — contrato/implementación pendientes | Agrupar albaranes del mismo proveedor; línea de origen opcional, trazabilidad persistente por especificar |
 | Producción y optimización 1D | Reutilizado | Ampliar tras contrato de almacén; no reconstruir hojas ni inferir fabricación aceptada |
-| Documentos de venta/facturas/vencimientos | En curso — contrato aprobado; F1 hecha en local el 23/12/2026, F2 siguiente | [Contrato y resultado](docs/paridad/CONTRATO-FACTURAS-2026-12-23.md) |
+| Documentos de venta/facturas/vencimientos | En curso — contrato aprobado; F1 y F2 hechas y publicadas (F2, 26/12/2026), F3 siguiente | [Contrato y resultado](docs/paridad/CONTRATO-FACTURAS-2026-12-23.md) |
 | Cobros parciales, historial y reversión | Después — contrato/implementación pendientes, en serie | Depende de vencimientos; conciliación, idempotencia y permisos; fiscal/bancario requiere especificación propia |
 | PDF de presupuesto | Reutilizado: P.2 técnico | Aceptación comercial pendiente; no sustituye informes operativos |
 | Informes configurables | Después — contrato/implementación pendientes | Columnas, filtros, agrupaciones y totales sobre datos disponibles, con permisos |
