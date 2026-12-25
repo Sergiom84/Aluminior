@@ -4,6 +4,7 @@ import { crearDb } from '@aluminior/db'
 import { referenciaDocumento } from '@aluminior/core/facturacion'
 import { leerAlbaran } from '../../../../lib/facturacion/index.ts'
 import { EmitirDocumento } from '../../_components/documento-venta/emitir-documento.tsx'
+import { CobrosDocumento } from '../../_components/documento-venta/cobros-documento.tsx'
 import { FichaDocumentoVenta } from '../../_components/documento-venta/ficha.tsx'
 import { Shell } from '../../_components/shell.tsx'
 import { emitirFacturaAction } from '../../facturas/_lib/acciones.ts'
@@ -17,7 +18,7 @@ export default async function DetalleAlbaran({ params }: { params: Promise<{ id:
   const { cabecera, lineas, presupuesto, factura, nifFicha } = datos
   return <Shell moduloActivo="albaranes">
     <FichaDocumentoVenta titulo="Albaranes de Clientes. Detalle" volver="/dashboard/albaranes" documento={cabecera}
-      lineas={lineas} estado={factura ? 'FACTURADO' : 'PENDIENTE'}
+      lineas={lineas} cobros={<CobrosDocumento documento={{ tipo: 'albaran', id: cabecera.id }} />} estado={factura ? 'FACTURADO' : 'PENDIENTE'}
       origen={<Link href={`/dashboard/presupuestos/${presupuesto.id}`} style={{ color: 'var(--al-accent)' }}>
         Presupuesto {referenciaPresupuesto(presupuesto.numero, presupuesto.revision)}</Link>}
       acciones={factura

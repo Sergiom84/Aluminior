@@ -1,5 +1,6 @@
 import { asc, eq } from 'drizzle-orm'
 import { schema } from '@aluminior/db'
+import { copiarCobros, guardarVencimiento } from './cobros.ts'
 import { reservarNumero } from './numeracion.ts'
 import { copiaCliente, rechazo, type Db, type ResultadoEmision } from './tipos.ts'
 import { esquemaFactura } from './validar.ts'
@@ -41,6 +42,8 @@ export async function emitirFactura(db: Db, entrada: unknown, usuario: string): 
     await tx.insert(schema.facturasLineas).values(lineas.map(
       ({ id, albaranId: _albaran, lineaPresupuestoId: _linea, ...linea }) =>
         ({ ...linea, facturaId: factura!.id, lineaAlbaranId: id })))
+    await copiarCobros(tx, { tipo: 'albaran', id: a.id }, { tipo: 'factura', id: factura!.id }, usuario)
+    await guardarVencimiento(tx, factura!.id)
     return { ok: true, id: factura!.id, numero }
   })
 }

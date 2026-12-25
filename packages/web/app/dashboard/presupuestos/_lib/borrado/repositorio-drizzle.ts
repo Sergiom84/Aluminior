@@ -11,13 +11,15 @@ export function repositorioBorradoDrizzle(cliente: ClienteEscritura): Repositori
   return {
     async bloquear(presupuestoId) {
       const filas = (await cliente.execute<FilaBloqueada>(sql`
-        SELECT numero, revision, serie, estado FROM presupuestos
+        SELECT numero, revision, serie, estado,
+          EXISTS (SELECT 1 FROM cobros_a_cuenta WHERE presupuesto_id = presupuestos.id) AS "conCobros"
+        FROM presupuestos
         WHERE id = ${presupuestoId}
         FOR UPDATE
       `)) as unknown as FilaBloqueada[]
       const fila = filas[0]
       return fila ? { numero: Number(fila.numero), revision: Number(fila.revision),
-        serie: fila.serie, estado: fila.estado } : null
+        serie: fila.serie, estado: fila.estado, conCobros: fila.conCobros } : null
     },
     async borrar(presupuestoId) {
       const borradas = await cliente.delete(schema.presupuestos)

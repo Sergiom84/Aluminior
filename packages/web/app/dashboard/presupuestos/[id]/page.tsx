@@ -26,6 +26,7 @@ import { leerGastos } from '../_lib/gastos/index.ts'
 import { PaginaGastos } from './_components/pagina-gastos.tsx'
 import { PreferenciaMedidasPresupuesto } from './_components/disenador/preferencia-medidas.tsx'
 import { albaranDePresupuesto } from '../../../../lib/facturacion/index.ts'
+import { CobrosDocumento } from '../../_components/documento-venta/cobros-documento.tsx'
 import { PasoAlbaran } from './_components/paso-albaran.tsx'
 import { leerCatalogoUniones } from '../../../../lib/catalogo-uniones/leer.ts'
 import { codigosDibujables, leerCotasCatalogoDiseno } from '../_lib/estructuras/cotas-catalogo.ts'
@@ -240,6 +241,7 @@ export default async function DetallePresupuesto({ params, searchParams }: {
             </p>}
           </dl>
         </div>
+        <CobrosDocumento documento={{ tipo: 'presupuesto', id }} />
         <PestanasFicha activa={pagina} fichaHref={`/dashboard/presupuestos/${id}`} />
       </section>
     </Shell>

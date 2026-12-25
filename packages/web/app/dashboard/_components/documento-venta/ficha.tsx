@@ -11,9 +11,9 @@ type Linea = Omit<typeof schema.albaranesLineas.$inferSelect, 'albaranId' | 'lin
 const COLUMNAS = ['Artículo', 'Descripción', 'Referencia', 'Cdad.', 'Ancho(mm)', 'Alto(mm)', 'Precio', 'Dto', 'Total']
 
 /** Ficha de sólo lectura, común a albarán y factura. */
-export function FichaDocumentoVenta({ titulo, volver, documento: d, lineas, estado, acciones, origen }: {
+export function FichaDocumentoVenta({ titulo, volver, documento: d, lineas, estado, acciones, origen, cobros }: {
   titulo: string; volver: string; documento: Cabecera; lineas: readonly Linea[]
-  estado?: string; acciones?: ReactNode; origen: ReactNode
+  estado?: string; acciones?: ReactNode; origen: ReactNode; cobros: ReactNode
 }) {
   const domicilio = [d.clienteDireccion, [d.clienteCp, d.clientePoblacion].filter(Boolean).join(' '),
     d.clienteProvincia].filter(Boolean).join(', ')
@@ -73,6 +73,7 @@ export function FichaDocumentoVenta({ titulo, volver, documento: d, lineas, esta
             <dt>Total</dt><dd className="cifra">{importe(d.total)}</dd></div>
         </dl>
       </div>
+      {cobros}
     </section>
   )
 }

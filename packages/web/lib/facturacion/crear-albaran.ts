@@ -1,6 +1,7 @@
 import { asc, eq } from 'drizzle-orm'
 import { schema } from '@aluminior/db'
 import { notaPresupuesto, prepararCopiaPresupuesto } from '@aluminior/core/facturacion'
+import { copiarCobros } from './cobros.ts'
 import { codigoCerramiento } from './codigo-linea.ts'
 import { reservarNumero } from './numeracion.ts'
 import { copiaCliente, rechazo, type Db, type ResultadoEmision, type Tx } from './tipos.ts'
@@ -62,6 +63,7 @@ export async function crearAlbaran(db: Db, entrada: unknown, usuario: string): P
         precioUnitario: l.precioUnitario, descuento: l.descuento, descuento2: l.descuento2, total: l.total,
         pvpManual: l.pvpManual })),
     ])
+    await copiarCobros(tx, { tipo: 'presupuesto', id: p.id }, { tipo: 'albaran', id: albaran!.id }, usuario)
     if (p.estado === 'PENDIENTE') {
       await tx.update(schema.presupuestos).set({ estado: 'ACEPTADO' }).where(eq(schema.presupuestos.id, p.id))
     }
