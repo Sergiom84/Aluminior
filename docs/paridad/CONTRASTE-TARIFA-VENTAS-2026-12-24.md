@@ -60,8 +60,8 @@ como regla.
 
 ## Pendiente
 
-1. Aplicar 92,48 en Supabase, con autorización expresa: una fila, solo si sigue en 78,91,
-   marcada `de_usuario`. Marcha atrás: devolverla a 78,91.
+1. Hecho el 25/12: 92,48 aplicado en Supabase con autorización de Sergio (marcado `de_usuario`).
+   Marcha atrás: devolverlo a 78,91.
 2. Exportar `ArticulosPVP` de la misma copia del 24/12: resuelve de una vez los demás
    acabados de `COM009` y cualquier otro cambio sin ventas.
 3. La base local vive en memoria y se vacía al parar Docker: tras recargarla hay que
