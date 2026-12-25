@@ -11,6 +11,7 @@ const OPCIONES_APERTURA = [
   { valor: 'hoja:2', etiqueta: '1 Hoja · Practicable izquierda' },
   { valor: 'hoja:5', etiqueta: '1 Hoja · Oscilobatiente derecha' },
   { valor: 'hoja:6', etiqueta: '1 Hoja · Oscilobatiente izquierda' },
+  { valor: 'pareja:7', etiqueta: '2 Hojas · Practicables' },
   { valor: 'pareja:8', etiqueta: '2 Hojas · Oscilobatiente derecha (2O)' },
   { valor: 'pareja:9', etiqueta: '2 Hojas · Oscilobatiente izquierda' },
 ] as const

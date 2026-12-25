@@ -36,12 +36,15 @@ const alMultiplo = (mm: number, multiploCm: number | null) => {
 
 /** Superficie facturable en M2, con 2 decimales. */
 export function metrajeSuperficie(anchoMm: number, altoMm: number, regla: ReglaMetrajeSuperficie): Decimal {
-  if (!Number.isInteger(anchoMm) || !Number.isInteger(altoMm) || anchoMm <= 0 || altoMm <= 0) {
+  if (!Number.isFinite(anchoMm) || !Number.isFinite(altoMm) || anchoMm <= 0 || altoMm <= 0) {
     throw new Error(`medidas no válidas para metraje por M2: ${anchoMm} x ${altoMm}`)
   }
   const ancho = alMultiplo(anchoMm, regla.multiploAnchoCm)
   const alto = alMultiplo(altoMm, regla.multiploLargoCm)
-  const superficie = multiplicarDecimal(multiplicarDecimal(String(ancho), String(alto), 0), '0.000001', ESCALA_METRAJE_SUPERFICIE)
+  // El documento admite medios milímetros. Conserva la precisión de las
+  // medidas antes del redondeo de superficie, también sin múltiplos.
+  const superficie = multiplicarDecimal(
+    multiplicarDecimal(ancho.toFixed(6), alto.toFixed(6), 12), '0.000001', ESCALA_METRAJE_SUPERFICIE)
   const minimo = regla.minimo?.trim()
   if (minimo && compararDecimal(minimo, '0') > 0 && compararDecimal(superficie, minimo) < 0) {
     return normalizarDecimal(minimo, ESCALA_METRAJE_SUPERFICIE)

@@ -112,7 +112,7 @@ export async function valorarConCatalogo(
     vidrio: entrada.vidrioCodigo, acabado, acabadoAccesorios: entrada.acabadoAccesoriosCodigo || 'UNI', opcionesGuardadas: guardadas,
     compacto: entrada.compacto ?? null, accesorios: entrada.accesorios ?? [], cotas,
     minutosFabricacionAdicionales: minutosDeHoras(entrada.horasFabricacion), minutosColocacion: minutosDeHoras(entrada.horasColocacion),
-    preciosManuales: entrada.preciosManuales,
+    preciosManuales: entrada.preciosManuales, contorno: entrada.contorno,
   })
 
   const codigos = [...new Set(resultado.filas.map(f => f.articulo))]

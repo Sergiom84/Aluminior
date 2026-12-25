@@ -3,7 +3,7 @@
 import React from 'react'
 import type { PlantillaDiseno } from '@aluminior/core/estructuras'
 
-export type VistaDisenador = 'catalogo' | 'propiedades' | 'herraje' | 'acristalamiento'
+export type VistaDisenador = 'catalogo' | 'propiedades' | 'tapajuntas' | 'herraje' | 'acristalamiento'
 
 /**
  * Barra superior del configurador: recuento, vista de la barra inferior
@@ -12,8 +12,10 @@ export type VistaDisenador = 'catalogo' | 'propiedades' | 'herraje' | 'acristala
  */
 export function BarraDisenador({
   elementos, vista, onVista, uniones = 0, unionesSinConfigurar = 0, unionActiva = false, onUniones = null,
-  medidas, preparada, onColocarDerecha, onColocarDebajo, onMedidas, onDeshacer, onRehacer,
+  medidas, preparada, onColocarDerecha, onColocarDebajo, onMedidas, onDeshacer, onRehacer, hayTapajuntas = false,
 }: {
+  /** El catálogo ofrece tapajuntas para rodear el conjunto. */
+  hayTapajuntas?: boolean
   onMedidas?: () => void
   elementos: number
   vista: VistaDisenador
@@ -44,6 +46,8 @@ export function BarraDisenador({
             : 'Añade dos o más elementos para configurar sus uniones'}>
           Uniones{uniones > 0 ? ` (${uniones})` : ''}
         </button>
+        <button type="button" aria-pressed={vista === 'tapajuntas'} disabled={elementos === 0 || !hayTapajuntas}
+          onClick={() => onVista('tapajuntas')}>Tapajuntas</button>
         <button type="button" aria-pressed={vista === 'herraje'} disabled={elementos === 0}
           onClick={() => onVista('herraje')}>Opc.Herraje</button>
         <button type="button" disabled>Cargos Adic.</button>

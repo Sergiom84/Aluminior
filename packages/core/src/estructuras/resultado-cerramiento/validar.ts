@@ -1,6 +1,7 @@
 import { compararDecimal, normalizarDecimal, sumarDecimal } from '../../precios/decimal.ts'
 import { configuracionTieneFiExplicito, esConfiguracionCerramiento } from '../cerramiento.ts'
 import { CATALOGO_SNAPSHOT } from '../catalogo-uniones.ts'
+import { ID_TAPAJUNTAS_CONJUNTO } from '../tapajuntas-conjunto.ts'
 import { decimal, objeto, tarifa, texto, textoNullable, unicos, variante } from './campos.ts'
 import { esHerraje, esPartida, esPieza, esRanura } from './validar-piezas.ts'
 import { esOrigenSinUnion } from './sin-union.ts'
@@ -72,6 +73,9 @@ export function esResultadoCerramiento(v: unknown): v is ResultadoCerramientoV1 
   const geometria = [
     ...v.configuracion.modulos.map(m => ({ tipo: 'MODULO', id: m.id, codigo: m.estructuraCodigo })),
     ...v.configuracion.uniones.map(u => ({ tipo: 'UNION', id: u.id, codigo: u.codigo })),
+    // El tapajuntas del conjunto es un elemento más del GRUPO, con identidad reservada.
+    ...(v.configuracion.tapajuntas
+      ? [{ tipo: 'MODULO', id: ID_TAPAJUNTAS_CONJUNTO, codigo: v.configuracion.tapajuntas.estructuraCodigo }] : []),
   ]
   if (geometria.some(g => !texto(g.id)) || v.origenes.length !== geometria.length ||
     !unicos(v.origenes, o => [o.origen.tipo, o.origen.id])) return false

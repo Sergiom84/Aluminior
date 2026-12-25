@@ -5,6 +5,7 @@ import { useCallback, useRef } from 'react'
 import { avisosLegibles } from './avisos-legibles.ts'
 import { useEdicionLineaActiva } from './edicion-linea-activa.tsx'
 import { EditarArticulo } from './editar-articulo'
+import { ELEMENTOS_SUELTOS_CON_CARGO } from '../../_lib/articulos/elemento-suelto'
 import { BotonBorrarLinea } from './boton-borrar-linea.tsx'
 import { MiniaturaCerramiento } from './miniatura-cerramiento.tsx'
 import { EditarCerramiento, type DatosEdicionCerramiento } from './editar-cerramiento.tsx'
@@ -28,6 +29,7 @@ export interface LineaDetalle {
   total: string | null
   valoracionCompleta: boolean
   avisoValoracion: string | null
+  pvpManual?: boolean
 }
 
 export interface PiezaDetalle {
@@ -114,6 +116,7 @@ export function LineaPresupuesto({
           ) : (
             <>
               {eur.format(Number(l.precioUnitario))}
+              {l.pvpManual && <div className="text-[10px]" style={{ color: 'var(--al-text-muted)' }}>PVP manual</div>}
               {l.avisoValoracion && <div className="text-[10px] uppercase" style={{ color: 'var(--al-warn)' }}>con avisos</div>}
             </>
           )}
@@ -148,7 +151,10 @@ export function LineaPresupuesto({
       )}
       {editando && esArticuloEditable && <tr><td colSpan={12} className={`${styles.editorCell} p-3`}>
         <EditarArticulo presupuestoId={presupuestoId} lineaId={l.id} cantidad={l.cantidad}
-          referencia={l.referencia} onCancelar={cerrarEditor} />
+          referencia={l.referencia} onCancelar={cerrarEditor}
+          pendientePrecio={!l.valoracionCompleta && l.precioUnitario === null && l.total === null}
+          revalorable={!l.valoracionCompleta && l.precioUnitario === null && l.total === null &&
+            Boolean(l.articuloCodigo && ELEMENTOS_SUELTOS_CON_CARGO.includes(l.articuloCodigo))} />
       </td></tr>}
       {despiece.length > 0 && (
         <tr className="border-b" style={{ borderColor: 'var(--al-border)' }}>

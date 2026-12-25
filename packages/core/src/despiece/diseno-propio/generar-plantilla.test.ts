@@ -149,7 +149,7 @@ describe('plantilla de un diseño propio de fijo', () => {
     ['hoja que no va a inglete', [marco(), hoja(1, 0, 1, { cortes: [3, 3, 3, 3] })], false],
     ['accesorio de diseño CE', [marco(), hoja(1, 0, 1, { accesorios: ['CE'] })], false],
     ['hoja de tipo 8', [marco(), travesano(1, 'VI'), hueco(2, 1, 1), hueco(3, 1, 2), hoja(4, 2, 8), hoja(5, 3, 8)], false],
-    ['pareja de hojas de tipo 7', [marco(), travesano(1, 'VI', { invisible: true }), hueco(2, 1, 1), hueco(3, 1, 2), hoja(4, 2, 7), hoja(5, 3, 7)], false],
+    ['pareja de hojas de tipo 15', [marco(), travesano(1, 'VI', { invisible: true }), hueco(2, 1, 1), hueco(3, 1, 2), hoja(4, 2, 15), hoja(5, 3, 15)], false],
     ['conjunto de hojas sin regla', [marco(), travesano(1, 'VI', { invisible: true }), hueco(2, 1, 1), hueco(3, 1, 2), hoja(4, 2, 8)], false],
     ['conjunto de hojas sin regla', [marco(), travesano(1, 'HA', { invisible: true }), hueco(2, 1, 1), hueco(3, 1, 2), hoja(4, 2, 8), hoja(5, 3, 8)], false],
     ['conjunto de hojas sin regla', [marco(), travesano(1, 'VI', { invisible: true }), hueco(2, 1, 1), hueco(3, 1, 2), hoja(4, 3, 8), hoja(5, 2, 8)], false],

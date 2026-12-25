@@ -1,7 +1,7 @@
 import { opcionesAcristalamientoDeSerie } from './acristalamiento-serie.ts'
 import { partidasValoracion } from './partidas-valoracion.ts'
 import type { PartidaValoracionCerramiento } from '@aluminior/core/estructuras'
-import type { AccesorioLineaCatalogo, CompactoLineaCatalogo, FilaPlantillaCatalogo } from '@aluminior/core/despiece'
+import type { AccesorioLineaCatalogo, CompactoLineaCatalogo, EntradaLineaCatalogo, FilaPlantillaCatalogo } from '@aluminior/core/despiece'
 import { resolverMaterialesEstructura } from './materiales-estructura.ts'
 import { incidenciaPrecioEnTabla, lineaValorable, precioConComision, type PiezaSinPrecio, type PrecioManual } from '@aluminior/core/precios'
 import { leerCatalogoPreciosTabla } from '../precios-tabla/index.ts'
@@ -56,6 +56,8 @@ export interface EntradaValoracionEstructura {
    * sustituye a la de catálogo. Solo la valora el catálogo de despiece completo.
    */
   plantillaPropia?: readonly FilaPlantillaCatalogo[]
+  /** Tapajuntas que rodea un conjunto: se corta por tramos; solo catálogo completo. */
+  contorno?: EntradaLineaCatalogo['contorno']
 }
 
 export type ResultadoValoracionEstructura =

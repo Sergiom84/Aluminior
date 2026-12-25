@@ -64,6 +64,8 @@ export async function leerNombresDescripcion(
     const acabadoPropio = texto(modulo.materiales?.acabadoCodigo)
     if (acabadoPropio) acabados.add(acabadoPropio)
   }
+  const conjunto = texto(entrada.configuracion.tapajuntas?.estructuraCodigo)
+  if (conjunto) estructuras.add(conjunto)
   const acabado = texto(entrada.acabadoCodigo)
   if (acabado) acabados.add(acabado)
 

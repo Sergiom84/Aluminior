@@ -5,7 +5,7 @@
  * Alcance demostrado contra el catálogo y los documentos reales: marco normal
  * o de puerta recto con travesaños de marco (equidistantes o a cota fija, anidados),
  * vidrio por hueco, barrotillo interior, hojas abatibles u oscilobatientes
- * sueltas, la pareja de dos hojas con una oscilobatiente y el fijo con el lado
+ * sueltas, parejas practicables u oscilobatientes y el fijo con el lado
  * superior inclinado (`inclinado.ts`). Lo demás se devuelve como no soportado:
  * nunca se inventa una plantilla.
  */

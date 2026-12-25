@@ -19,8 +19,14 @@ describe('metraje por M2', () => {
     expect(metrajeSuperficie(1000, 1201, { ...sinRegla, multiploLargoCm: 10 })).toBe('1.30')
   })
 
-  it('rechaza medidas que no son enteros positivos', () => {
+  it('admite medios milímetros de los compactos de un conjunto', () => {
+    expect(metrajeSuperficie(1048, 1729.5, sinRegla)).toBe('1.81')
+    expect(metrajeSuperficie(1049, 1729.5, { multiploAnchoCm: 5, multiploLargoCm: 5, minimo: '1.5' })).toBe('1.84')
+  })
+
+  it('rechaza medidas negativas, nulas o no finitas', () => {
     expect(() => metrajeSuperficie(0, 1000, sinRegla)).toThrow()
-    expect(() => metrajeSuperficie(1000.5, 1000, sinRegla)).toThrow()
+    expect(() => metrajeSuperficie(-1000, 1000, sinRegla)).toThrow()
+    expect(() => metrajeSuperficie(Infinity, 1000, sinRegla)).toThrow()
   })
 })

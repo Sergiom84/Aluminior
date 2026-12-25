@@ -9,6 +9,7 @@ import { resolverGeometriaComposicion } from './geometria-composicion.ts'
 import { materialesModuloValidos, materialesUnionValidos } from './materiales-cerramiento.ts'
 import { tipoUnionValido } from './tipo-union.ts'
 import { invisibleValido } from './elemento-invisible.ts'
+import { ID_TAPAJUNTAS_CONJUNTO, tapajuntasConjuntoValido } from './tapajuntas-conjunto.ts'
 import { anclajesV3Validos, VERSION_COMPOSICION_CERRAMIENTO } from './composicion-cerramiento.ts'
 import type { ConfiguracionCerramiento } from './cerramiento.ts'
 import { estructuraSinDibujo } from './sin-dibujo.ts'
@@ -36,6 +37,8 @@ export function esConfiguracionCerramiento(
       candidato.uniones.length !== candidato.modulos.length - 1 ||
       (Object.hasOwn(candidato, 'repartoUniones') && candidato.repartoUniones !== 'PIEZAS') ||
       !preciosManualesValidos(candidato.preciosManuales) ||
+      (candidato.tapajuntas !== undefined && (candidato.version !== VERSION_COMPOSICION_CERRAMIENTO ||
+        !tapajuntasConjuntoValido(candidato.tapajuntas))) ||
       !acabadoAccesoriosValido(candidato.acabadoAccesoriosCodigo)) return false
   const modulosValidos = candidato.modulos.every((modulo) => {
     if (!modulo || typeof modulo.id !== 'string' || typeof modulo.estructuraCodigo !== 'string' ||
@@ -75,5 +78,6 @@ export function esConfiguracionCerramiento(
   const versionCoherente = candidato.version === VERSION_COMPOSICION_CERRAMIENTO
     ? anclajesV3Validos(candidato.modulos, candidato.uniones)
     : candidato.version === 1 || candidato.modulos.some((modulo) => Object.hasOwn(modulo, 'fiMm'))
-  return modulosValidos && unionesValidas && versionCoherente && new Set(ids).size === ids.length
+  return modulosValidos && unionesValidas && versionCoherente && new Set(ids).size === ids.length &&
+    !ids.includes(ID_TAPAJUNTAS_CONJUNTO)
 }

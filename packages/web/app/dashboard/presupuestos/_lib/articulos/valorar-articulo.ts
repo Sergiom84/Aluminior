@@ -1,13 +1,12 @@
 import { and, eq } from 'drizzle-orm'
-import { crearDb, schema } from '@aluminior/db'
+import { schema } from '@aluminior/db'
 import { ARTICULO_MANO_OBRA_COMPACTO } from '@aluminior/core/despiece'
 import {
   ESCALA_PVP_CATALOGO, metrajeSuperficie, multiplicarDecimal, normalizarAcabado, normalizarDecimal, resolverPorAcabado, sumarDecimal,
 } from '@aluminior/core/precios'
 import { leerPrecioTablaArticulo } from '../precios-tabla/index.ts'
 import { minutosElementoSuelto } from './elemento-suelto.ts'
-
-type Db = ReturnType<typeof crearDb>
+import type { ClienteEscritura as Db } from '../cliente-db.ts'
 
 export interface FilaPrecioArticulo {
   acabadoCodigo: string
@@ -142,9 +141,9 @@ export async function valorarArticulo(
   // Las persianas sueltas contrastadas usan los múltiplos y el mínimo de su ficha, como las mosquiteras.
   const minutosMontaje = articulo.tipoMetraje === 'M2' ? minutosElementoSuelto(entrada.codigo, articulo.familiaCodigo) : null
   const superficieAdmitida = minutosMontaje !== null
-  const medidasEnterasPositivas = typeof entrada.anchoMm === 'number' && Number.isInteger(entrada.anchoMm) && entrada.anchoMm > 0
-    && typeof entrada.altoMm === 'number' && Number.isInteger(entrada.altoMm) && entrada.altoMm > 0
-  if ((articulo.tipoMetraje === 'ML' || articulo.tipoMetraje === 'M2') && !(superficieAdmitida && medidasEnterasPositivas)) {
+  const medidasPositivas = typeof entrada.anchoMm === 'number' && Number.isFinite(entrada.anchoMm) && entrada.anchoMm > 0
+    && typeof entrada.altoMm === 'number' && Number.isFinite(entrada.altoMm) && entrada.altoMm > 0
+  if ((articulo.tipoMetraje === 'ML' || articulo.tipoMetraje === 'M2') && !(superficieAdmitida && medidasPositivas)) {
     return {
       ok: true,
       descripcion: articulo.descripcion,

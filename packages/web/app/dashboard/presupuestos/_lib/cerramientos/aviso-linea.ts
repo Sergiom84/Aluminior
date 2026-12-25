@@ -11,7 +11,7 @@
  *   correderas sí avisa y sí cambia el precio: es otro aviso, «no cabe en la serie», y se ve.
  * Un mismo texto en varios elementos se escribe una vez con todos ellos.
  */
-import { CODIGO_SIN_PRECIO } from '@aluminior/core/estructuras'
+import { CODIGO_SIN_PRECIO, ID_TAPAJUNTAS_CONJUNTO } from '@aluminior/core/estructuras'
 
 interface OrigenConDiagnosticos {
   origen: { tipo: string; id: string }
@@ -42,7 +42,11 @@ export function avisoVisibleLinea(origenes: readonly OrigenConDiagnosticos[], no
       grupos.set(clave, g)
     }
   }
-  const notas = [...grupos.values()].map((g) => `${g.tipo} ${g.ids.join(', ')}: ${g.detalle}`)
+  const notas = [...grupos.values()].map((g) => {
+    const quien = g.ids.length === 1 && g.ids[0] === ID_TAPAJUNTAS_CONJUNTO
+      ? 'Tapajuntas del conjunto' : `${g.tipo} ${g.ids.join(', ')}`
+    return `${quien}: ${g.detalle}`
+  })
   notas.push(...notasExtra)
   return notas.length ? [...new Set(notas)].join('; ') : null
 }

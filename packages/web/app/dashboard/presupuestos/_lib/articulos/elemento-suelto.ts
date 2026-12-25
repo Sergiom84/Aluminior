@@ -16,6 +16,8 @@ export const FAMILIAS_ELEMENTO_SUELTO = ['052', '053'] as const
 const MINUTOS_PERSIANA: Readonly<Record<string, number>> = { COM005: 15, COM009: 15, COM017: 0 }
 
 export const PERSIANAS_SUELTAS: readonly string[] = Object.keys(MINUTOS_PERSIANA)
+/** Modelos M2 que admiten un cargo VARIOS en la entrada de artículos. */
+export const ELEMENTOS_SUELTOS_CON_CARGO: readonly string[] = [...PERSIANAS_SUELTAS, 'PSM001', 'PSM002', 'PSM003']
 
 /** Minutos de montaje del elemento suelto, o null si no tiene valoración contrastada. */
 export function minutosElementoSuelto(codigo: string, familia: string | null): number | null {

@@ -43,6 +43,9 @@
 .al-designer-measure-mm > small { grid-column: 1 / -1; max-width: 22ch; }
 /* El hueco del vidrio enseña entero el código general que hereda. */
 .al-panel-fila .al-designer-measure input[aria-label='Vidrio del elemento'] { width: 190px; text-align: left; }
+/* Pestaña «Tapajuntas»: cada lado es una casilla con su nombre. */
+.al-tapajuntas-lado { display: flex; align-items: center; gap: 6px; min-height: 30px; font-size: 12px; }
+.al-panel-elemento .al-tapajuntas-lado input[type='checkbox'] { width: 18px; height: 18px; }
 @media (max-width: 620px) {
   /* Un campo por fila: dos columnas cortaban los desplegables por la derecha. */
   .al-panel-elemento > .al-panel-fila, .al-panel-elemento .al-complementos { display: grid; grid-template-columns: minmax(0, 1fr); grid-column: 1 / -1; min-width: 0; }

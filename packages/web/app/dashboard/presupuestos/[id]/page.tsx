@@ -170,7 +170,9 @@ export default async function DetallePresupuesto({ params, searchParams }: {
         {p.estado === 'PENDIENTE' && <div className="al-ficha-edit">
           <EditarCabecera datos={{ presupuestoId: id, clienteCodigo: p.clienteCodigo,
             clienteNombre: cliente?.nombre ?? null, potencialCodigo: p.potencialCodigo, nombreLibre: p.nombreLibre,
-            obraTexto: p.obraTexto, formaPago: p.formaPago, observaciones: p.observaciones }} />
+            obraTexto: p.obraTexto, formaPago: p.formaPago, observaciones: p.observaciones,
+            ...([p.descuentoPp, p.recargoEquivalencia, p.retencion].every(valor => valor === null || Number(valor) === 0)
+              ? { descuento: p.descuento } : {}) }} />
         </div>}
 
         {gastos ? <PaginaGastos datos={{ presupuestoId: id, ...gastos,

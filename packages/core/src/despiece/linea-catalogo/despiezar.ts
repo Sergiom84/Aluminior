@@ -18,6 +18,7 @@ import { buscarPrecioManual, tarifaConPrecioManual, type PiezaSinPrecio } from '
 import { despiezarAccesoriosVentana, despiezarCompacto } from './compacto.ts'
 import { despiezarDiseno } from './diseno.ts'
 import { despiezarEstandar } from './estandar.ts'
+import { despiezarTapajuntasContorno } from './tapajuntas-contorno.ts'
 import { marcarMetrajeSimple } from './metraje-simple.ts'
 import { fila } from './parcial.ts'
 import type { CatalogoLinea, EntradaLineaCatalogo, ResultadoLineaCatalogo } from './tipos.ts'
@@ -35,9 +36,11 @@ export function despiezarLineaCatalogo(catalogo: CatalogoLinea, entrada: Entrada
   if (!plantilla.length) return { filas: [], importe: null, incidencias: [`estructura ${entrada.estructura} sin plantilla`], avisos: [] }
 
   const conDiseno = plantilla.filter(f => f.id !== 0)
-  const parcial = conDiseno.length
-    ? despiezarDiseno(catalogo, entrada, serie, conDiseno)
-    : despiezarEstandar(catalogo, entrada, plantilla)
+  const parcial = entrada.contorno
+    ? despiezarTapajuntasContorno(catalogo, entrada.contorno.accesorio, entrada.contorno.tramos)
+    : conDiseno.length
+      ? despiezarDiseno(catalogo, entrada, serie, conDiseno)
+      : despiezarEstandar(catalogo, entrada, plantilla)
   const { filas, incidencias, avisos } = parcial
   const ventana = { anchoMm: entrada.anchoMm, altoMm: entrada.altoMm }
   for (const accesorio of [

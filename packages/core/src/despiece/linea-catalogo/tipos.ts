@@ -124,6 +124,15 @@ export interface AccesorioLineaCatalogo {
   opciones: readonly string[]
 }
 
+export type LadoContorno = 'superior' | 'derecha' | 'inferior' | 'izquierda'
+
+/** Lado recto del contorno de un conjunto; cada extremo es esquina saliente (1) o entrante (-1). */
+export interface TramoContorno {
+  lado: LadoContorno
+  largoMm: number
+  esquinas: readonly [1 | -1, 1 | -1]
+}
+
 /** Compacto de persiana de la línea. */
 export interface CompactoLineaCatalogo extends AccesorioLineaCatalogo {
   altoCajonMm: number
@@ -170,6 +179,8 @@ export interface EntradaLineaCatalogo {
   compacto?: CompactoLineaCatalogo | null
   /** Mosquitera y tapajuntas de la línea. */
   accesorios?: readonly AccesorioLineaCatalogo[]
+  /** Tapajuntas que rodea un conjunto: la línea es solo él, cortado por tramos. */
+  contorno?: { accesorio: AccesorioLineaCatalogo; tramos: readonly TramoContorno[] }
   /** Precios que el operador puso a piezas sin PVP; nunca sustituyen un PVP existente. */
   preciosManuales?: readonly PrecioManual[]
 }
@@ -190,6 +201,8 @@ export interface FilaDespieceCatalogo {
   importe: number | null
   /** Metraje en precisión simple: cambia hacia dónde va el medio céntimo. */
   metrajeSimple?: true
+  /** ML con el largo exacto, sin redondear a centímetros (`FilaValorable`). */
+  metrajeExacto?: true
   /** El precio lo puso el operador: la tarifa no tenía PVP. */
   precioManual?: true
 }

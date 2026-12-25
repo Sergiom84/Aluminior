@@ -28,7 +28,7 @@ De izquierda a derecha:
 | 1 | Ojo | `Escaparate de ventanas` | Muestra en el panel inferior el catálogo de estructuras para arrastrar al lienzo | Explicado |
 | 2 | Dos paneles (uno naranja) | Propiedades del cerramiento | Cambia el panel inferior a las pestañas de propiedades; abre en `Elemento seleccionado` | Explicado |
 | 3 | Cuadro dividido con trazo azul | Seleccionar la siguiente unión | Selecciona la unión siguiente del conjunto y lleva a la pestaña `Unión` | Explicado |
-| 4 | Cuadro dentro de cuadro | `Insertar tapajuntas cerramientos` | Pendiente: Sergio lo confirma con el operador | Nombre explicado |
+| 4 | Cuadro dentro de cuadro | `Insertar tapajuntas cerramientos` | Pone un tapajuntas alrededor del conjunto entero; queda como un elemento más del `GRUPO` (ver «Tapajuntas del conjunto») | Explicado por los datos; botón sin observar en pantalla |
 | 5 | Persiana (lamas horizontales) | Insertar compacto | Con un hueco seleccionado, abre `Compacto / Registro para el Cerramiento` | Explicado |
 
 Los botones 1 y 2 alternan el contenido del mismo panel inferior: escaparate
@@ -473,6 +473,8 @@ seleccionada) contiene:
 ancho completo. La regla sale de diseños guardados, no de operar ese diálogo:
 [lado inclinado](EVIDENCIA-LADO-INCLINADO-2026-12-23.md).
 
+**Estado en Aluminior, 25/12/2026.** El botón `Diseño específico` queda deshabilitado cuando el modelo no permite generar la plantilla inicial. Segunda pasada del 25/12: se admite ahora la pareja practicable de tipo 7 del catálogo, incluidos 2FL y sus tres cristales editables. La plantilla inicial reproduce el despiece agregado y el precio de catálogo; el cambio de apertura a oscilobatiente derecha y los barrotillos se contrastaron con el desglose del 260654 y se guardaron en la ficha QA. Verificado en escritorio y viewport móvil 390×844. La edición de curvas y los modelos no admitidos siguen pendientes. Se reprodujeron los dos `03V` inclinados y la puerta `1PFS` del 260663 mediante la interfaz, con cotas acreditadas, y cuadró la base de 1.554,00 €.
+
 ### Diseño V3 observado el 13/11/2026 (empresa de pruebas, presupuesto 260507)
 
 **Observado** por visión en la 0017 con un fijo `0` de 1.200 × 1.200,
@@ -655,10 +657,28 @@ hipótesis.
 | Vidrio | Sí: familia 050 | Búsqueda por código y descripción |
 | Acabado | Sí: 18 acabados | Sí (18/11/2026, publicado `d407051`): `Acabado` y `Aca. Acc.` propios en `Elemento seleccionado` y en la unión, por defecto «Según línea»; se aplican con `Actualizar` o a modelos iguales. Cada origen se valora con su acabado y su `Acabado2`, y la descripción del `GRUPO` dice el color de cada elemento (la unión no entra en ella: Productor escribe su color solo en la fila hija, `Lin 406280` «… EN COLOR L. BLANCO», y ninguna de las 176 descripciones de `GRUPO` de la copia nombra la unión). Caso real: 260289, `PSU006` en `L` dentro de un mirador en `VS` (2 de 231 `GRUPO` de la copia mezclan acabados). Sin mezcla en la línea, todo hereda como antes. «Actualizar todas las uniones» hecho el 18/11. Pendiente: lupa y tonalidad (`*`) |
 | Unión | Sí: artículos de unión | Parcial; sin «siguiente unión», tipo fija/variable ni escaparate |
-| Insertar tapajuntas cerramientos | Sí: 24 tapajuntas (familia 102) | No; función pendiente de explicar |
+| Insertar tapajuntas cerramientos | Sí: 24 tapajuntas (familia 102) | Sí (25/12/2026, local): pestaña `Tapajuntas` con modelo y cuatro lados; ver «Tapajuntas del conjunto» |
 | Insertar compacto | Sí: 17 compactos y guías 051 | Parcial (09/11/2026): bloque en el panel, cajón dibujado y valoración con opciones predeterminadas; sin registro ni medidas manuales; guías valoradas y ventana estrechada por `DescuentoGuia`, contrastado al céntimo el 12/11/2026 |
 | Mosquitera de ventana (`VAccesorios`, familia 101) | Sí | Sí, en `Elemento seleccionado` (23/12/2026, local): mide la ventana ya sin cajón y lleva su acabado, como en 30 de 30 líneas de presupuesto de la 0016. Pendiente comprobar en Productor el orden de su texto en la descripción |
 | Cartabón / Diseño V3 y elemento invisible | — | Invisible sí, como «Convertir en hueco» (DS3, 07/11/2026). Diseño V3: botón `Diseño específico` en `Elemento seleccionado` con diálogo (travesaños y cotas, hojas 1/2/5/6 y parejas 8/9, vidrio por hueco, barrotillo `BI`, `Restablecer catálogo`) y generador (461/466 pares; 581 idénticos de 1.017 el 23/12/2026, ya con un lado superior inclinado, marco `PTA`, travesaño y hojas de puerta 43, 44, 58 y 26; un diseño que no reproduce el despiece de catálogo no se ofrece). Contraste local del 14/11/2026: casos 1 a 4 y 6 a 9 del 260508 al céntimo; el caso 10, al guardar, cobra `449,30 €` y no los `460,24 €` que Productor dejó con la línea en 300. Faltan familias fuera de alcance (correderas, curvas, dos lados inclinados o inclinación en parte del ancho, marcos `3C`, `VEN` y `SOL`) y QA en el navegador publicado |
+
+## Tapajuntas del conjunto
+
+**Explicado por los datos (25/12/2026), sin observar el diálogo.** `VCerramientos` guarda
+`CodTapajuntas` y `TapajuntasSup/Inf/Izq/Der` con `Ancho` y `Alto` exteriores del conjunto. Es una
+línea más del `GRUPO`, con su precio aparte y sin descontar medida a los elementos (260653:
+`GMT002` 1360 × 2065, 17,87 €).
+
+- Cortes: siguen el contorno exterior. El margen de la plantilla (`A+2*30`, `L+CAJ+2*30`) se suma
+  en cada esquina saliente y se resta en la entrante. Escuadras, una por esquina (6 en una L).
+- Metros sin redondear a centímetros (0,5755 m en 260653; 2,265 m en 801).
+- Contrastado en 801, 830, 959 y 260653. En este último Productor corta 20 mm menos los dos tramos
+  del escalón (la separación de su dibujo); Aluminior usa la medida real: +0,09 €.
+- **Sin explicar:** 823 (`GMT001`, L de 1301 × 2100) lleva cuatro tramos de 2.160 y uno de 1.060.
+
+En Aluminior: pestaña `Tapajuntas` de la barra del configurador; cada cambio se aplica al momento
+y se deshace con `Deshacer`. Convive con el tapajuntas propio de una ventana. Sin acabado propio en
+pantalla: toma el de la línea.
 
 ## Pendiente de explicar
 
@@ -667,7 +687,8 @@ diario. Mientras tanto se avanza en todo lo demás y se pule después.
 Registrado el 01/11/2026. July no estaba disponible en este equipo: pasar
 esta lista a July como pendientes desde el equipo donde está instalado.
 
-1. `Insertar tapajuntas cerramientos` (botón 4): qué hace y cuándo se habilita.
+1. `Insertar tapajuntas cerramientos` (botón 4): su efecto sale de los datos; falta ver en pantalla
+   cuándo se habilita, qué pide y cómo cortó el conjunto en L del documento 823.
 2. Tipo de unión: qué cambia está resuelto (24/12/2026); falta solo el icono. Ya observado el
    efecto de `U` y `GMU038` en medida y precio (ver «Unión»).
 3. Registro de persiana frente a compacto y su `Cajón` de 300 mm.

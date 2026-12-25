@@ -6,6 +6,14 @@ import { contextoEdicion } from './edicion.fixture'
 
 const c = contextoEdicion()
 afterAll(c.cerrar)
+it('permite editar el descuento general en una ficha pendiente y recalcula sus importes', async () => {
+  const { p } = await c.preparar()
+  const antes = await c.leer(p.id)
+  expect((await actualizarCabecera(c.db, { presupuestoId: p.id, nombreLibre: p.nombreLibre, descuento: '15' })).ok).toBe(true)
+  const despues = await c.leer(p.id)
+  expect(despues.cabecera[0]).toMatchObject({ descuento: '15.00', subtotal: '40.00', baseImponible: '34.00', cuotaIva: '7.14', total: '41.14' })
+  expect(despues.lineas).toEqual(antes.lineas)
+})
 it('conserva identidad, tarifa, autor, importes y líneas al cambiar cabecera', async () => {
   const { p } = await c.preparar(), codigo = c.serie
   await c.db.insert(schema.clientes).values({ codigo, nombre: 'Cliente', tarifa: 9 })

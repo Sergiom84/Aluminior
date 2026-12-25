@@ -12,10 +12,10 @@ import { composicionVisualDisenoPropio, type DisenoPropioModulo } from './compos
 
 /** Hojas de ventana (1, 2, 5, 6) y de puerta (43, 44, 58). */
 export type TipoHojaSuelta = 1 | 2 | 5 | 6 | 43 | 44 | 58
-/** Parejas de ventana (8, 9) y de puerta (26). */
-export type TipoHojaPareja = 8 | 9 | 26
+/** Parejas de ventana (7, 8, 9) y de puerta (26). */
+export type TipoHojaPareja = 7 | 8 | 9 | 26
 const esSuelta = (tipo: number | undefined): tipo is TipoHojaSuelta => [1, 2, 5, 6, 43, 44, 58].includes(tipo ?? 0)
-const esPareja = (tipo: number | undefined): tipo is TipoHojaPareja => [8, 9, 26].includes(tipo ?? 0)
+const esPareja = (tipo: number | undefined): tipo is TipoHojaPareja => [7, 8, 9, 26].includes(tipo ?? 0)
 
 export type ModoHuecoEditable =
   | { readonly modo: 'fijo' }

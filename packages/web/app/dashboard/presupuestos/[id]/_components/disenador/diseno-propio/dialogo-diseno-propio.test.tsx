@@ -42,6 +42,18 @@ describe('editor `Diseño V3` en el configurador (DS4 paso 3)', () => {
     expect(htmlInvisible).not.toContain('Diseño específico')
   })
 
+  it('deshabilita la acción de Diseño específico si el modelo no admite Diseño V3', () => {
+    const codigo = 'C2'
+    const base = crearConfiguracionCerramiento(plantillaDiseno(codigo)!)
+    const html = renderToStaticMarkup(
+      <DisenadorEstructura codigo={codigo} anchoMm={1200} altoMm={1200}
+        configuracionInicial={base} onConfiguracionChange={vi.fn()} onDimensionesChange={vi.fn()} />,
+    )
+    const boton = html.match(/<button[^>]*>Diseño específico<\/button>/)?.[0]
+    expect(boton).toContain('disabled=""')
+    expect(boton).toContain('C2 no admite Diseño V3')
+  })
+
   it('renderiza el diálogo sobre un fijo, sobre un diseño con vidrio propio + barrotillo BI y sobre una familia aún no soportada', () => {
     const base = crearConfiguracionCerramiento(plantillaDiseno('0')!)
     const htmlFijo = renderToStaticMarkup(

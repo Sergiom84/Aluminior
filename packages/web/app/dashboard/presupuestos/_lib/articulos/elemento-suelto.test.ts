@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { minutosElementoSuelto, precioLineaArticulo } from './elemento-suelto.ts'
+import { ELEMENTOS_SUELTOS_CON_CARGO, minutosElementoSuelto, precioLineaArticulo } from './elemento-suelto.ts'
 
 describe('elemento suelto', () => {
+  it('ofrece cargo VARIOS en las mosquiteras M2 y persianas sueltas contrastadas', () => {
+    expect(ELEMENTOS_SUELTOS_CON_CARGO).toContain('PSM001')
+    expect(ELEMENTOS_SUELTOS_CON_CARGO).toContain('PSM002')
+    expect(ELEMENTOS_SUELTOS_CON_CARGO).toContain('COM017')
+    expect(ELEMENTOS_SUELTOS_CON_CARGO).not.toContain('PSM004')
+  })
   it('solo admite mosquiteras y las persianas contrastadas', () => {
     expect(minutosElementoSuelto('PSM001', '053')).toBe(0)
     expect(minutosElementoSuelto('COM017', '052')).toBe(0)

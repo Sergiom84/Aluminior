@@ -35,6 +35,16 @@ describe('plantilla de un diseño propio con una pareja de hojas', () => {
     vidrio(base + 6, base + 4), vidrio(base + 7, base + 5),
   ]
 
+  it('reproduce el herraje y la mano de obra del tipo 7 del catálogo 2FL', () => {
+    const f = filas([marco, ...pareja(7)])
+    const componentes = (numero: number) => f.filter(x => x.hoja === numero && x.mano).map(x => `${x.componente}${x.mano}`)
+    expect(componentes(1)).toEqual(['25I', '25I', '26I', '26I', '51I', '29I', 'PRPVI', 'PRPHI', '50I', 'BI', '58I', '52I', '52D', '56D'])
+    expect(componentes(2)).toEqual(['25D', '25D', '26D', '26D', '51D', '29D', 'PRCD', '50D', '58D'])
+    expect(f.filter(x => x.funcion === 'infMOmof' && x.tipoHoja === '7').map(x => [x.disVidrio, x.cantidad, x.formulaAncho])).toEqual([
+      ['10', 2, '(A)/2'], ['29', 1, 'A'],
+    ])
+  })
+
   it('la oscilobatiente a la derecha: la izquierda es pasiva y lleva batiente, retenedor y la mano de obra', () => {
     const f = filas([marco, ...pareja(8)])
     expect(f.slice(5).map(resumen)).toEqual([

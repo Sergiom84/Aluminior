@@ -49,6 +49,11 @@ export interface FilaValorable {
   anchoMm: number | null
   /** El metraje se guarda en precisión simple; ver `importeMetrajeSimple`. */
   metrajeSimple?: true
+  /**
+   * ML sin redondear los metros a centímetros: tapajuntas del conjunto, que
+   * Productor guarda con el largo exacto (0,5755 m en 260653; 2,265 m en 801).
+   */
+  metrajeExacto?: true
 }
 
 export interface ImporteFila {
@@ -103,7 +108,10 @@ export function importeFila(fila: FilaValorable, articulo: ArticuloTarifado | nu
     case 'ML':
       if (fila.largoMm === null || !(fila.largoMm > 0)) return { metraje: null, precio: null, importe: null, incidencia: 'sin largo' }
       if (articulo.minimo > 0) return { metraje: null, precio: null, importe: null, incidencia: 'mínimo por metro sin contrastar' }
-      metraje = redondearCentimos(fila.cantidad * redondearCentimos(alMultiplo(fila.largoMm, articulo.multiploLargoCm) / 1000))
+      const metros = alMultiplo(fila.largoMm, articulo.multiploLargoCm) / 1000
+      metraje = fila.metrajeExacto
+        ? Math.round(fila.cantidad * metros * 1e6) / 1e6
+        : redondearCentimos(fila.cantidad * redondearCentimos(metros))
       break
     case 'M2': {
       if (fila.largoMm === null || fila.anchoMm === null || !(fila.largoMm > 0) || !(fila.anchoMm > 0)) {

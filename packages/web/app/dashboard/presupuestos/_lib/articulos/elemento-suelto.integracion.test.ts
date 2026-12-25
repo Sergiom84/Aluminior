@@ -7,6 +7,7 @@ import { esquemaAltaLinea } from '../lineas/esquema-linea.ts'
 import { altaLinea } from '../lineas/alta-linea.ts'
 import { actualizarGastos, MENSAJE_COMISION_CON_LINEAS } from '../gastos/editar.ts'
 import { gastosDisponibles } from '../gastos/gastos-documento.ts'
+import { actualizarArticulo } from './edicion/editar.ts'
 
 const db = crearDb(urlDePruebasValidada(process.env.TEST_DATABASE_URL))
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
@@ -59,6 +60,38 @@ describe('elemento suelto', () => {
     const l = await anyadir(tx, id, { codigo: 'COM009', anchoMm: '1600', altoMm: '1200' })
     expect(l.precioUnitario).toBeNull()
     expect(l.avisoValoracion).toContain('MOCOMP')
+  }))
+
+  it('valora la persiana suelta cuya altura termina en medio milímetro', () => caso(async (tx, id) => {
+    const l = await anyadir(tx, id, { codigo: 'COM009', anchoMm: '1049', altoMm: '1729.5' })
+    expect(Number(l.precioUnitario)).toBe(152.69)
+    expect(l.valoracionCompleta).toBe(true)
+    expect(l.altoMm).toBe(1729.5)
+  }))
+
+  it('permite revalorar explícitamente la persiana antes incompleta sin duplicar la línea', () => caso(async (tx, id) => {
+    const l = await anyadir(tx, id, { codigo: 'COM009', anchoMm: '1049', altoMm: '1729.5' })
+    await tx.update(schema.lineas).set({ precioUnitario: null, total: null, valoracionCompleta: false,
+      avisoValoracion: 'Metraje no disponible' }).where(eq(schema.lineas.id, l.id))
+    const entrada = { presupuestoId: id, lineaId: l.id, cantidad: '1', revalorar: 'si', cargoVarios: '0' }
+    expect(await actualizarArticulo(tx, entrada)).toMatchObject({ ok: true })
+    const filas = await tx.select().from(schema.lineas).where(eq(schema.lineas.presupuestoId, id))
+    expect(filas).toHaveLength(1)
+    expect(filas[0]).toMatchObject({ id: l.id, precioUnitario: '152.6900', total: '152.69', valoracionCompleta: true })
+    expect(await actualizarArticulo(tx, entrada)).toMatchObject({ ok: false })
+  }))
+
+  it('permite registrar el precio manual de un artículo ML pendiente, conservando el aviso como ausencia hasta aceptar el importe', () => caso(async (tx, id) => {
+    const codigo = '__QA_METRO_MANUAL'
+    await tx.insert(schema.articulos).values({ codigo, descripcion: 'Perfil sintético por metro', tipoMetraje: 'ML' })
+    const l = await anyadir(tx, id, { codigo, altoMm: '1000', cantidad: '6' })
+    expect(l.valoracionCompleta).toBe(false)
+    const base = { presupuestoId: id, lineaId: l.id, cantidad: '6' }
+    expect(await actualizarArticulo(tx, { ...base, precioUnitarioManual: '228.35' })).toMatchObject({ ok: false })
+    expect(await actualizarArticulo(tx, { ...base, revalorar: 'manual', precioUnitarioManual: '228.35' })).toMatchObject({ ok: true })
+    const filas = await tx.select().from(schema.lineas).where(eq(schema.lineas.presupuestoId, id))
+    expect(filas).toHaveLength(1)
+    expect(filas[0]).toMatchObject({ id: l.id, precioUnitario: '228.3500', total: '1370.10', pvpManual: true, valoracionCompleta: true })
   }))
 
   it('la mosquitera lleva la comisión con su cargo, el precio manual no, y después no se cambia', async ({ skip }) => {

@@ -1,4 +1,4 @@
-import { CATALOGO_SNAPSHOT, alturaTotalCompactoMm, accesoriosEfectivosModulo, diagnosticosSinPrecio, compactoEfectivoModulo, descuentoGuiasCompactoMm, modulosConPiezaALaIzquierda, esModuloInvisible, origenInvisible, cotasEfectivasModulo, esConfiguracionCerramiento, esResultadoCerramiento, etapasVentaCerramiento,
+import { CATALOGO_SNAPSHOT, alturaTotalCompactoMm, accesoriosEfectivosModulo, diagnosticosSinPrecio, compactoEfectivoModulo, descuentoGuiasCompactoMm, modulosConPiezaALaIzquierda, ID_TAPAJUNTAS_CONJUNTO, esModuloInvisible, origenInvisible, cotasEfectivasModulo, esConfiguracionCerramiento, esResultadoCerramiento, etapasVentaCerramiento,
   plantillaDisenoPropioModulo, unionConfigurada, resolverOrigenSinUnion, medidasFabricacionCerramiento, compactosCompartidos,
   type ConfiguracionCerramiento, type RedondeoVentaCerramiento, type ResultadoCerramientoV1,
   type ResultadoOrigenCerramiento } from '@aluminior/core/estructuras'
@@ -49,6 +49,7 @@ export async function valorarCerramiento(cliente: ClienteEscritura,
   // Con uniones interiores una sola persiana cubre varias piezas y a todas les quita el cajón.
   const compartidos = compactosCompartidos(entrada.configuracion, fabricacion.modulos)
   const geometria = origenesGeometriaCerramiento(entrada.configuracion, entrada).map(origen => {
+    if (origen.contorno) return { ...origen, cotas: null, compacto: null, accesorios: null }
     if (origen.tipo === 'MODULO') {
       const modulo = porModulo.get(origen.id)!
       const medidas = fabricacion.modulos.get(origen.id)!
@@ -93,14 +94,14 @@ export async function valorarCerramiento(cliente: ClienteEscritura,
       acristalamiento: [], opcionesHerraje: [], diagnosticos: [],
     }
     // Elemento invisible (DS3): precio 0 y sin despiece, como Productor; no consulta catálogo.
-    if (g.tipo === 'MODULO' && esModuloInvisible(porModulo.get(g.id)!)) { origenes.push(origenInvisible(origen)); continue }
+    if (g.tipo === 'MODULO' && !g.contorno && esModuloInvisible(porModulo.get(g.id)!)) { origenes.push(origenInvisible(origen)); continue }
     const bloquear = (detalle: string, materialIncompleto = true) => {
       origen.diagnosticos = [...origen.diagnosticos,
         { codigo: 'MATERIAL_INCOMPLETO', ambito: 'VENTA', bloqueante: true, detalle },
         ...(materialIncompleto ? [{ codigo: 'COBERTURA_INCOMPLETA', ambito: 'FABRICACION' as const, bloqueante: true, detalle }] : [])]
     }
     // Las medidas de fabricación mandan: el lado inclinado guarda milímetros, no fórmulas.
-    const modulo = g.tipo === 'MODULO' ? porModulo.get(g.id)! : null
+    const modulo = g.tipo === 'MODULO' && !g.contorno ? porModulo.get(g.id)! : null
     const propia = modulo && plantillaDisenoPropioModulo(modulo, { anchoMm: g.anchoMm, altoMm: g.altoMm })
     if (modulo?.disenoPropio && !propia) {
       // Nunca se cobra la plantilla de catálogo en lugar del diseño del operador.
@@ -118,8 +119,8 @@ export async function valorarCerramiento(cliente: ClienteEscritura,
       // Acabado2: el del elemento o, sin él, el de la línea (ausente conserva UNI).
       acabadoAccesoriosCodigo: g.materiales.acabadoAccesoriosCodigo.valor ?? entrada.acabadoAccesoriosCodigo,
       vidrioCodigo: origen.vidrioCodigo, opcionesHerraje: entrada.opcionesHerraje,
-      preciosManuales: entrada.configuracion.preciosManuales,
-      plantillaPropia: g.tipo === 'MODULO'
+      preciosManuales: entrada.configuracion.preciosManuales, contorno: g.contorno,
+      plantillaPropia: g.tipo === 'MODULO' && g.id !== ID_TAPAJUNTAS_CONJUNTO
         ? entrada.plantillasPropias?.get(g.id) ?? propia ?? undefined
         : undefined }
     let ventaMotor: number | null = null
@@ -127,9 +128,11 @@ export async function valorarCerramiento(cliente: ClienteEscritura,
     let piezas: Parameters<typeof completarCostesOrigen>[1] = []
     if (g.tipo === 'UNION' && !unionConfigurada(g)) {
       bloquear(`Unión ${g.id} sin configurar`)
-    } else if (g.tipo === 'UNION' && redondeo === 'FILA_CENTIMOS') {
-      const valor = await valorarConCatalogo(cliente, parametros)
-      if (!valor || !valor.ok) bloquear(`Unión ${g.id} sin catálogo de despiece`)
+    } else if (g.contorno || (g.tipo === 'UNION' && redondeo === 'FILA_CENTIMOS')) {
+      // El tapajuntas del conjunto solo existe en el catálogo completo, como las uniones por filas.
+      const nombre = g.contorno ? `Tapajuntas del conjunto ${g.codigo}` : `Unión ${g.id}`
+      const valor = redondeo === 'FILA_CENTIMOS' ? await valorarConCatalogo(cliente, parametros) : null
+      if (!valor || !valor.ok) bloquear(`${nombre} sin catálogo de despiece`)
       else {
         const sinUnion = resolverOrigenSinUnion(origen, { completo: valor.materialCompleto === true,
           precio: valor.precioUnitario, cantidades: valor.piezas.map(p => p.cantidad) })
@@ -140,7 +143,7 @@ export async function valorarCerramiento(cliente: ClienteEscritura,
         origen.reglaMaterial = piezas.length ? `estructura:${g.codigo}` : null
         origen.partidasValoracion = valor.partidas ?? []
         origen.diagnosticos = [...origen.diagnosticos, ...diagnosticosSinPrecio(valor.sinPrecio)]
-        if (valor.precioUnitario === null) bloquear(valor.aviso ?? `Unión ${g.id} incompleta`, valor.materialCompleto !== true)
+        if (valor.precioUnitario === null) bloquear(valor.aviso ?? `${nombre} incompleta`, valor.materialCompleto !== true)
       }
     } else if (g.tipo === 'UNION') {
       const material = await resolverMaterialesEstructura(cliente, parametros)

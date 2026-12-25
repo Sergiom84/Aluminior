@@ -84,5 +84,8 @@ export function descripcionGrupo(
   configuracion: ConfiguracionCerramiento,
   datos: DatosDescripcionGrupo,
 ): string {
-  return configuracion.modulos.map((modulo) => bloque(modulo, datos)).join('\n\n')
+  const bloques = configuracion.modulos.map((modulo) => bloque(modulo, datos))
+  const conjunto = resuelto(datos.estructuras, configuracion.tapajuntas?.estructuraCodigo)
+  if (conjunto) bloques.push(`${conjunto} EN TODO EL CONJUNTO`)
+  return bloques.join('\n\n')
 }

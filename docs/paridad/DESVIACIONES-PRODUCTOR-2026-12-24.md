@@ -121,3 +121,11 @@ Con `V420AGS4` (28 mm), una `PC2` de `GMPC65` y una `C2` de `GMC400` muestran en
 «El vidrio de 28 mm no cabe en la hoja de esta serie: el precio no incluye los perfiles de la hoja.».
 
 Scripts y salidas privadas: `output/precios-20261224/`.
+
+## Añadido el 25/12/2026: tapajuntas del conjunto
+
+- **Desviación deliberada.** En un conjunto en L, Productor corta 20 mm cortos los dos tramos del
+  escalón (260653: 575,5 y 970 mm, la separación de su dibujo). Aluminior corta 595 y 990 mm
+  (+0,09 €).
+- **Sin explicar.** 823: `GMT001` en una L de 1301 × 2100, cuatro tramos de 2.160 y uno de 1.060
+  (35,21 €). La regla del contorno daría unos 25 €. No se ha imitado.

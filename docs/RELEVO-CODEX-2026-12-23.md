@@ -12,7 +12,7 @@ Encargo vigente. Objetivo de Sergio: que Aluminior genere los mismos presupuesto
 
 ## 2. Ya hecho, no repetir
 
-Los presupuestos 260663–260672 tienen en local la misma base, IVA y total que Productor. Siete por cálculo automático (260663, 260664, 260666, 260667, 260669, 260670 y 260672) y tres con PVP manual (260665, 260668 y 260671).
+En el ensayo del 23/12 los presupuestos 260663–260672 tenían en local la misma base, IVA y total que Productor. Los resultados actuales y la segunda pasada están en la primera entrada de `docs/ESTADO-ACTUAL.md`. Siete por cálculo automático (260663, 260664, 260666, 260667, 260669, 260670 y 260672) y tres con PVP manual (260665, 260668 y 260671).
 
 También están hechos: puertas en `Diseño específico`, PVP manual al editar, mosquitera de ventana, `Aca. Acc.` vacío, cotas `FI`/`FS`, descuento general, `COM017` por m², `VARIOS` con descripción y notas, y tubo superior `GMTUB60X60`.
 
@@ -57,7 +57,7 @@ Consulta antes `docs/paridad/CAUSAS-CERRADAS.md`. Una regla solo entra si explic
 - `3HO` y el tubo superior `GMTUB60X60` se valoran, pero no se dibujan.
 
 ### T7. Redibujar el 260672 desde la interfaz
-- Sus totales cuadran, pero el cerramiento se cargó por el servicio de alta. Hay que montarlo en el diseñador, guardarlo, reabrirlo y obtener 1.699,48 € de base y 2.056,37 € de total.
+- 25/12: montado, guardado y reabierto mediante Computer Use como `Nombre` (260002 local), grupo 2520 × 1530 mm con travesaño acreditado por el despiece. Base 1.699,45 € frente a 1.699,48 € de Productor; queda por demostrar la cota exacta y la diferencia de 0,03 €. No repetir la creación de la ficha. Segunda pasada del 25/12: se reabrió y mantiene el residuo de 0,03 €; solicitar cota original del travesaño antes de corregir.
 
 ### T8. Puertas guardadas con el fallo antiguo
 - Los `Diseño específico` de puertas guardados antes conservan marco de ventana y un precio menor. Preparar una consulta de solo lectura que los localice en producción; ejecutarla solo con permiso de Sergio. Se corrigen con `Restablecer catálogo` y rehaciendo el diseño, sin cambiar importes por detrás.

@@ -19,6 +19,7 @@ import { PanelElemento } from './disenador/panel-elemento.tsx'
 import type { CatalogoComplementosDisenador } from './disenador/complementos-elemento.tsx'
 import type { AcabadoCatalogo } from './disenador/acabados-elemento.tsx'
 import { BarraDisenador, type VistaDisenador } from './disenador/barra-disenador.tsx'
+import { PanelTapajuntas } from './disenador/panel-tapajuntas.tsx'
 import { OpcionesCerramiento, siguienteUnionId, type PropsOpcionesCerramiento } from './disenador/opciones-cerramiento.tsx'
 import { useInsercionVentanas } from './disenador/use-insercion-ventanas.ts'
 import { LienzoVacio, LienzoConExtremos } from './disenador/lienzo-insercion.tsx'
@@ -238,6 +239,7 @@ export function DisenadorEstructura({
         else if (insertando) terminarInsercion()
       }}>
       <BarraDisenador elementos={configuracion?.modulos.length ?? 0} vista={vista}
+        hayTapajuntas={Boolean(complementosCatalogo?.tapajuntas.length || configuracion?.tapajuntas)}
         onVista={(siguiente) => {
           if (siguiente === 'propiedades' && seleccion?.parte === 'union' && configuracion) {
             setSeleccion(seleccionModulo(configuracion, configuracion.modulos[0].id))
@@ -321,6 +323,10 @@ export function DisenadorEstructura({
                   onActualizarTodas={configuracion.uniones.length > 1 ? () => edicion.aplicarATodasLasUniones(union.id) : null}
                   onDescartar={() => edicion.descartar('uniones', union.id)} />
               </div>)}
+        {configuracion && vista === 'tapajuntas' && (
+          <PanelTapajuntas configuracion={configuracion} modelos={complementosCatalogo?.tapajuntas ?? []}
+            onCambiar={setConfiguracion} />
+        )}
         {configuracion && moduloOpciones && (
           <OpcionesCerramiento vista={vista} serie={serieOpciones}
             estructuraCodigo={estructuraOpciones} {...opcionesCatalogo} />

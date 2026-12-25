@@ -30,15 +30,17 @@ export function terminosSeleccion(formula: string | null | undefined): { grupo: 
   return terminos.map(t => ({ grupo: Number(t![1]), opcion: Number(t![2]) }))
 }
 
-function despiezarAccesorio(catalogo: CatalogoLinea, accesorio: AccesorioLineaCatalogo,
-  contexto: Readonly<Record<string, number>>): DespieceParcial {
-  const r = parcialVacio(), codigo = accesorio.estructura
+/** Filas de la plantilla del accesorio que sus opciones dejan puestas, con las incidencias. */
+export function filasElegidasAccesorio(catalogo: CatalogoLinea, accesorio: AccesorioLineaCatalogo) {
+  const incidencias: string[] = [], codigo = accesorio.estructura
   const plantilla = catalogo.plantilla(codigo)
-  if (!plantilla.length) { r.incidencias.push(`accesorio ${codigo} sin plantilla`); return r }
+  const elegidas: typeof plantilla[number][] = []
+  const nada = (motivo: string) => ({ elegidas: [], incidencias: [motivo] })
+  if (!plantilla.length) return nada(`accesorio ${codigo} sin plantilla`)
   const marcadas = new Map<number, Set<number>>()
   for (const o of accesorio.opciones) {
     const t = terminosSeleccion(o)
-    if (!t || t.length !== 1) { r.incidencias.push(`accesorio ${codigo}: opción ${o} ilegible`); return r }
+    if (!t || t.length !== 1) return nada(`accesorio ${codigo}: opción ${o} ilegible`)
     marcadas.set(t[0]!.grupo, (marcadas.get(t[0]!.grupo) ?? new Set()).add(t[0]!.opcion))
   }
   // Un grupo sin opción guardada toma la predeterminada del catálogo, como Productor
@@ -47,18 +49,28 @@ function despiezarAccesorio(catalogo: CatalogoLinea, accesorio: AccesorioLineaCa
     const t = terminosSeleccion(o)?.[0]
     if (t && !marcadas.has(t.grupo)) marcadas.set(t.grupo, new Set([t.opcion]))
   }
+  for (const f of plantilla) {
+    const terminos = terminosSeleccion(f.formulaSeleccion)
+    if (!terminos) { incidencias.push(`accesorio ${codigo}: selección ${f.formulaSeleccion} ilegible`); continue }
+    // Un grupo condicionante sin una única opción marcada no permite decidir la fila.
+    const sinDecidir = terminos.find(t => marcadas.get(t.grupo)?.size !== 1)
+    if (sinDecidir) { incidencias.push(`accesorio ${codigo}: grupo G${sinDecidir.grupo} sin una opción marcada`); continue }
+    if (!terminos.every(t => marcadas.get(t.grupo)!.has(t.opcion))) continue
+    if (f.articulo && f.articulo !== '0') elegidas.push(f)
+  }
+  return { elegidas, incidencias }
+}
+
+function despiezarAccesorio(catalogo: CatalogoLinea, accesorio: AccesorioLineaCatalogo,
+  contexto: Readonly<Record<string, number>>): DespieceParcial {
+  const r = parcialVacio(), codigo = accesorio.estructura
+  const { elegidas, incidencias } = filasElegidasAccesorio(catalogo, accesorio)
+  r.incidencias.push(...incidencias)
   const medir = (formula: string | null) => {
     if (!formula?.trim()) return null
     try { return evaluar(formula, contexto) } catch (e) { r.incidencias.push((e as Error).message); return null }
   }
-  for (const f of plantilla) {
-    const terminos = terminosSeleccion(f.formulaSeleccion)
-    if (!terminos) { r.incidencias.push(`accesorio ${codigo}: selección ${f.formulaSeleccion} ilegible`); continue }
-    // Un grupo condicionante sin una única opción marcada no permite decidir la fila.
-    const sinDecidir = terminos.find(t => marcadas.get(t.grupo)?.size !== 1)
-    if (sinDecidir) { r.incidencias.push(`accesorio ${codigo}: grupo G${sinDecidir.grupo} sin una opción marcada`); continue }
-    if (!terminos.every(t => marcadas.get(t.grupo)!.has(t.opcion))) continue
-    if (!f.articulo || f.articulo === '0') continue
+  for (const f of elegidas) {
     const articulo = catalogo.articulo(f.articulo)
     if (!articulo) { r.incidencias.push(`artículo ${f.articulo} ausente del catálogo`); continue }
     const porDimensiones = articulo.precioEnTabla === true

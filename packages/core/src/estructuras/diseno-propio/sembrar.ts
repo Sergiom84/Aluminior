@@ -22,7 +22,8 @@ const TIPO_HOJA_POR_APERTURA: Partial<Record<AperturaVisual, 1 | 2 | 5 | 6>> = {
   'oscilobatiente-izquierda': 6,
 }
 
-function tipoParejaVisual(izquierda: AperturaVisual, derecha: AperturaVisual): 8 | 9 | null {
+function tipoParejaVisual(izquierda: AperturaVisual, derecha: AperturaVisual): 7 | 8 | 9 | null {
+  if (izquierda === 'abatible-izquierda' && derecha === 'abatible-derecha') return 7
   if (izquierda === 'abatible-izquierda' && derecha === 'oscilobatiente-derecha') return 8
   if (izquierda === 'oscilobatiente-izquierda' && derecha === 'abatible-derecha') return 9
   return null

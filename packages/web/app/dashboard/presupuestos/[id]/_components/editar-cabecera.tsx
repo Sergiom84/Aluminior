@@ -10,6 +10,7 @@ export interface DatosCabeceraEdicion {
   presupuestoId: string; clienteCodigo: string | null; clienteNombre: string | null;
   potencialCodigo: string | null; nombreLibre: string | null; obraTexto: string | null;
   formaPago: string | null; observaciones: string | null
+  descuento?: string | null
 }
 
 function FormularioCabecera({ datos: d, cerrar }: { datos: DatosCabeceraEdicion; cerrar: () => void }) {
@@ -27,6 +28,13 @@ function FormularioCabecera({ datos: d, cerrar }: { datos: DatosCabeceraEdicion;
         errores={errores.clienteCodigo} />
       <CampoEdicion id="editar-nombre" nombre="nombreLibre" etiqueta="Nombre" valor={d.nombreLibre} errores={errores.nombreLibre} largo={200} />
       <CampoEdicion id="editar-obra" nombre="obraTexto" etiqueta="Obra" valor={d.obraTexto} errores={errores.obraTexto} largo={200} />
+      {d.descuento !== undefined && <div className="min-w-0">
+        <label htmlFor="editar-descuento" className="mb-1 block text-sm">Descuento general (%)</label>
+        <input id="editar-descuento" name="descuento" type="number" min="0" max="100" step="0.01"
+          defaultValue={d.descuento ?? '0'} required className="cifra w-full min-w-0 rounded-md border px-3 py-2 text-sm"
+          style={{ background: 'var(--al-surface)', borderColor: 'var(--al-border-strong)' }} />
+        {errores.descuento?.map(mensaje => <p role="alert" key={mensaje}>{mensaje}</p>)}
+      </div>}
       <div className="min-w-0">
         <label htmlFor="editar-pago" className="mb-1 block text-sm">Forma de pago</label>
         <SelectorFormaPago id="editar-pago" valor={d.formaPago} className="w-full min-w-0 rounded-md border px-3 py-2 text-sm"

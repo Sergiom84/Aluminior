@@ -2,7 +2,7 @@
 
 import React from 'react'
 import {
-  CAMPOS_MATERIAL, plantillaDiseno, type CambiosComplementosModulo, type CambiosMaterial, type CotaCatalogo,
+  CAMPOS_MATERIAL, plantillaDiseno, sembrarDisenoPropioModulo, type CambiosComplementosModulo, type CambiosMaterial, type CotaCatalogo,
   type MaterialesGenerales, type ModuloCerramiento, type PlantillaDiseno, type RectVisual,
 } from '@aluminior/core/estructuras'
 import { MedidasElemento } from '../medidas-elemento.tsx'
@@ -67,6 +67,7 @@ export function PanelElemento({
     (complementosCatalogo.compactos.length > 0 || complementosCatalogo.tapajuntas.length > 0 ||
       Boolean(complementosCatalogo.mosquiteras?.length)))
   const materialesPendientes = CAMPOS_MATERIAL.some((campo) => Object.hasOwn(borrador, campo))
+  const admiteDiseno = Boolean(modulo.disenoPropio || sembrarDisenoPropioModulo(modulo))
   return (
     <div className="al-panel-elemento" aria-label={`Elemento ${indice}`}
       onKeyDown={aplicarConIntro(pendiente ? onActualizar : null)}>
@@ -121,7 +122,9 @@ export function PanelElemento({
         {!invisible && !modulo.sinDibujo && onDisenoPropio && (
           <button type="button" className="al-command"
             data-excepcion={Boolean(modulo.disenoPropio) || undefined}
-            disabled={bloqueado} onClick={onDisenoPropio}>
+            disabled={bloqueado || !admiteDiseno}
+            title={!admiteDiseno ? `${modulo.estructuraCodigo} no admite Diseño V3` : undefined}
+            onClick={onDisenoPropio}>
             {modulo.disenoPropio ? 'Diseño específico (activo)' : 'Diseño específico'}
           </button>
         )}

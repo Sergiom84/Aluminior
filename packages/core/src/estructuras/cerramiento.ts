@@ -23,6 +23,7 @@ import {
 } from './cotas-cerramiento.ts'
 import type { MaterialesModulo, MaterialesUnion } from './materiales-cerramiento.ts'
 import type { CompactoModulo, MosquiteraModulo, TapajuntasModulo } from './compacto-cerramiento.ts'
+import type { TapajuntasConjunto } from './tapajuntas-conjunto.ts'
 import type { DisenoPropioModulo } from './diseno-propio-cerramiento.ts'
 import type { TipoUnion } from './tipo-union.ts'
 import type { PrecioManual } from '../precios/precio-manual.ts'
@@ -84,6 +85,8 @@ interface ConfiguracionCerramientoBase {
   repartoUniones?: 'PIEZAS'
   /** Precios puestos por el operador a piezas sin PVP, solo para esta línea. */
   preciosManuales?: readonly PrecioManual[]
+  /** Solo en v3: tapajuntas que rodea el conjunto entero (tapajuntas-conjunto.ts). */
+  tapajuntas?: TapajuntasConjunto
   /**
    * Acabado de accesorios de la línea (`Acabado2`). Ausente: la valoración lo
    * deduce. No es una cota del dibujo; viaja en el snapshot para no perderlo
