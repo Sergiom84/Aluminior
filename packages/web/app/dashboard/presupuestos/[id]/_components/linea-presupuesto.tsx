@@ -2,6 +2,7 @@
 
 import type { ResultadoCerramientoV1 } from '@aluminior/core/estructuras'
 import { useCallback, useRef } from 'react'
+import { avisosLegibles } from './avisos-legibles.ts'
 import { useEdicionLineaActiva } from './edicion-linea-activa.tsx'
 import { EditarArticulo } from './editar-articulo'
 import { BotonBorrarLinea } from './boton-borrar-linea.tsx'
@@ -78,6 +79,7 @@ export function LineaPresupuesto({
         ? edicion.configuracion.modulos[0].estructuraCodigo
         : 'GRUPO')
       : (l.articuloCodigo ?? '—')
+  const avisos = avisosLegibles(l.avisoValoracion, edicion?.configuracion)
   const acabado = l.tipo === 'ARTICULO'
     ? (l.acabadoArticuloCodigo ?? '—')
     : (edicion?.acabadoCodigo ?? '—')
@@ -96,9 +98,9 @@ export function LineaPresupuesto({
         </td>
         <td className="px-3 py-2" style={{ whiteSpace: 'pre-line', overflowWrap: 'break-word', minWidth: '22rem' }}>
           {l.descripcion}
-          {l.avisoValoracion && (
-            <div className="mt-0.5 text-xs" style={{ color: 'var(--al-warn)' }}>{l.avisoValoracion}</div>
-          )}
+          {avisos.map(aviso => (
+            <div key={aviso} className="mt-0.5 text-xs" style={{ color: 'var(--al-warn)' }}>{aviso}</div>
+          ))}
         </td>
         <td className="px-3 py-2" style={{ color: 'var(--al-text-muted)' }}>{l.referencia ?? '—'}</td>
         <td className="px-3 py-2 font-mono text-[11px]">{acabado}</td>
@@ -108,7 +110,7 @@ export function LineaPresupuesto({
         <td className="cifra px-3 py-2">
           {!l.valoracionCompleta ? (
             <span className="text-xs" style={{ color: 'var(--al-warn)' }}
-              title={l.avisoValoracion ?? 'La línea tiene partes pendientes de valorar.'}>sin valorar</span>
+              title={avisos.join('\n') || 'La línea tiene partes pendientes de valorar.'}>sin valorar</span>
           ) : (
             <>
               {eur.format(Number(l.precioUnitario))}

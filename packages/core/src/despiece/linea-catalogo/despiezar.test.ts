@@ -133,6 +133,45 @@ describe('despiezarLineaCatalogo', () => {
     expect(r.importe).toBeNull()
     expect(r.incidencias).toContain('la serie no resuelve el componente 23 (G-HH)')
   })
+  it('un grupo de asociación con variante alcanza la pieza que la serie resuelve por grosor (GM4870, EMP0016)', () => {
+    // TP = 15, 16, 18.1 y 18.2: el travesaño de hoja llega como 18 y la serie lo resuelve en 18.2.
+    const conGrupo = (componentes: string[]) => {
+      const regla = { ...asociaciones.HERR![1]!, id: 'tope', cantidad: 2, componente: '!', opcion: null, grupoAsociacion: 'TP', asociadoA: 'TRAVESAÑOS PEQUEÑOS' }
+      const r = despiezarLineaCatalogo(catalogo({ asociaciones: c => c === 'HERR' ? [regla] : [],
+        gruposAsociacion: () => new Map([['TP', new Set(componentes)]]) }), entrada)
+      expect(r.incidencias).toEqual([])
+      return r.filas.filter(f => f.articulo === 'CIERRE').map(f => f.cantidad)
+    }
+    expect(conGrupo(['23.1', '23.2'])).toEqual([2, 2])
+    expect(conGrupo(['23.1'])).toEqual([])
+    // Resuelta sin variante: no es una pieza que dependa del grosor.
+    expect(conGrupo(['21.1', '21.2'])).toEqual([])
+  })
+  describe('vidrio que no cabe en la hoja de una corredera', () => {
+    const grueso = (tipo: string, mm = 19) => catalogo({
+      tipoPerfil: () => tipo,
+      articulo: c => c === 'VIDRIO' ? { ...catalogo().articulo(c)!, grosorAcristalar: mm } : catalogo().articulo(c),
+    })
+    it('deja a 0 los perfiles de hoja que dependen del grosor y cobra lo demás', () => {
+      const r = despiezarLineaCatalogo(grueso('C'), entrada)
+      expect(r.incidencias).toEqual([])
+      expect(r.filas.some(f => f.articulo === 'RODAMIENTO')).toBe(false)
+      expect(r.filas.filter(f => ['MARCO', 'HOJA', 'CIERRE', 'VIDRIO', 'MO'].includes(f.articulo))).toHaveLength(9)
+      expect(r.importe).toBe(132.6)
+      expect(r.avisos).toEqual(['vidrio de 19 mm no cabe en la serie: la hoja se valora a 0 € como en Productor'])
+    })
+    it('en el máximo justo o en otro tipo de ventana se cobra todo', () => {
+      expect(despiezarLineaCatalogo(grueso('C', 18), entrada)).toMatchObject({ importe: 139.56, avisos: [] })
+      const abatible = despiezarLineaCatalogo(grueso('A'), entrada)
+      expect(abatible.importe).toBe(139.56)
+      expect(abatible.avisos).toEqual(['vidrio de 19 mm por encima del rango de doble acristalamiento de la serie'])
+    })
+    it('un componente que la serie no tiene sigue bloqueando el importe', () => {
+      const base = grueso('C')
+      const r = despiezarLineaCatalogo({ ...base, resolverComponente: (s, c, v) => c === '21' ? null : base.resolverComponente(s, c, v) }, entrada)
+      expect(r.importe).toBeNull()
+    })
+  })
   it('usa el vidrio propio del hueco de un diseño específico solo en su fila de cristal', () => {
     // Regla del 13/11/2026: 1OFI y 2OFI reales con laminado en el fijo inferior y otro vidrio en la hoja.
     const propia = plantillas.CORR!.map(f => f.id === 23 ? { ...f, vidrioPropio: 'LAMINADO' } : f)

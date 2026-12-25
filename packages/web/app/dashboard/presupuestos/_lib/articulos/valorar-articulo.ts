@@ -1,9 +1,11 @@
 import { and, eq } from 'drizzle-orm'
 import { crearDb, schema } from '@aluminior/db'
+import { ARTICULO_MANO_OBRA_COMPACTO } from '@aluminior/core/despiece'
 import {
-  ESCALA_PVP_CATALOGO, metrajeSuperficie, multiplicarDecimal, normalizarAcabado, normalizarDecimal, resolverPorAcabado,
+  ESCALA_PVP_CATALOGO, metrajeSuperficie, multiplicarDecimal, normalizarAcabado, normalizarDecimal, resolverPorAcabado, sumarDecimal,
 } from '@aluminior/core/precios'
 import { leerPrecioTablaArticulo } from '../precios-tabla/index.ts'
+import { minutosElementoSuelto } from './elemento-suelto.ts'
 
 type Db = ReturnType<typeof crearDb>
 
@@ -109,6 +111,8 @@ export type ValoracionArticulo =
       precioUnitario: string | null
       aviso: string | null
       acabadoAplicado: string | null
+      /** Mosquitera o persiana suelta: su precio lleva la comisión del presupuesto. */
+      conComision?: true
     }
 
 /** Lee todas las candidatas de la tarifa y delega la decisión a una regla pura. */
@@ -135,9 +139,9 @@ export async function valorarArticulo(
 
   // Cdad son unidades del documento. Capturar medidas no acredita todavía una regla
   // de metraje para el resto de ML y M2: no se cobran como si fueran precios por UD.
-  // El compacto suelto COM017 usa los múltiplos y el mínimo de su ficha, como las mosquiteras.
-  const superficieAdmitida = articulo.tipoMetraje === 'M2' && (articulo.familiaCodigo === '053' ||
-    (articulo.familiaCodigo === '052' && entrada.codigo === 'COM017'))
+  // Las persianas sueltas contrastadas usan los múltiplos y el mínimo de su ficha, como las mosquiteras.
+  const minutosMontaje = articulo.tipoMetraje === 'M2' ? minutosElementoSuelto(entrada.codigo, articulo.familiaCodigo) : null
+  const superficieAdmitida = minutosMontaje !== null
   const medidasEnterasPositivas = typeof entrada.anchoMm === 'number' && Number.isInteger(entrada.anchoMm) && entrada.anchoMm > 0
     && typeof entrada.altoMm === 'number' && Number.isInteger(entrada.altoMm) && entrada.altoMm > 0
   if ((articulo.tipoMetraje === 'ML' || articulo.tipoMetraje === 'M2') && !(superficieAdmitida && medidasEnterasPositivas)) {
@@ -200,12 +204,16 @@ export async function valorarArticulo(
       multiploLargoCm: Number(articulo.metrajeMultiploLargo ?? 0),
       minimo: articulo.metrajeMinimo,
     })
+    const material = multiplicarDecimal(metraje, resuelta.precio, 2)
+    const montaje = minutosMontaje ? await importeMontaje(db, minutosMontaje, entrada.tarifa) : '0'
     return {
       ok: true,
       descripcion: articulo.descripcion,
-      precioUnitario: normalizarDecimal(multiplicarDecimal(metraje, resuelta.precio, 2), ESCALA_PVP_CATALOGO),
-      aviso: null,
-      acabadoAplicado: resuelta.acabadoAplicado,
+      precioUnitario: montaje === null ? null : normalizarDecimal(sumarDecimal(material, montaje, 2), ESCALA_PVP_CATALOGO),
+      aviso: montaje === null
+        ? `Importe incompleto: la mano de obra ${ARTICULO_MANO_OBRA_COMPACTO} no tiene precio en la tarifa ${entrada.tarifa}.` : null,
+      acabadoAplicado: montaje === null ? null : resuelta.acabadoAplicado,
+      conComision: true,
     }
   }
   return {
@@ -215,4 +223,13 @@ export async function valorarArticulo(
     aviso: null,
     acabadoAplicado: resuelta.acabadoAplicado,
   }
+}
+
+/** Importe de los minutos de montaje de la persiana suelta; null si la tarifa no los valora. */
+async function importeMontaje(db: Db, minutos: number, tarifa: number): Promise<string | null> {
+  const filas = await db.select({ acabadoCodigo: schema.articulosPvp.acabadoCodigo, precio: schema.articulosPvp.precio })
+    .from(schema.articulosPvp).where(and(
+      eq(schema.articulosPvp.articuloCodigo, ARTICULO_MANO_OBRA_COMPACTO), eq(schema.articulosPvp.tarifa, tarifa)))
+  const { precio } = resolverPrecioArticulo(filas, null, tarifa)
+  return precio === null ? null : multiplicarDecimal(String(minutos), precio, 2)
 }

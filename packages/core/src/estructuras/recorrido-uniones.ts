@@ -20,6 +20,8 @@ const TOLERANCIA_MM = 0.05
 
 export interface RecorridoUnion {
   unionId: string
+  /** Principio del tramo en el eje de la junta. */
+  inicioMm: number
   longitudMm: number
   eje: 'vertical' | 'horizontal'
   modulos: readonly string[]
@@ -172,6 +174,7 @@ export function recorridosUniones(configuracion: ConfiguracionCerramiento): read
   }
   return tocados.map(({ junta, tramo, modulos }) => ({
     unionId: junta.unionId,
+    inicioMm: tramo.inicio,
     longitudMm: largo(tramo),
     eje: junta.eje,
     modulos: modulos.filter(modulo => dueno.get(`${junta.eje}|${junta.coordenada}|${modulo.id}`)?.unionId === junta.unionId)

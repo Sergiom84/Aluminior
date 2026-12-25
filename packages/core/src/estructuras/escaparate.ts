@@ -1,7 +1,8 @@
 /**
  * Escaparate de estructuras. Categorías y paginación del diálogo de Productor
  * (galería 4×3). Cada categoría muestra las plantillas disponibles de su
- * familia: verificadas y generadas del catálogo importado, por código porque
+ * familia: verificadas y generadas del catálogo importado. Primero las que más
+ * usa el taller (decisión del titular, 24/12/2026) y después por código, porque
  * `OrdenEscap` es 0 en todo el catálogo. Las que no tienen ninguna dibujable
  * se listan vacías para reconocer la pantalla, sin simular catálogo.
  */
@@ -10,6 +11,15 @@ import { plantillasDisponibles, type PlantillaDiseno } from './diseno.ts'
 const porCodigo = new Intl.Collator('es', { numeric: true })
 
 export const ITEMS_POR_PAGINA_ESCAPARATE = 12
+
+/** Veces que se ha usado cada código en los presupuestos guardados. */
+export type UsosCatalogo = Readonly<Record<string, number>>
+
+/** Más usadas primero; a igualdad de usos, por código. */
+export function ordenarPorUso<T extends { readonly codigo: string }>(items: readonly T[], usos: UsosCatalogo = {}): T[] {
+  return [...items].sort((a, b) =>
+    (usos[b.codigo] ?? 0) - (usos[a.codigo] ?? 0) || porCodigo.compare(a.codigo, b.codigo))
+}
 
 export interface CategoriaEscaparate {
   readonly id: string
@@ -55,13 +65,12 @@ export function categoriaInicialEscaparate(): CategoriaEscaparate {
 export function itemsEscaparate(
   categoriaId: string,
   plantillas: readonly PlantillaDiseno[] = plantillasDisponibles(),
+  usos: UsosCatalogo = {},
 ): readonly PlantillaDiseno[] {
   const categoria = categoriaEscaparate(categoriaId)
   if (!categoria || categoria.familias.length === 0) return []
-  return plantillas
-    .filter((plantilla) =>
-      plantilla.familiaCodigo !== undefined && categoria.familias.includes(plantilla.familiaCodigo))
-    .sort((a, b) => porCodigo.compare(a.codigo, b.codigo))
+  return ordenarPorUso(plantillas.filter((plantilla) =>
+    plantilla.familiaCodigo !== undefined && categoria.familias.includes(plantilla.familiaCodigo)), usos)
 }
 
 export interface PaginaEscaparate {

@@ -7,6 +7,7 @@ import { preciosManualesValidos } from '../precios/precio-manual.ts'
 import { resolverGeometriaFi1Ofi } from './geometria-1ofi.ts'
 import { resolverGeometriaComposicion } from './geometria-composicion.ts'
 import { materialesModuloValidos, materialesUnionValidos } from './materiales-cerramiento.ts'
+import { tipoUnionValido } from './tipo-union.ts'
 import { invisibleValido } from './elemento-invisible.ts'
 import { anclajesV3Validos, VERSION_COMPOSICION_CERRAMIENTO } from './composicion-cerramiento.ts'
 import type { ConfiguracionCerramiento } from './cerramiento.ts'
@@ -65,7 +66,7 @@ export function esConfiguracionCerramiento(
   const unionesValidas = candidato.uniones.every((union) =>
     union && typeof union.id === 'string' && typeof union.codigo === 'string' &&
     (candidato.version === VERSION_COMPOSICION_CERRAMIENTO || !Object.hasOwn(union, 'materiales')) &&
-    materialesUnionValidos(union.materiales) &&
+    materialesUnionValidos(union.materiales) && tipoUnionValido(union.tipo) &&
     unionAdmitida(union, catalogo) &&
     Number.isFinite(union.longitudMm) && union.longitudMm > 0 &&
     Number.isFinite(union.grosorMm))

@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react'
+import { avisosLegibles } from './avisos-legibles.ts'
 import { AvisoCentral } from './aviso-central.tsx'
 import { enfocarEdicion } from './foco-edicion.ts'
 
@@ -10,7 +11,7 @@ type Respuesta = { ok: true; mensaje?: string; incompleta?: boolean } |
 /** Mensajes de una respuesta que merecen parar al operador; los avisos de una línea valorada no. */
 export function mensajesRespuesta(estado: Respuesta): string[] {
   if (!estado) return []
-  if (estado.ok) return estado.incompleta && estado.mensaje ? [estado.mensaje] : []
+  if (estado.ok) return estado.incompleta ? avisosLegibles(estado.mensaje) : []
   return [...new Set([estado.mensaje ?? '', ...Object.values(estado.errores).flat()])].filter(Boolean)
 }
 

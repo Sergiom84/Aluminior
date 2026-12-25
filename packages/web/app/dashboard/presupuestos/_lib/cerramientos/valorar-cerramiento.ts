@@ -1,5 +1,5 @@
-import { CATALOGO_SNAPSHOT, accesoriosEfectivosModulo, diagnosticosSinPrecio, compactoEfectivoModulo, descuentoGuiasCompactoMm, modulosConPiezaALaIzquierda, esModuloInvisible, origenInvisible, cotasEfectivasModulo, esConfiguracionCerramiento, esResultadoCerramiento, etapasVentaCerramiento,
-  plantillaDisenoPropioModulo, unionConfigurada, resolverOrigenSinUnion, medidasFabricacionCerramiento,
+import { CATALOGO_SNAPSHOT, alturaTotalCompactoMm, accesoriosEfectivosModulo, diagnosticosSinPrecio, compactoEfectivoModulo, descuentoGuiasCompactoMm, modulosConPiezaALaIzquierda, esModuloInvisible, origenInvisible, cotasEfectivasModulo, esConfiguracionCerramiento, esResultadoCerramiento, etapasVentaCerramiento,
+  plantillaDisenoPropioModulo, unionConfigurada, resolverOrigenSinUnion, medidasFabricacionCerramiento, compactosCompartidos,
   type ConfiguracionCerramiento, type RedondeoVentaCerramiento, type ResultadoCerramientoV1,
   type ResultadoOrigenCerramiento } from '@aluminior/core/estructuras'
 import { sumarDecimal } from '@aluminior/core/precios'
@@ -46,16 +46,25 @@ export async function valorarCerramiento(cliente: ClienteEscritura,
   const fabricacion = medidasFabricacionCerramiento(entrada.configuracion)
   const porModulo = new Map(entrada.configuracion.modulos.map(m => [m.id, m]))
   const conPiezaALaIzquierda = modulosConPiezaALaIzquierda(entrada.configuracion)
+  // Con uniones interiores una sola persiana cubre varias piezas y a todas les quita el cajón.
+  const compartidos = compactosCompartidos(entrada.configuracion, fabricacion.modulos)
   const geometria = origenesGeometriaCerramiento(entrada.configuracion, entrada).map(origen => {
     if (origen.tipo === 'MODULO') {
       const modulo = porModulo.get(origen.id)!
       const medidas = fabricacion.modulos.get(origen.id)!
       // Las guías estrechan la ventana; el compacto conserva el ancho del hueco.
       const dtoGuias = descuentoGuiasCompactoMm(modulo.compacto, conPiezaALaIzquierda.has(origen.id))
+      const compartido = compartidos.get(origen.id)
       const efectivo = compactoEfectivoModulo(modulo, entrada)
-      const compacto = efectivo && dtoGuias ? { ...efectivo, descuentoGuiasMm: dtoGuias } : efectivo
+      // Con una pieza colgada debajo, la persiana cubre toda la columna.
+      const alturaTotalMm = alturaTotalCompactoMm(entrada.configuracion, origen.id)
+      const compacto = efectivo && { ...efectivo,
+        ...(alturaTotalMm !== undefined ? { alturaTotalMm } : {}),
+        ...(dtoGuias ? { descuentoGuiasMm: dtoGuias } : {}),
+        ...(compartido ? { anchoTotalMm: compartido.anchoTotalMm } : {}) }
       const accesorios = accesoriosEfectivosModulo(modulo, entrada)
-      const dtoCajon = modulo.compacto?.descontarHueco && compacto ? compacto.altoCajonMm : 0
+      const persiana = compartido ? porModulo.get(compartido.moduloId)!.compacto : modulo.compacto
+      const dtoCajon = persiana?.descontarHueco ? persiana.altoCajonMm : 0
       const dtoTapH = modulo.tapajuntas?.descontarHueco && modulo.tapajuntas ? 3 : 0
       const dtoTapV = modulo.tapajuntas?.descontarHueco && modulo.tapajuntas
         ? (modulo.tapajuntas.opciones?.includes('G2O1') ? 1.5 : 3) : 0

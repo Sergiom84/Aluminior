@@ -72,7 +72,7 @@ describe('miniatura del cerramiento persistido', () => {
     expect(html).not.toContain('>Editar<')
     expect(html).not.toContain('>Eliminar<')
     // El diagnóstico debe ser texto visible, también sin hover en un móvil.
-    expect(html).toMatch(/<div[^>]*>Configuración guardada sin valorar<\/div>/)
+    expect(html).toMatch(/<div[^>]*>Configuración guardada sin valorar\.<\/div>/)
   })
 
   it('incluye todos los módulos y la unión de una única línea GRUPO guardada', () => {

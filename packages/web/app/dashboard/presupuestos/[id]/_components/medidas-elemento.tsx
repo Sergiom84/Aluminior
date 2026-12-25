@@ -1,6 +1,6 @@
 'use client'
 
-import React from 'react'
+import React, { useRef } from 'react'
 import {
   cotasEfectivasConDefecto, cotasModuloValidas, resolverGeometriaFi1Ofi, SIMBOLOS_COTA_ANCHO, SIMBOLOS_COTA_MODULO,
   type CambiosCotasModulo, type CotaCatalogo, type ModuloCerramiento, type SimboloCotaModulo,
@@ -53,6 +53,11 @@ function errorCota(simbolo: SimboloCotaModulo, texto: string, altoMm: number, an
   return `${simbolo} debe ser un número mayor que 0 y menor que el ${eje} del elemento.`
 }
 
+/** Un ancho de cuatro cifras recién tecleado está completo: el foco pasa al alto. */
+export function anchoCompleto(texto: string, tipoEntrada: string | undefined): boolean {
+  return tipoEntrada === 'insertText' && /^[1-9]\d{3}$/.test(texto)
+}
+
 export function MedidasElemento({
   modulo, pendiente, cotasCatalogo = [], cotasBorrador, onChange, onActualizar, onDescartar,
 }: {
@@ -66,8 +71,10 @@ export function MedidasElemento({
 }) {
   const geometriaFi = modulo.estructuraCodigo === '1OFI' && Object.hasOwn(modulo, 'fiMm')
     ? resolverGeometriaFi1Ofi(modulo.anchoMm, modulo.altoMm, modulo.fiMm) : null
+  const alto = useRef<HTMLInputElement>(null)
+  const pasarAlAlto = () => { alto.current?.focus(); alto.current?.select() }
   const cotas = cotasDelElemento(modulo.estructuraCodigo, cotasCatalogo)
-  // Intro en una medida actualiza el elemento; sin esto enviaría el formulario de la línea.
+  // Intro en el ancho pasa al alto; en las demás medidas actualiza el elemento: sin esto enviaría el formulario de la línea.
   const alPulsarTecla = (evento: React.KeyboardEvent<HTMLInputElement>) => {
     if (evento.key !== 'Enter') return
     evento.preventDefault()
@@ -76,9 +83,17 @@ export function MedidasElemento({
   return <>
     {(['anchoMm', 'altoMm'] as const).map(campo => <label key={campo} className="al-designer-measure">
       <span className="al-designer-properties-label">{campo === 'anchoMm' ? 'Ancho elemento' : 'Alto elemento'}</span>
-      <input type="number" min={1} step="any" onKeyDown={alPulsarTecla}
+      <input ref={campo === 'altoMm' ? alto : undefined} type="number" min={1} step="any"
+        onKeyDown={campo === 'altoMm' ? alPulsarTecla : evento => {
+          if (evento.key !== 'Enter') return
+          evento.preventDefault()
+          pasarAlAlto()
+        }}
         value={Number.isFinite(modulo[campo]) ? modulo[campo] : ''}
-        onChange={evento => onChange({ [campo]: evento.target.valueAsNumber })} />
+        onChange={evento => {
+          onChange({ [campo]: evento.target.valueAsNumber })
+          if (campo === 'anchoMm' && anchoCompleto(evento.target.value, (evento.nativeEvent as InputEvent).inputType)) pasarAlAlto()
+        }} />
     </label>)}
     {modulo.estructuraCodigo === '1OFI' && <label className="al-designer-measure al-designer-measure-mm">
       <span className="al-designer-properties-label">FIJO INFERIOR</span>

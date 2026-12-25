@@ -79,8 +79,7 @@ describe('adaptación de estados MO a total de línea', () => {
     })
 
     // nDoc 887 (caso-02119): Cdad = 2, 30 h colocación (900 €/ud), materiales = 3.650,68 €/ud + comisión 15 %
-    // Productor guarda Precio = 5.233,35 € y Total = 10.466,70 €; la diferencia de 0,07 €/ud (0,14 € total)
-    // frente a 5.233,28 € / 10.466,56 € corresponde al residuo de comisión sumada documentado en BANCO-CONTRASTE-2026-10-03.md.
+    // Productor guarda Precio = 5.233,35 € y Total = 10.466,70 €: la comisión se divide entre 99,99.
     const caso887 = importesLineaCerramiento({
       ...snapshotSintetico(),
       ventaMateriales: { completo: true, importe: '3650.68' },
@@ -108,8 +107,8 @@ describe('adaptación de estados MO a total de línea', () => {
       }],
     }, '15')
     expect(caso887.valoracionCompleta).toBe(true)
-    expect(Math.abs(Number(caso887.precioUnitario) - 5233.35)).toBeLessThanOrEqual(0.10)
-    expect(Math.abs(Number(caso887.total) - 10466.70)).toBeLessThanOrEqual(0.20)
+    expect(Number(caso887.precioUnitario)).toBe(5233.35)
+    expect(Number(caso887.total)).toBe(10466.70)
   })
   it('material cero legítimo y sin horas conserva total cero', () => {
     expect(importesLineaCerramiento({ ...r(), ventaMateriales: { completo: true, importe: '0.00' } }, '3',

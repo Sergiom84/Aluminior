@@ -13,7 +13,8 @@ const nominal = (hueco: unknown, dibujo: unknown) => numero(hueco)! > 0 ? numero
 /**
  * Compacto del módulo. `alturaTotalMm` solo cuando el alto del elemento COM de
  * Productor difiere de ventana + cajón (persiana que cubre fijos): medida observada
- * en el resultado, sin regla de cálculo demostrada ni equivalente en la web.
+ * en el resultado. La web la calcula con `alturaTotalCompactoMm`; al pasarla aquí
+ * explícita, el total del banco no pone a prueba esa regla.
  */
 function compactoDeModulo(c: Caso, compacto: CompactoGrupo | undefined, g: NonNullable<Caso['geometria']>[number],
   e: Caso, porLin: Map<string, Caso>, medidas: MedidasGrupo): ModuloCerramiento['compacto'] {
@@ -93,6 +94,7 @@ export function configuracionGrupo(c: Caso, medidas: MedidasGrupo = 'linea'): { 
     // La serie de la unión se conserva aunque no sea la del primer módulo.
     uniones.push({ id: `union-${texto(u.Orden)}`, codigo: texto(u.CodEstr), grosorMm: numero(u.UGrosor)!,
       longitudMm: medidas === 'nominal' ? numero(u.ULongitud)! : e?.dimensiones.alto!,
+      ...(texto(u.TipoLatFrente) === 'I' && texto(u.UnionVH) === 'V' ? { tipo: 'INTERIOR' as const } : {}),
       ...(e?.serie ? { materiales: { serieCodigo: e.serie } } : {}) })
   }
   if (uniones.length !== modulos.length - 1) motivos.push('composicion-no-representable')

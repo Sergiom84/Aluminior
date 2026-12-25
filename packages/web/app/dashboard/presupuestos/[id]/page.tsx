@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { asc, eq, inArray } from 'drizzle-orm'
 import { crearDb, schema } from '@aluminior/db'
-import { CATALOGO_SNAPSHOT, esConfiguracionCerramiento } from '@aluminior/core/estructuras'
+import { CATALOGO_SNAPSHOT, esConfiguracionCerramiento, ordenarPorUso } from '@aluminior/core/estructuras'
 import { dividirDecimal, presupuestoIncompleto } from '@aluminior/core/precios'
 import { Shell } from '../../_components/shell.tsx'
 import { AnyadirLinea } from './_components/anyadir-linea.tsx'
@@ -20,6 +20,7 @@ import { usuarioActual } from '../_lib/usuario-actual.ts'
 import { leerPrecioHoraColocacion } from '../_lib/preferencias-usuario/preferencias.ts'
 import { referenciaPresupuesto } from '../_lib/identidad-documento.ts'
 import { asegurarCatalogoDiseno, leerEstructurasSinDibujo } from '../_lib/catalogo-diseno/index.ts'
+import { leerUsosCatalogo } from '../_lib/catalogo-diseno/usos.ts'
 import { CatalogoDiseno } from './_components/catalogo-diseno.tsx'
 import { leerGastos } from '../_lib/gastos/index.ts'
 import { PaginaGastos } from './_components/pagina-gastos.tsx'
@@ -63,9 +64,10 @@ export default async function DetallePresupuesto({ params, searchParams }: {
   const acabados = await db.select({
     codigo: schema.acabados.codigo, descripcion: schema.acabados.descripcion,
   }).from(schema.acabados).orderBy(asc(schema.acabados.codigo))
-  const mosquiteras = await db.select({
+  const usos = await leerUsosCatalogo(db)
+  const mosquiteras = ordenarPorUso(await db.select({
     codigo: schema.estructuras.codigo, descripcion: schema.estructuras.descripcion,
-  }).from(schema.estructuras).where(eq(schema.estructuras.familia, '101')).orderBy(asc(schema.estructuras.codigo))
+  }).from(schema.estructuras).where(eq(schema.estructuras.familia, '101')), usos)
   const compactos = await db.select({
     codigo: schema.estructuras.codigo, descripcion: schema.estructuras.descripcion,
   }).from(schema.estructuras).where(eq(schema.estructuras.familia, '100')).orderBy(asc(schema.estructuras.codigo))
@@ -169,7 +171,7 @@ export default async function DetallePresupuesto({ params, searchParams }: {
         {gastos ? <PaginaGastos datos={{ presupuestoId: id, ...gastos,
           editable: p.estado === 'PENDIENTE' }} /> :
         <PreferenciaMedidasPresupuesto presupuestoId={id} inicial={p.medidasNuevasVentanas}>
-        <CatalogoDiseno plantillas={plantillas} sinDibujo={sinDibujo}>
+        <CatalogoDiseno plantillas={plantillas} sinDibujo={sinDibujo} usos={usos}>
         <EdicionLineaActiva>
         {p.estado === 'PENDIENTE' && (
           <AltaSinEdicionActiva>

@@ -33,7 +33,7 @@ const mismoRect = (a: RectVisual, b: RectVisual) =>
 const numero = (ids: readonly string[]) => Math.max(0, ...ids.map((id) => Number(id.match(/(\d+)$/)?.[1] ?? 0)))
 
 /** Padres antes que dependientes, conservando el orden de creación; null si hay ciclo. */
-function ordenarPorAnclajes(modulos: readonly ModuloCerramiento[]): ModuloCerramiento[] | null {
+export function ordenarPorAnclajes(modulos: readonly ModuloCerramiento[]): ModuloCerramiento[] | null {
   const colocados = new Set<string>()
   const orden: ModuloCerramiento[] = []
   let pendientes = [...modulos]

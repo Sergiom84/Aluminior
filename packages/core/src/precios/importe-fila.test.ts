@@ -20,6 +20,16 @@ describe('importeFila', () => {
     expect(importeFila({ cantidad: 1, largoMm: 220, anchoMm: null }, barrotillo)).toMatchObject({ metraje: 0.25, importe: 3.25 })
     expect(importeFila({ cantidad: 2, largoMm: 2099, anchoMm: null }, barrotillo)).toMatchObject({ metraje: 4.2, importe: 54.52 })
   })
+  it('M2: el lado se pasa a milímetros antes del múltiplo (EMP0016: 1320, 806 y 1183)', () => {
+    const vidrio = articulo({ tipoMetraje: 'M2', pvp: 10, multiploLargoCm: 6, multiploAnchoCm: 6 })
+    const m2 = (largoMm: number, anchoMm: number) => importeFila({ cantidad: 1, largoMm, anchoMm }, vidrio).metraje
+    expect(m2(1649.4, 420.4)).toBe(0.71)
+    expect(m2(1894.6, 540.1)).toBe(1.04)
+    expect(m2(1881, 780.5)).toBe(1.5)
+    expect(m2(900.7, 1335.2)).toBe(1.32)
+    expect(m2(1781, 361)).toBe(0.76)
+  })
+
   it('M2 con múltiplos en cm, mínimo e incrementos por metraje y por lado mayor', () => {
     const vidrio = articulo({
       tipoMetraje: 'M2', pvp: 10, multiploLargoCm: 6, multiploAnchoCm: 6, minimo: 0.7,

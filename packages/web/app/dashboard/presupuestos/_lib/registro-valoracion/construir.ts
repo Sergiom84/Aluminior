@@ -65,6 +65,7 @@ function datosCerramiento(alta: AltaCerramiento) {
       ...(m.materiales ? { materiales: m.materiales } : {}),
     })),
     uniones: c.uniones.map(u => u.codigo || 'SIN_CONFIGURAR'),
+    ...(c.uniones.some(u => u.tipo) ? { tiposUniones: c.uniones.map(u => u.tipo ?? 'EXTERIOR') } : {}),
     // Excepciones de la unión (serie, acabado, Acabado2), en el mismo orden que `uniones`.
     ...(c.uniones.some(u => u.materiales)
       ? { materialesUniones: c.uniones.map(u => u.materiales ?? null) } : {}),

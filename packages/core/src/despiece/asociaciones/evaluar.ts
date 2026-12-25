@@ -47,6 +47,17 @@ function rasgosNoContrastados(regla: ReglaAsociacion): string[] {
   return rasgos
 }
 
+/**
+ * Tramo de medida de la regla. Los límites del catálogo son milímetros enteros: una
+ * hoja de 795,5 caía entre el tramo que acaba en 795 y el que empieza en 796 y se
+ * quedaba sin herraje. Productor le pone el de 796 (nDoc 1319, EMP0016). Es el único
+ * caso de la copia: con menos de medio milímetro, redondear hacia abajo es hipótesis.
+ */
+function enTramo(medidaMm: number, { medidaMin, medidaMax }: ReglaAsociacion): boolean {
+  const medida = Math.round(medidaMm)
+  return (medidaMin <= 0 || medida >= medidaMin) && (medidaMax <= 0 || medida <= medidaMax)
+}
+
 /** Elementos del «Asociado A»; null si la regla no tiene destino. */
 function destino(
   regla: ReglaAsociacion,
@@ -120,8 +131,7 @@ export function evaluarAsociaciones(entrada: EntradaAsociaciones): ResultadoAsoc
           incidencias.add(`asociación ${regla.id}: elemento sin medida para filtrar ${regla.articulo}`)
           continue
         }
-        els = els.filter(e => (regla.medidaMin <= 0 || e.medidaMm! >= regla.medidaMin) &&
-          (regla.medidaMax <= 0 || e.medidaMm! <= regla.medidaMax))
+        els = els.filter(e => enTramo(e.medidaMm!, regla))
       }
       if (regla.soloUna) els = els.slice(0, 1)
       if (!els.length) continue

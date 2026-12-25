@@ -6,6 +6,7 @@ import {
   itemsEscaparate, paginaEscaparate, type EstructuraSinDibujo, type PlantillaDiseno,
 } from '@aluminior/core/estructuras'
 import { DibujoEstructura } from '../dibujo-estructura.tsx'
+import { useUsosCatalogo } from '../catalogo-diseno.tsx'
 import { resolverCodigoCatalogo } from './codigo-catalogo.ts'
 
 export const TIPO_ARRASTRE_ESTRUCTURA = 'application/x-aluminior-estructura'
@@ -30,6 +31,7 @@ export function CatalogoInferior({ preparada, onPreparar, onArrastre, onColocar,
   const codigoId = useId()
   const avisoId = useId()
   const [categoriaId, setCategoriaId] = useState(() => categoriaInicialEscaparate().id)
+  const usos = useUsosCatalogo()
   const [pagina, setPagina] = useState(1)
   const [consulta, setConsulta] = useState('')
   const [aviso, setAviso] = useState<string | null>(null)
@@ -39,8 +41,8 @@ export function CatalogoInferior({ preparada, onPreparar, onArrastre, onColocar,
   const nombreCodigo = resolucion.tipo === 'plantilla' ? resolucion.plantilla.descripcion
     : resolucion.tipo === 'sinDibujo' ? resolucion.estructura.descripcion : null
   const items = useMemo(
-    () => buscando ? busqueda.coincidencias : itemsEscaparate(categoriaId),
-    [buscando, busqueda.coincidencias, categoriaId],
+    () => buscando ? busqueda.coincidencias : itemsEscaparate(categoriaId, undefined, usos),
+    [buscando, busqueda.coincidencias, categoriaId, usos],
   )
   const vista = paginaEscaparate(items, pagina, POR_PAGINA)
   const mosquiterasActivas = Boolean(panelMosquiteras && categoriaId === 'mosquiteras' && !buscando)

@@ -138,9 +138,9 @@ export function catalogoDesdeCsv(carpeta: string, tarifa = '1'): CatalogoLinea {
         grosorMaximoSimple: numero(c.CorrGrosorVid), grosorMaximoDoble: numero(c.CorrGrosorVidDA),
       }
     },
-    resolverComponente: (serie, componente, variante: VarianteAcristalamiento) => {
+    resolverComponente: (serie, componente, variante: VarianteAcristalamiento | null) => {
       const m = indiceSerie(serie)
-      return m.get(componente) ?? m.get(`${componente}.${variante}`) ?? null
+      return m.get(componente) ?? (variante ? m.get(`${componente}.${variante}`) : null) ?? null
     },
     descuentos: (serie) => (descuentos.get(serie) ?? []).map(d => ({
       grupoPrincipal: d.GrupoPrinc!.trim(), grupo: d.Grupo!.trim(), tipoHoja: d.TipoHoja!.trim(), mm: numero(d.Descuento),

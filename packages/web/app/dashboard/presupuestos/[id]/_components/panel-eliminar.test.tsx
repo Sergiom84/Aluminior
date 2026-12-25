@@ -21,7 +21,7 @@ describe('Eliminar elemento con cambios pendientes', () => {
   it('sigue disponible aunque haya cambios sin actualizar (un elemento recién añadido nace pendiente)', () => {
     expect(eliminarDeshabilitado(panel(true, true))).toBe(false)
   })
-  it('el elemento raíz no se elimina', () => {
+  it('el único elemento no se elimina', () => {
     expect(eliminarDeshabilitado(panel(false, false))).toBe(true)
   })
 })

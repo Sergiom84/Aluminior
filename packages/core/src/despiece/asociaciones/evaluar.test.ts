@@ -148,6 +148,21 @@ describe('evaluarAsociaciones', () => {
     expect(r.asociados.map(a => a.articulo)).toEqual(['COMPAS-C'])
   })
 
+  it('una hoja de 795,5 mm toma el tramo que empieza en 796, no se queda sin herraje (nDoc 1319)', () => {
+    const reglas = new Map([['OB', [
+      regla({ id: '1', conjunto: 'OB', articulo: 'GM5317', componente: 'OBC', medidaMin: 546, medidaMax: 795 }),
+      regla({ id: '2', conjunto: 'OB', articulo: 'GM5318', componente: 'OBC', medidaMin: 796, medidaMax: 1245 }),
+    ]]])
+    const tramo = (medidaMm: number) => evaluarAsociaciones({
+      ambitos: [{ conjunto: 'OB', tipoHoja: '5', elementos: [{ componente: 'OBC', cantidad: 1, medidaMm }] }],
+      reglas, opciones: new Map(), gruposAsociacion: new Map(), esPorMetro: () => false,
+    }).asociados.map(a => a.articulo)
+    expect(tramo(795)).toEqual(['GM5317'])
+    expect(tramo(795.5)).toEqual(['GM5318'])
+    expect(tramo(796)).toEqual(['GM5318'])
+    expect(tramo(1246)).toEqual([])
+  })
+
   it('no emite reglas sin destino ni artículo 0, y bloquea lo no contrastado o desconocido', () => {
     const reglas = new Map([['HERR2', [
       regla({ id: 'x', conjunto: 'HERR2', articulo: 'NADA', asociadoA: '', opcion: null }),

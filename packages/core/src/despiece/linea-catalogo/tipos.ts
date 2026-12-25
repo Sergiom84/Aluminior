@@ -88,8 +88,8 @@ export interface CatalogoLinea {
   esAccesorio(estructura: string): boolean
   articulo(codigo: string): ArticuloCatalogo | null
   serie(codigo: string): SerieCatalogo | null
-  /** Artículo de la cadena de la serie para un componente; `'0'` = explícitamente vacío. */
-  resolverComponente(serie: string, componente: string, variante: VarianteAcristalamiento): string | null
+  /** Artículo de la cadena de la serie para un componente; `'0'` = explícitamente vacío. Variante null: solo lo que no depende del grosor del vidrio. */
+  resolverComponente(serie: string, componente: string, variante: VarianteAcristalamiento | null): string | null
   descuentos(serie: string): readonly DescuentoCorte[]
   /** Nombre del tipo de hoja (`SeriesAsocV2TiposHoja.tipo`) por su id. */
   nombreTipoHoja(id: string): string | null
@@ -141,6 +141,8 @@ export interface CompactoLineaCatalogo extends AccesorioLineaCatalogo {
   acabadoGuias?: string
   /** Mm que las guías quitan al ancho de la ventana (`DescuentoGuia`); el compacto mide el hueco: ventana + este valor. */
   descuentoGuiasMm?: number
+  /** Ancho que cubre un compacto compartido por varias piezas (uniones interiores); omitido, el hueco de la ventana. */
+  anchoTotalMm?: number
 }
 
 export interface EntradaLineaCatalogo {

@@ -24,6 +24,7 @@ import {
 import type { MaterialesModulo, MaterialesUnion } from './materiales-cerramiento.ts'
 import type { CompactoModulo, MosquiteraModulo, TapajuntasModulo } from './compacto-cerramiento.ts'
 import type { DisenoPropioModulo } from './diseno-propio-cerramiento.ts'
+import type { TipoUnion } from './tipo-union.ts'
 import type { PrecioManual } from '../precios/precio-manual.ts'
 
 export { VERSION_CONFIGURACION_CERRAMIENTO }
@@ -66,6 +67,8 @@ export interface UnionCerramiento {
   codigo: string
   longitudMm: number
   grosorMm: number
+  /** Unión interior de Productor (tipo-union.ts); ausente es exterior. */
+  tipo?: TipoUnion
   /** Solo en v3: serie propia de la unión; ausente hereda la general. */
   materiales?: MaterialesUnion
 }

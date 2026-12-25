@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
-import { dependientesModulo, type ConfiguracionCerramiento, type ModuloCerramiento } from '@aluminior/core/estructuras'
+import { dependientesModulo, esModuloRaiz, type ConfiguracionCerramiento, type ModuloCerramiento } from '@aluminior/core/estructuras'
 import type { CampoComplemento } from '../use-borradores-cerramiento.ts'
 import { DialogoDisenador } from './dialogo-disenador.tsx'
 
@@ -42,7 +42,8 @@ export function useEliminarElemento({ configuracion, modulo, onQuitar, onElimina
 }) {
   const [abierto, setAbierto] = useState(false)
   const dialogo = abierto && configuracion && modulo
-    ? <DialogoEliminar modulo={modulo} dependientes={dependientesModulo(configuracion, modulo.id).length}
+    ? <DialogoEliminar modulo={modulo} dependientes={esModuloRaiz(configuracion, modulo.id) ? 0
+        : dependientesModulo(configuracion, modulo.id).length}
         onQuitar={campo => onQuitar(modulo.id, campo)} onEliminar={() => onEliminar(modulo.id)}
         onCerrar={() => setAbierto(false)} />
     : null

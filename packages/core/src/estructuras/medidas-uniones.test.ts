@@ -98,6 +98,44 @@ describe('unión que recorre varias piezas (GR2, contraste 02/11/2026)', () => {
     })
   })
 
+  it('nDoc 1116: lo que cuelga pierde lo que pierde la ventana de arriba, no lo que toca', () => {
+    const config = composicion({ anchoMm: 1550, altoMm: 1550 }, [
+      { anchoMm: 1550, altoMm: 1550, de: 0, lado: 'derecha' },
+      { anchoMm: 700, altoMm: 1550, de: 1, lado: 'derecha' },
+      { anchoMm: 300, altoMm: 1550, de: 2, lado: 'derecha' },
+      { anchoMm: 3100, altoMm: 1000, de: 0, lado: 'abajo' },
+      { anchoMm: 1000, altoMm: 1000, de: 2, lado: 'abajo' },
+    ], [['PSU001', 2], ['GMU038', 60], ['PSU001', 2], ['U', 1], ['U', 1]])
+    expect(fabricacion(config).piezas.map(p => p[0])).toEqual([1549, 1519, 669, 299, 3099, 969])
+  })
+
+  it('nDoc 871: la unión vertical no baja por un fijo que cuelga de otra ventana', () => {
+    // Dos ventanas de 1600, un fijo de 2700 × 1000 colgado de la primera y una puerta de 2500.
+    const config = composicion({ anchoMm: 1350, altoMm: 1600 }, [
+      { anchoMm: 1350, altoMm: 1600, de: 0, lado: 'derecha' },
+      { anchoMm: 1150, altoMm: 2500, de: 1, lado: 'derecha' },
+      { anchoMm: 2700, altoMm: 1000, de: 0, lado: 'abajo' },
+    ], [['PSU001', 2], ['PSU006', 0], ['U', 1]])
+    expect(fabricacion(config).uniones).toEqual([1600, 1600, 2700])
+    // Si el fijo cuelga de la ventana que toca la puerta, la unión recorre las dos piezas.
+    const propia = composicion({ anchoMm: 1350, altoMm: 1600 }, [
+      { anchoMm: 1150, altoMm: 2500, de: 0, lado: 'derecha' },
+      { anchoMm: 1350, altoMm: 900, de: 0, lado: 'abajo' },
+    ], [['PSU006', 0], ['U', 1]])
+    expect(fabricacion(propia).uniones[0]).toBe(2500)
+  })
+
+  it('nDoc 948: el tubo horizontal entre dos uniones verticales se corta a 3024', () => {
+    const config = composicion({ anchoMm: 1000, altoMm: 2800 }, [
+      { anchoMm: 3055, altoMm: 1800, de: 0, lado: 'derecha' },
+      { anchoMm: 3055, altoMm: 1000, de: 1, lado: 'abajo' },
+      { anchoMm: 3055, altoMm: 1800, de: 1, lado: 'derecha' },
+    ], [['GMU038', 60], ['GMU040', 40], ['PSU001', 2]])
+    const { piezas, uniones } = fabricacion(config)
+    expect(piezas.slice(1, 3).map(p => p[0])).toEqual([3024, 3024])
+    expect(uniones[1]).toBe(3024)
+  })
+
   it('hipótesis: en horizontal la unión recorre la fila de debajo por simetría', () => {
     // pieza 1800 × 500 · U debajo · dos piezas de 900 × 1500 unidas con GMU038
     const config = composicion({ anchoMm: 1800, altoMm: 500 }, [

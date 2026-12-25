@@ -8,6 +8,7 @@ import {
 import { anyadirLinea, type Estado } from '../../_lib/acciones.ts'
 import { DisenadorEstructura } from './disenador-estructura.tsx'
 import { CamposArticulo, CamposCerramiento } from './campos-alta.tsx'
+import { avisosLegibles } from './avisos-legibles.ts'
 import { frenarEnvioImplicito } from './envio-implicito.ts'
 import { useAvisosCerramiento } from './use-avisos-cerramiento.tsx'
 import { seriesQueNoSirven } from './disenador/pendientes-elemento.ts'
@@ -140,7 +141,7 @@ export function AnyadirLinea({
       {estado?.ok && estado.mensaje && !estado.incompleta && (
         <div role="status" className="mb-4 rounded-md border p-3 text-sm"
           style={{ background: 'var(--al-warn-soft)', borderColor: 'var(--al-warn)' }}>
-          {estado.mensaje}
+          {avisosLegibles(estado.mensaje).map(aviso => <div key={aviso}>{aviso}</div>)}
         </div>
       )}
 

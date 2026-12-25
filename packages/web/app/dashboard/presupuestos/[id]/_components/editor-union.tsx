@@ -2,14 +2,14 @@
 
 import React from 'react'
 import {
-  UNION_SIN_CONFIGURAR, UNIONES_VISUALES, unionesOfrecidas, type UnionCerramiento, type UnionVisual,
+  TIPO_UNION_INTERIOR, UNION_SIN_CONFIGURAR, UNIONES_VISUALES, unionesOfrecidas, type UnionCerramiento, type UnionVisual,
 } from '@aluminior/core/estructuras'
 import { aplicarConIntro } from './envio-implicito.ts'
 import type { BorradorUnion } from './use-borradores-cerramiento.ts'
 import { AcabadosElemento, type AcabadoCatalogo } from './disenador/acabados-elemento.tsx'
 
 export function EditorUnion({ union, indice, pendiente, onChange, onActualizar, onDescartar,
-  onSiguienteUnion = null, onActualizarTodas = null, catalogoUniones = UNIONES_VISUALES, series = [], acabados = [] }: {
+  onSiguienteUnion = null, onActualizarTodas = null, catalogoUniones = UNIONES_VISUALES, series = [], acabados = [], conTipo = false }: {
   /** La unión guardada con su borrador encima; los acabados del borrador van en la raíz. */
   union: UnionCerramiento & BorradorUnion; indice: number; pendiente: boolean
   onChange: (cambios: BorradorUnion) => void
@@ -21,6 +21,8 @@ export function EditorUnion({ union, indice, pendiente, onChange, onActualizar, 
   /** Series de los dos elementos que junta. */
   series?: readonly string[]
   acabados?: readonly AcabadoCatalogo[]
+  /** Solo las uniones laterales de la fila superior tienen tipo. */
+  conTipo?: boolean
 }) {
   const acabado = (campo: 'acabadoCodigo' | 'acabadoAccesoriosCodigo') =>
     Object.hasOwn(union, campo) ? union[campo] ?? '' : union.materiales?.[campo] ?? ''
@@ -69,6 +71,13 @@ export function EditorUnion({ union, indice, pendiente, onChange, onActualizar, 
         readOnly value={Number.isFinite(union.grosorMm) ? union.grosorMm : ''} />
       <span>mm</span>
     </label>
+    {conTipo && <label>Tipo de unión
+      <select aria-label={`Tipo unión ${indice}`} value={union.tipo ?? ''}
+        onChange={evento => onChange({ tipo: evento.target.value === TIPO_UNION_INTERIOR ? TIPO_UNION_INTERIOR : undefined })}>
+        <option value="">Exterior</option>
+        <option value={TIPO_UNION_INTERIOR}>Interior</option>
+      </select>
+    </label>}
     {acabados.length > 0 && <AcabadosElemento acabados={acabados} valor={acabado} onChange={onChange}
       elemento={`unión ${indice}`} />}
     <button type="button" className="al-command-primary" disabled={!pendiente} onClick={onActualizar}

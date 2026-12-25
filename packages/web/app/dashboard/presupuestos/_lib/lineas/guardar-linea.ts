@@ -46,7 +46,12 @@ export type ValoresLinea = Omit<typeof schema.lineas.$inferInsert, 'tipo' | 'ord
  * vez de confiar en que cada futuro llamador se acuerde.
  */
 export type EscrituraLinea =
-  | { tipo: 'ARTICULO'; valores: ValoresLinea }
+  | {
+      tipo: 'ARTICULO'
+      valores: ValoresLinea
+      /** Solo mosquiteras y persianas sueltas; ausente en los artículos que no llevan comisión. */
+      comisionPorc?: string | null
+    }
   | {
       tipo: 'CERRAMIENTO'
       valores: ValoresLinea
@@ -101,7 +106,8 @@ async function guardarLineaConGanchos(
       .where(eq(schema.presupuestos.id, entrada.valores.presupuestoId)).limit(1)
     if (cabecera?.estado !== 'PENDIENTE')
       throw new ErrorOperacionCerramiento('Sólo se pueden añadir líneas a un presupuesto pendiente')
-    if (entrada.tipo === 'ESTRUCTURA' && entrada.valores.precioUnitario != null &&
+    const llevaComision = entrada.tipo === 'ESTRUCTURA' || (entrada.tipo === 'ARTICULO' && entrada.comisionPorc !== undefined)
+    if (llevaComision && entrada.valores.precioUnitario != null &&
       !mismaComision(entrada.comisionPorc ?? null, await comisionDeLineas(tx, entrada.valores.presupuestoId)))
       throw new ErrorOperacionCerramiento('La comisión del presupuesto ha cambiado; vuelve a añadir la línea')
 

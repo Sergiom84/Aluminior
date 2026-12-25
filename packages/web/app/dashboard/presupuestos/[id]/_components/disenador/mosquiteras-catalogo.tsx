@@ -1,5 +1,6 @@
 'use client'
 
+import { avisosLegibles } from '../avisos-legibles.ts'
 import React, { useState } from 'react'
 import { anyadirLinea, type Estado } from '../../../_lib/acciones.ts'
 import { crearEnvioFormulario } from '../../../_lib/envio-formulario.ts'
@@ -127,7 +128,7 @@ export function MosquiterasCatalogo({ presupuestoId, modelos, acabados }: {
         </button>
       </div>
       {campo('codigo')}
-      {estado?.mensaje && <p role={estado.ok ? 'status' : 'alert'}>{estado.mensaje}</p>}
+      {estado?.mensaje && <p role={estado.ok ? 'status' : 'alert'}>{estado.ok ? avisosLegibles(estado.mensaje).join(' ') : estado.mensaje}</p>}
       {estado?.ok && !estado.mensaje && <p role="status">Mosquitera añadida al presupuesto.</p>}
     </div>
   )

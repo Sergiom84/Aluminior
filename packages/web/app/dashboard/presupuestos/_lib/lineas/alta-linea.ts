@@ -1,9 +1,9 @@
 import { z } from 'zod'
 import { eq } from 'drizzle-orm'
-import { sumarDecimal } from '@aluminior/core/precios'
 import { crearDb, schema } from '@aluminior/db'
 import { esquemaLinea } from './esquema-linea.ts'
 import { valorarArticulo } from '../articulos/valorar-articulo.ts'
+import { precioLineaArticulo } from '../articulos/elemento-suelto.ts'
 import { valorarEstructura } from '../estructuras/index.ts'
 import { guardarLinea, type OpcionHerrajeElegida, type PiezaDespiece,
   type RanuraAcristalamiento, type ValoresLinea } from './guardar-linea.ts'
@@ -36,6 +36,7 @@ export async function altaLinea(db: ReturnType<typeof crearDb>, d: EntradaAltaLi
     let acristalamientoAPersistir: RanuraAcristalamiento[] = []
     let opcionesHerraje: OpcionHerrajeElegida[] = []
     let comisionPorc: string | null = null
+    let comisionable = false
     let pvpManual = false
     if (d.tipo === 'ARTICULO') {
       // Los campos opcionales vacíos llegan como 0 por la coerción del esquema.
@@ -61,10 +62,12 @@ export async function altaLinea(db: ReturnType<typeof crearDb>, d: EntradaAltaLi
         aviso = null
         pvpManual = true
       } else {
-        const conCargo = valoracion.precioUnitario !== null && d.cargoVarios != null
-          ? sumarDecimal(valoracion.precioUnitario, d.cargoVarios, 2)
-          : valoracion.precioUnitario
-        precioUnitario = conCargo === null ? null : Number(conCargo)
+        if (valoracion.conComision) {
+          comisionPorc = await comisionDeLineas(db, d.presupuestoId)
+          comisionable = true
+        }
+        precioUnitario = valoracion.precioUnitario === null ? null : Number(precioLineaArticulo({
+          precio: valoracion.precioUnitario, cargo: d.cargoVarios ?? null, comision: comisionPorc }))
         aviso = valoracion.aviso
       }
     } else {
@@ -139,7 +142,7 @@ export async function altaLinea(db: ReturnType<typeof crearDb>, d: EntradaAltaLi
               opcionesHerraje,
             },
           }
-        : { tipo: 'ARTICULO', valores })
+        : { tipo: 'ARTICULO', valores, ...(comisionable ? { comisionPorc } : {}) })
 
     return { ok: true, id: d.presupuestoId, mensaje: aviso ?? undefined, ...(precioUnitario === null ? { incompleta: true } : {}) }
 }

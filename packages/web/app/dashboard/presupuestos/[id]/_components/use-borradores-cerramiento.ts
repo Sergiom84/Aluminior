@@ -4,7 +4,7 @@ import { useState } from 'react'
 import {
   actualizarModuloCerramiento, actualizarFiModuloCerramiento, actualizarCotasModuloCerramiento,
   actualizarTodasLasUniones, asignarComplementosModulos, asignarMaterialesModulos, asignarMaterialesUnion,
-  cajonPorDefectoCompacto, CAMPOS_MATERIAL, CAMPOS_MATERIAL_UNION, esConfiguracionCerramiento,
+  ajustarCajonesColumna, CAMPOS_MATERIAL, CAMPOS_MATERIAL_UNION, esConfiguracionCerramiento,
   unionConGrosorCatalogo, UNIONES_VISUALES,
   type CambiosComplementosModulo, type CambiosCotasModulo, type CambiosMaterial, type CambiosMaterialUnion, type UnionVisual,
   type ConfiguracionCerramiento, type ModuloCerramiento, type UnionCerramiento,
@@ -13,11 +13,14 @@ import {
 type Medidas = Partial<Pick<ModuloCerramiento, 'anchoMm' | 'altoMm' | 'fiMm'>>
 export type BorradorModulo = Medidas & CambiosMaterial & CambiosComplementosModulo & { cotas?: CambiosCotasModulo }
 export type CampoComplemento = keyof CambiosComplementosModulo
-export type BorradorUnion = Partial<Pick<UnionCerramiento, 'codigo' | 'longitudMm' | 'grosorMm'>> & CambiosMaterialUnion
+export type BorradorUnion = Partial<Pick<UnionCerramiento, 'codigo' | 'longitudMm' | 'grosorMm' | 'tipo'>> & CambiosMaterialUnion
 export type Borradores = { modulos: Record<string, BorradorModulo>; uniones: Record<string, BorradorUnion> }
 
 const esCampoMaterialUnion = (campo: string): campo is keyof CambiosMaterialUnion =>
   (CAMPOS_MATERIAL_UNION as readonly string[]).includes(campo)
+
+/** «Exterior» se guarda sin el campo, como las uniones anteriores. */
+const sinTipoVacio = ({ tipo, ...union }: UnionCerramiento): UnionCerramiento => tipo ? { ...union, tipo } : union
 
 /**
  * Aplica el borrador de un elemento a él mismo o a los destinos indicados
@@ -40,33 +43,20 @@ export function aplicarBorrador(configuracion: ConfiguracionCerramiento, borrado
     if (Object.hasOwn(borrador, 'tapajuntas')) complementos.tapajuntas = borrador.tapajuntas
     if (Object.hasOwn(borrador, 'mosquitera')) complementos.mosquitera = borrador.mosquitera
     for (const destino of destinos) {
-      const previo = siguiente.modulos.find(item => item.id === destino)
       siguiente = actualizarModuloCerramiento(siguiente, destino, medidas)
       if (Object.hasOwn(borrador, 'fiMm')) siguiente = actualizarFiModuloCerramiento(siguiente, destino, fiMm!)
       if (cotas && Object.keys(cotas).length) siguiente = actualizarCotasModuloCerramiento(siguiente, destino, cotas)
-      if (
-        altoMm !== undefined && Number.isFinite(altoMm) && altoMm > 0 &&
-        !Object.hasOwn(borrador, 'compacto') &&
-        previo?.compacto &&
-        previo.compacto.altoCajonMm === cajonPorDefectoCompacto(previo.altoMm)
-      ) {
-        const nuevoCajon = cajonPorDefectoCompacto(altoMm)
-        if (nuevoCajon !== previo.compacto.altoCajonMm) {
-          siguiente = asignarComplementosModulos(siguiente, [destino], {
-            compacto: { ...previo.compacto, altoCajonMm: nuevoCajon },
-          })
-        }
-      }
     }
     if (Object.keys(materiales).length) siguiente = asignarMaterialesModulos(siguiente, destinos, materiales)
     if (Object.keys(complementos).length) siguiente = asignarComplementosModulos(siguiente, destinos, complementos)
+    siguiente = ajustarCajonesColumna(configuracion, siguiente, Object.hasOwn(borrador, 'compacto') ? destinos : [])
   } else {
     if (!configuracion.uniones.some(item => item.id === id)) return null
     const entradas = Object.entries(borradores.uniones[id] ?? {})
     const medidas = Object.fromEntries(entradas.filter(([campo]) => !esCampoMaterialUnion(campo)))
     const materiales = Object.fromEntries(entradas.filter(([campo]) => esCampoMaterialUnion(campo))) as CambiosMaterialUnion
     siguiente = { ...configuracion, uniones: configuracion.uniones.map(item =>
-      item.id === id ? unionConGrosorCatalogo({ ...item, ...medidas }, catalogo) : item) }
+      item.id === id ? sinTipoVacio(unionConGrosorCatalogo({ ...item, ...medidas }, catalogo)) : item) }
     if (Object.keys(materiales).length) siguiente = asignarMaterialesUnion(siguiente, id, materiales)
   }
   return esConfiguracionCerramiento(siguiente, catalogo) ? siguiente : null
@@ -177,7 +167,7 @@ export function useBorradoresCerramiento(configuracion: ConfiguracionCerramiento
   const quitarComplemento = (id: string, campo: CampoComplemento) => {
     if (!configuracion) return
     if (configuracion.modulos.find(item => item.id === id)?.[campo]) {
-      onAplicar(asignarComplementosModulos(configuracion, [id], { [campo]: null }))
+      onAplicar(ajustarCajonesColumna(configuracion, asignarComplementosModulos(configuracion, [id], { [campo]: null })))
     }
     setError(null)
     setBorradores(actual => sinCampoBorrador(actual, id, campo))

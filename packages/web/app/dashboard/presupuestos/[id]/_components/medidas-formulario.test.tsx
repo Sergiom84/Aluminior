@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { esquemaLinea } from '../../_lib/lineas/esquema-linea.ts'
 import { crearConfiguracionCerramiento, plantillaDiseno } from '@aluminior/core/estructuras'
 import { EditarCerramiento, type DatosEdicionCerramiento } from './editar-cerramiento.tsx'
-import { MedidasElemento } from './medidas-elemento.tsx'
+import { anchoCompleto, MedidasElemento } from './medidas-elemento.tsx'
 import { PestanaEstructura } from './editor-linea/pestana-estructura.tsx'
 
 vi.mock('./disenador-estructura.tsx', () => ({ DisenadorEstructura: () => null }))
@@ -17,6 +17,14 @@ describe('medidas admitidas por los formularios de líneas', () => {
       modulo={{ id: 'modulo-1', estructuraCodigo: 'C2', anchoMm: 970, altoMm: 439.5 }}
       pendiente={false} onChange={vi.fn()} onActualizar={vi.fn()} onDescartar={vi.fn()} />)
     expect(html).toContain('step="any" value="439.5"')
+  })
+
+  it('el ancho pasa al alto al teclear la cuarta cifra, no con las flechas ni con menos cifras', () => {
+    expect(anchoCompleto('1200', 'insertText')).toBe(true)
+    expect(anchoCompleto('800', 'insertText')).toBe(false)
+    expect(anchoCompleto('1200', undefined)).toBe(false)
+    expect(anchoCompleto('1200', 'deleteContentBackward')).toBe(false)
+    expect(anchoCompleto('1200.5', 'insertText')).toBe(false)
   })
 
   it('la estructura individual acepta medidas fraccionarias', () => {

@@ -18,6 +18,7 @@ import { buscarPrecioManual, tarifaConPrecioManual, type PiezaSinPrecio } from '
 import { despiezarAccesoriosVentana, despiezarCompacto } from './compacto.ts'
 import { despiezarDiseno } from './diseno.ts'
 import { despiezarEstandar } from './estandar.ts'
+import { marcarMetrajeSimple } from './metraje-simple.ts'
 import { fila } from './parcial.ts'
 import type { CatalogoLinea, EntradaLineaCatalogo, ResultadoLineaCatalogo } from './tipos.ts'
 
@@ -53,6 +54,7 @@ export function despiezarLineaCatalogo(catalogo: CatalogoLinea, entrada: Entrada
       cantidad: entrada.minutosColocacion, largoMm: null, funcion: 'MOCOL' }))
   }
 
+  marcarMetrajeSimple(filas, conDiseno.length > 0)
   let total = 0
   const forma = catalogo.formaInclinada?.(entrada.serie) ?? null
   const sinPrecio: PiezaSinPrecio[] = [], conPrecioManual = new Set<string>(), aCero = new Set<string>()

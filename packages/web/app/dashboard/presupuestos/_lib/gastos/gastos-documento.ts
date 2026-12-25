@@ -2,16 +2,17 @@
  * Pestaña `Gastos` de la cabecera: `Comisión` % y `Sumar Comisión`.
  *
  * Con `Sumar Comisión`, el precio de las líneas de estructura y GRUPO lleva el
- * factor (1 + comisión/100) y el despiece queda en base (BANCO-CONTRASTE,
- * iteración 6). Los artículos no lo llevan: en EMP0016 todos los artículos de
- * documentos con comisión tienen precio manual y no hay evidencia.
+ * factor (1 + comisión/99,99) y el despiece queda en base. También lo llevan las
+ * mosquiteras y persianas sueltas, que Productor guarda como estructura. Los demás
+ * artículos no: en EMP0016 todos los de documentos con comisión tienen precio manual.
  *
  * La tabla llega con la migración 0027; sin ella se lee comisión 0 sin sumar.
  */
-import { and, eq, inArray, isNotNull, or, sql } from 'drizzle-orm'
+import { and, eq, exists, inArray, isNotNull, or, sql } from 'drizzle-orm'
 import { schema } from '@aluminior/db'
 import { compararDecimal } from '@aluminior/core/precios'
 import type { ClienteEscritura } from '../cliente-db.ts'
+import { FAMILIAS_ELEMENTO_SUELTO } from '../articulos/elemento-suelto.ts'
 import type { GastosPresupuesto } from './esquema.ts'
 
 export const GASTOS_SIN_COMISION: GastosPresupuesto = { comisionPorc: '0.00', sumarComision: false }
@@ -50,7 +51,11 @@ export async function comisionDeLineas(cliente: ClienteEscritura, presupuestoId:
 export async function hayLineasConComision(cliente: ClienteEscritura, presupuestoId: string): Promise<boolean> {
   const filas = await cliente.select({ id: schema.lineas.id }).from(schema.lineas).where(and(
     eq(schema.lineas.presupuestoId, presupuestoId),
-    inArray(schema.lineas.tipo, [...TIPOS_CON_COMISION]),
+    or(inArray(schema.lineas.tipo, [...TIPOS_CON_COMISION]), and(
+      eq(schema.lineas.tipo, 'ARTICULO'), eq(schema.lineas.pvpManual, false),
+      exists(cliente.select({ codigo: schema.articulos.codigo }).from(schema.articulos).where(and(
+        eq(schema.articulos.codigo, schema.lineas.articuloCodigo),
+        inArray(schema.articulos.familiaCodigo, [...FAMILIAS_ELEMENTO_SUELTO])))))),
     or(isNotNull(schema.lineas.precioUnitario), isNotNull(schema.lineas.total)),
   )).limit(1)
   return filas.length > 0

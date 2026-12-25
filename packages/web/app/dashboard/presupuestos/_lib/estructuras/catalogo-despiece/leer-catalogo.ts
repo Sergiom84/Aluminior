@@ -178,7 +178,7 @@ async function cargarCatalogoLinea(cliente: ClienteEscritura, e: EntradaCatalogo
       grosorMaximoSimple: n(parametros.grosorMaximoSimple), grosorMaximoDoble: n(parametros.grosorMaximoDoble),
     } : null,
     resolverComponente: (_serie, componente, variante) =>
-      resoluciones.get(componente) ?? resoluciones.get(`${componente}.${variante}`) ?? null,
+      resoluciones.get(componente) ?? (variante ? resoluciones.get(`${componente}.${variante}`) : null) ?? null,
     descuentos: () => descuentosFilas.map(d => ({ grupoPrincipal: d.grupoPrincipal, grupo: d.grupo, tipoHoja: d.tipoHoja, mm: n(d.descuentoMm) })),
     nombreTipoHoja: id => tiposHoja.get(id) ?? null,
     asociaciones: conjunto => (asociacionesPor.get(conjunto) ?? []).map(a => ({

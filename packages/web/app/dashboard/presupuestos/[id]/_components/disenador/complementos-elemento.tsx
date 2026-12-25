@@ -2,11 +2,12 @@
 
 import React from 'react'
 import {
-  compactoAlElegir, gruposOpcionesVisibles, marcarOpcionCompacto, opcionMarcadaCompacto,
+  alturaPropuestaCompactoMm, compactoAlElegir, gruposOpcionesVisibles, marcarOpcionCompacto, opcionMarcadaCompacto,
   opcionesPredeterminadasCompacto,
   type CambiosComplementosModulo, type CompactoModulo, type ModuloCerramiento, type TapajuntasModulo,
 } from '@aluminior/core/estructuras'
 import type { CampoComplemento } from '../use-borradores-cerramiento.ts'
+import { AlturaCompacto } from './altura-compacto.tsx'
 import { AccionesComplemento } from './acciones-complemento.tsx'
 
 export interface ModeloComplemento {
@@ -49,11 +50,14 @@ function asignarGuia(compacto: CompactoModulo, lado: 'izquierda' | 'derecha', co
   return siguiente
 }
 
-export function ComplementosElemento({ modulo, borrador, altoMm = modulo.altoMm, catalogo, onChange, onAplicar, onQuitar }: {
+export function ComplementosElemento({ modulo, borrador, altoMm = modulo.altoMm, altoColumnaMm = altoMm, tuboLateral = false, catalogo, onChange, onAplicar, onQuitar }: {
   modulo: ModuloCerramiento
   borrador: CambiosComplementosModulo
   /** Alto en pantalla, aunque aún no se haya aplicado: propone el cajón. */
   altoMm?: number
+  /** Alto con las piezas que cuelgan debajo: el que cubre la persiana. */
+  altoColumnaMm?: number
+  tuboLateral?: boolean
   catalogo: CatalogoComplementosDisenador
   /** Elegir deja el cambio pendiente; `onAplicar` lo lleva a este elemento. */
   onChange: (cambios: CambiosComplementosModulo) => void
@@ -93,7 +97,7 @@ export function ComplementosElemento({ modulo, borrador, altoMm = modulo.altoMm,
             onChange={(e) => {
               const codigo = e.target.value
               onChange({
-                compacto: codigo ? compactoAlElegir(codigo, altoMm, compacto) : null,
+                compacto: codigo ? compactoAlElegir(codigo, altoColumnaMm, compacto) : null,
               })
             }}>
             <option value="">Sin compacto</option>
@@ -119,6 +123,12 @@ export function ComplementosElemento({ modulo, borrador, altoMm = modulo.altoMm,
                 ))}
               </select>
             </label>
+            <AlturaCompacto valorMm={compacto.alturaTotalMm}
+              automaticaMm={alturaPropuestaCompactoMm({ ...compacto, altoMm, columnaMm: altoColumnaMm, tuboLateral })}
+              onChange={(alturaTotalMm) => {
+                const { alturaTotalMm: _previa, ...resto } = conOpciones(compacto)
+                onChange({ compacto: alturaTotalMm === undefined ? resto : { ...resto, alturaTotalMm } })
+              }} />
             <label className="al-designer-measure">
               <span className="al-designer-properties-label">Descontar del hueco</span>
               <input type="checkbox" aria-label="Descontar cajón del hueco"

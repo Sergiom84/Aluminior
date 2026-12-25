@@ -10,6 +10,7 @@ import {
 } from '../asociaciones/index.ts'
 import { ARTICULO_FORMA_INCLINADA } from '../diseno-propio/inclinado.ts'
 import { minutosFabricacion } from '../mano-obra-fabricacion.ts'
+import { avisoVidrioNoCabe, vidrioNoCabeEnHoja } from './vidrio-no-cabe.ts'
 import type { VarianteAcristalamiento } from '../../series/resolver.ts'
 import { fila, parcialVacio, type DespieceParcial } from './parcial.ts'
 import { despiezarVidrios } from './vidrios.ts'
@@ -48,7 +49,9 @@ export function despiezarDiseno(
   const r = parcialVacio()
   const vidrio = entrada.vidrio ? catalogo.articulo(entrada.vidrio) : null
   if (entrada.vidrio && !vidrio) r.incidencias.push(`vidrio ${entrada.vidrio} ausente del catálogo`)
-  if (vidrio && serie.grosorMaximoDoble > 0 && vidrio.grosorAcristalar > serie.grosorMaximoDoble) {
+  const tipoPerfil = catalogo.tipoPerfil?.(entrada.estructura) ?? null
+  const noCabe = vidrioNoCabeEnHoja(serie, vidrio, tipoPerfil)
+  if (vidrio && !noCabe && serie.grosorMaximoDoble > 0 && vidrio.grosorAcristalar > serie.grosorMaximoDoble) {
     r.avisos.push(`vidrio de ${vidrio.grosorAcristalar} mm por encima del rango de doble acristalamiento de la serie`)
   }
   const variante = varianteAcristalamiento(serie, vidrio)
@@ -61,12 +64,20 @@ export function despiezarDiseno(
 
   // Artículo de cada ranura
   const articuloDe = new Map<number, string | null>()
+  /** Ranuras que la serie resuelve por el grosor del vidrio: `18` -> `18.2`. */
+  const porVariante = new Map<number, string>()
+  let hojaSinCobrar = false
   const forma = catalogo.formaInclinada?.(entrada.serie) ?? null
   for (const f of plantilla) {
     // Forma inclinada: la serie de un grupo de curvas cambia el artículo genérico por el que lleva precio.
     if (f.articulo === ARTICULO_FORMA_INCLINADA && forma) { articuloDe.set(f.id, forma.articulo); continue }
     if (f.componente === COMPONENTE_VIDRIO) { articuloDe.set(f.id, entrada.vidrio); continue }
     const resuelto = f.componente ? catalogo.resolverComponente(entrada.serie, f.componente, variante) : null
+    if (resuelto !== null && catalogo.resolverComponente(entrada.serie, f.componente!, null) === null) {
+      porVariante.set(f.id, `${f.componente}.${variante}`)
+      // Perfil de hoja que depende del grosor del vidrio: si no cabe, Productor lo deja sin artículo.
+      if (noCabe) { articuloDe.set(f.id, null); hojaSinCobrar = true; continue }
+    }
     if (resuelto !== null) { articuloDe.set(f.id, resuelto); continue }
     const propio = catalogo.articulo(f.articulo)
     if (propio && !propio.generico) { articuloDe.set(f.id, f.articulo); continue }
@@ -74,6 +85,8 @@ export function despiezarDiseno(
     // Una ranura genérica sin componente (62 fijo independiente) solo informa.
     if (!sinMaterial(f) && f.componente) r.incidencias.push(`la serie no resuelve el componente ${f.componente} (${f.articulo})`)
   }
+
+  if (noCabe) r.avisos.push(avisoVidrioNoCabe(vidrio!.grosorAcristalar, hojaSinCobrar))
 
   // Medidas
   const contexto = { ...(entrada.cotas ?? {}), A: entrada.anchoMm, L: entrada.altoMm }
@@ -100,6 +113,7 @@ export function despiezarDiseno(
   // Asociaciones
   const elementos: ElementoPlantilla[] = plantilla.map(f => ({
     componente: catalogo.articulo(f.articulo)?.componente || f.componente || '', grupo: f.grupo,
+    componenteVariante: porVariante.get(f.id) ?? null,
     cantidad: f.cantidad, medidaMm: medidas.get(f.id)?.largoMm ?? null, articulo: articuloDe.get(f.id) ?? null,
     funcion: f.funcion, posicionTrabajo: f.posicionTrabajo, mano: f.mano, hoja: f.hoja,
     modulo: f.funcion === 'infMOmof' ? f.disVidrio : null, tipoHoja: f.tipoHoja,
@@ -137,7 +151,7 @@ export function despiezarDiseno(
   const mo = minutosFabricacion({
     elementos: plantilla.map(f => ({ modulo: f.funcion === 'infMOmof' ? f.disVidrio : null, articuloPlantilla: f.articulo,
       componente: f.componente, grupo: f.grupo, cantidad: f.cantidad })),
-    conceptos: catalogo.conceptosManoObra(), tipoPerfil: catalogo.tipoPerfil?.(entrada.estructura) ?? null,
+    conceptos: catalogo.conceptosManoObra(), tipoPerfil,
     conceptosApertura: [...new Set(plantilla.map(f => claves(f.tipoHoja)?.manoObra).filter((x): x is string => !!x))]
       .map(k => serie.manoObra[k]).filter((x): x is string => !!x),
   })

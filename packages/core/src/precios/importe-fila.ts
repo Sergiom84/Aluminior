@@ -64,7 +64,7 @@ export const redondearCentimos = (x: number) => Math.round((x + Math.sign(x) * 1
 /**
  * Importe de una fila cuyo metraje guarda Productor en precisión simple: el medio
  * céntimo baja si ese metraje queda por debajo del decimal (1,90 × 2,55 = 4,845 → 4,84)
- * y sube si no. Solo se marca donde se ha demostrado: junquillos del lado inclinado.
+ * y sube si no. Qué filas lo cumplen: `despiece/linea-catalogo/metraje-simple.ts`.
  */
 export function importeMetrajeSimple(metraje: number, precio: number): number {
   const importe = metraje * precio
@@ -72,9 +72,16 @@ export function importeMetrajeSimple(metraje: number, precio: number): number {
 }
 const alMultiplo = (mm: number, cm: number) => cm > 0 ? Math.ceil(mm / (cm * 10) - 1e-9) * cm * 10 : mm
 
+/**
+ * En superficie el lado pasa antes a milímetros enteros y el medio baja: con múltiplo
+ * de 6 cm, 420,4, 540,1 y 780,5 no saltan de tramo; 900,7 y 361 sí. EMP0016 (copia del
+ * 13/11/2026): los 42 vidrios con un lado a 1 mm o menos por encima del múltiplo.
+ */
+const ladoAlMultiplo = (mm: number, cm: number) => cm > 0 ? alMultiplo(Math.ceil(mm - 0.5 - 1e-6), cm) : mm
+
 function metrajeSuperficie(fila: FilaValorable, a: ArticuloTarifado): { metraje: number; porcentaje: number } {
-  const l = alMultiplo(fila.largoMm!, a.multiploLargoCm)
-  const w = alMultiplo(fila.anchoMm!, a.multiploAnchoCm)
+  const l = ladoAlMultiplo(fila.largoMm!, a.multiploLargoCm)
+  const w = ladoAlMultiplo(fila.anchoMm!, a.multiploAnchoCm)
   let m = redondearCentimos(l * w / 1e6)
   if (a.minimo > 0 && m < a.minimo) m = a.minimo
   const ladoMayor = Math.max(fila.largoMm!, fila.anchoMm!)

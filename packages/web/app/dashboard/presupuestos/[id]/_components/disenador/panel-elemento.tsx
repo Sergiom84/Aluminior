@@ -19,7 +19,7 @@ import type { AcabadoCatalogo } from './acabados-elemento.tsx'
 export function PanelElemento({
   modulo, borrador, indice, rect, pendiente, bloqueado, preparada, eliminable, generales, series, acabados,
   cotasCatalogo = [], complementosCatalogo, moviendo, movible, invisible = false, materialesPropios = true,
-  onChange, onActualizar, onActualizarTodos = null, onDescartar, onQuitarComplemento, onSustituir, onEliminar, onMover, onInvisible, onDisenoPropio,
+  onChange, onActualizar, onActualizarTodos = null, onDescartar, onQuitarComplemento, altoColumnaMm, tuboLateral, onSustituir, onEliminar, onMover, onInvisible, onDisenoPropio,
 }: {
   modulo: ModuloCerramiento
   borrador: BorradorModulo
@@ -40,6 +40,9 @@ export function PanelElemento({
   onActualizarTodos?: (() => void) | null
   onDescartar: () => void
   onQuitarComplemento: (campo: CampoComplemento) => void
+  /** Alto de la columna que cubre su persiana; sin piezas debajo, el del elemento. */
+  altoColumnaMm?: number
+  tuboLateral?: boolean
   onSustituir: () => void
   onEliminar: () => void
   /** Elige destino en el lienzo; el primer elemento también se mueve si hay otro (DS2). */
@@ -99,6 +102,8 @@ export function PanelElemento({
       {hayComplementos && complementosCatalogo && <div className="al-panel-grupo al-panel-fila">
         <ComplementosElemento modulo={modulo} borrador={borrador as CambiosComplementosModulo}
           altoMm={Number.isFinite(borrador.altoMm) ? borrador.altoMm! : modulo.altoMm}
+          tuboLateral={tuboLateral}
+          altoColumnaMm={(altoColumnaMm ?? modulo.altoMm) + (Number.isFinite(borrador.altoMm) ? borrador.altoMm! - modulo.altoMm : 0)}
           catalogo={complementosCatalogo} onChange={onChange} onAplicar={onActualizar} onQuitar={onQuitarComplemento} />
       </div>}
       <div className="al-panel-grupo al-panel-acciones">

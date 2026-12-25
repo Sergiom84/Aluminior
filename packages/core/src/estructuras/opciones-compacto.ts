@@ -89,6 +89,7 @@ export function compactoAlElegir(
     ...(previo?.guiaIzquierda ? { guiaIzquierda: previo.guiaIzquierda } : {}),
     ...(previo?.guiaDerecha ? { guiaDerecha: previo.guiaDerecha } : {}),
     ...(mismo && previo?.acabadoCodigo ? { acabadoCodigo: previo.acabadoCodigo } : {}),
+    ...(mismo && previo?.alturaTotalMm !== undefined ? { alturaTotalMm: previo.alturaTotalMm } : {}),
   }
 }
 

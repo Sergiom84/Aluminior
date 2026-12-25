@@ -3,8 +3,8 @@
 import React from 'react'
 import { useEffect, useRef, useState } from 'react'
 import {
-  cambiarEstructuraModuloCerramiento, cambiarInvisibleModulo, crearConfiguracionCerramiento, crearConfiguracionSinDibujo, esModuloInvisible,
-  eliminarModuloConDependientes, esConfiguracionCerramiento, esModuloRaiz, insertarModuloEnAnclaje,
+  admiteTipoUnion, ajustarCajonesColumna, altoColumnaCompactoMm, tieneTuboLateral, cambiarEstructuraModuloCerramiento, cambiarInvisibleModulo, crearConfiguracionCerramiento, crearConfiguracionSinDibujo, esModuloInvisible,
+  eliminarElementoCerramiento, esConfiguracionCerramiento, insertarModuloEnAnclaje,
   medidasCerramiento, moduloDesdePlantilla, plantillaDiseno, PLANTILLAS_DISENO, posicionesCerramiento,
   unionConfigurada, seriesContiguasUnion, UNIONES_VISUALES, type UnionVisual,
   anclajeInferior, anclajeLateral, medidasPrimeraVentana, primerHueco, type AnclajeLibre, type ConfiguracionCerramiento,
@@ -87,7 +87,9 @@ export function DisenadorEstructura({
     if (!siguiente) { setSeleccion(null); setVista('catalogo') } else if (!existe) setSeleccion(seleccionModulo(siguiente, siguiente.modulos[0].id))
   })
   const configuracion = historial.configuracion
-  const setConfiguracion = historial.registrar
+  // Colocar, quitar o mover piezas cambia la columna que cubre cada persiana.
+  const setConfiguracion = (siguiente: ConfiguracionCerramiento) =>
+    historial.registrar(ajustarCajonesColumna(configuracion, siguiente))
   const region = useRef<HTMLElement>(null)
   const enfocar = useRef<string | null>(null)
   useEffect(() => {
@@ -95,7 +97,7 @@ export function DisenadorEstructura({
     region.current?.querySelector<SVGElement>(`[data-modulo-id="${enfocar.current}"]`)?.focus()
     enfocar.current = null
   }, [configuracion])
-  const edicion = useBorradoresCerramiento(configuracion, setConfiguracion, catalogoUniones)
+  const edicion = useBorradoresCerramiento(configuracion, historial.registrar, catalogoUniones)
   const [seleccion, setSeleccion] = useState<ParteSeleccionada | null>(() =>
     configuracion ? seleccionModulo(configuracion, configuracion.modulos[0].id) : null)
   const [vista, setVista] = useState<VistaDisenador>(configuracion ? 'propiedades' : 'catalogo')
@@ -207,7 +209,12 @@ export function DisenadorEstructura({
 
   const eliminar = (id: string) => {
     if (!configuracion) return
-    const siguiente = eliminarModuloConDependientes(configuracion, id)
+    const siguiente = eliminarElementoCerramiento(configuracion, id)
+    if (!siguiente) {
+      setAviso('No se puede eliminar: los demás elementos se solaparían. Mueve antes alguno.')
+      return
+    }
+    setAviso(null)
     const quedan = new Set([...siguiente.modulos, ...siguiente.uniones].map((actual) => actual.id))
     configuracion.modulos.filter((m) => !quedan.has(m.id)).forEach((m) => edicion.descartar('modulos', m.id))
     configuracion.uniones.filter((u) => !quedan.has(u.id)).forEach((u) => edicion.descartar('uniones', u.id))
@@ -280,7 +287,8 @@ export function DisenadorEstructura({
           : vista === 'propiedades' && (modulo
             ? <PanelElemento modulo={modulo} borrador={edicion.borradores.modulos[modulo.id] ?? {}}
                 cotasCatalogo={cotasCatalogo[modulo.estructuraCodigo] ?? []}
-                complementosCatalogo={complementosCatalogo}
+                complementosCatalogo={complementosCatalogo} altoColumnaMm={altoColumnaCompactoMm(configuracion, modulo.id)}
+                tuboLateral={tieneTuboLateral(configuracion, modulo.id)}
                 generales={generales} series={seriesPorEstructura?.[modulo.estructuraCodigo] ?? series} acabados={acabados}
                 onActualizarTodos={configuracion.modulos.length > 1
                   ? () => { setAviso(null); edicion.aplicarATodosLosElementos(modulo.id) }
@@ -288,7 +296,7 @@ export function DisenadorEstructura({
                 indice={entradasCerramiento(configuracion).find((e) => e.id === modulo.id)!.indice}
                 rect={posicionesCerramiento(configuracion).modulos.get(modulo.id)!}
                 pendiente={Boolean(edicion.borradores.modulos[modulo.id])} bloqueado={edicion.pendientes}
-                preparada={preparada} eliminable={!esModuloRaiz(configuracion, modulo.id)}
+                preparada={preparada} eliminable={configuracion.modulos.length > 1}
                 onChange={(cambios) => edicion.editarModulo(modulo.id, cambios)}
                 onQuitarComplemento={(campo) => edicion.quitarComplemento(modulo.id, campo)}
                 onActualizar={() => { setAviso(null); edicion.aplicar('modulos', modulo.id) }}
@@ -303,6 +311,7 @@ export function DisenadorEstructura({
                 onMover={() => mover.moviendo === modulo.id ? mover.cancelar() : mover.iniciar(modulo.id)} />
             : union && <div className="al-designer-union-editor">
                 <EditorUnion catalogoUniones={catalogoUniones} series={seriesContiguasUnion(configuracion, union, generales)} acabados={acabados}
+                  conTipo={admiteTipoUnion(configuracion, union.id)}
                   union={{ ...union, ...edicion.borradores.uniones[union.id] }}
                   indice={entradasCerramiento(configuracion).find((e) => e.id === union.id)!.indice}
                   pendiente={Boolean(edicion.borradores.uniones[union.id])}

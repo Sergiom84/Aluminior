@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { atributosCampo, bordeCampo } from '../../_lib/campos.ts'
 import { MensajeError } from './mensaje-error.tsx'
 import styles from '../presupuesto-movil.module.css'
+import { PERSIANAS_SUELTAS } from '../../_lib/articulos/elemento-suelto.ts'
 import { CampoVidrio } from './vidrios/campo-vidrio.tsx'
 import { CampoPrecioColocacion } from './campo-precio-colocacion.tsx'
 
@@ -154,7 +155,7 @@ export function CamposArticulo({
           placeholder="PSM001 o VARIOS" />
         <MensajeError campo="codigo" errores={err} prefijo="articulo" />
       </div>
-      {codigo === 'COM017' && <div className="col-span-3">
+      {PERSIANAS_SUELTAS.includes(codigo) && <div className="col-span-3">
         <label htmlFor="articulo-cargoVarios">Cargo VARIOS (€ por unidad)</label>
         <input {...atributosCampo('cargoVarios', err, 'articulo')} type="number" min={0} step="0.01"
           className={entrada} style={estilo} />

@@ -7,7 +7,8 @@
  * - los diagnósticos de coste de compra (`ambito: 'COSTE'`): no cambian el PVP;
  * - el grosor de vidrio «por encima del rango de doble acristalamiento»: sale en
  *   casi todas las líneas de PVC con vidrio de 28 mm, que cuadran al céntimo con
- *   Productor, y no hay evidencia de que Productor avise.
+ *   Productor, y no hay evidencia de que Productor avise. En las
+ *   correderas sí avisa y sí cambia el precio: es otro aviso, «no cabe en la serie», y se ve.
  * Un mismo texto en varios elementos se escribe una vez con todos ellos.
  */
 import { CODIGO_SIN_PRECIO } from '@aluminior/core/estructuras'
