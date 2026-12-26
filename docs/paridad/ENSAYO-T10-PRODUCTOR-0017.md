@@ -210,33 +210,83 @@ cantidades mayores de 1 donde redondear por pieza y por línea den céntimos dis
 **Propuesta:** 1) sueltos por metro y m², hecho; 2) cargos por m², con mínimo o múltiplo, hecho;
 3) `Cargos Adic.` en ventanas y conjuntos, hecho; 4) céntimo de B6, anotado y sin imitar. En B7, mantener «sin valorar».
 
-## 9. Segundo ensayo: cargos en conjuntos (T11, punto 1) — PREPARADO, SIN EJECUTAR
+## 9. Segundo ensayo: cargos en conjuntos (T11, punto 1) — EJECUTADO el 26/12/2026; no repetir
 
-Preparado el 26/12/2026. **No empezar sin el paso de Sergio.** Valen los límites de §1, el manejo de §2 y la
-extracción de §5. Sergio abre Productor en la 0017 y teclea la contraseña. A las 20:18 del 26/12, Productor
-estaba cerrado y `EMP0017\aluminio.mdb` era la base repuesta (270 MB), sin `aluminio.ldb`.
+Lo hizo la sesión de Claude con Computer Use. Presupuesto **260512** (`Id` 1320) de la 0017, obra `T11 CONJUNTO`,
+tarifa 1, forma de pago `01`, sin cliente, comisión, descuento y despunte a 0; una línea por caso, D0 a D5.
+Base: dos `C2` de 1.200 × 1.200, unión `U` en `Interior`, serie `GMC400`, vidrio `VCG4`, acabado `L`. Elemento 0 con
+`GM653`, `L`, 2 ud., alto 1.550; elemento 1 con `PAN16`, `L`, 1 ud., 800 × 2.000. Capturas, TSV y `resultado.md` en
+`output/ensayo-t11-0017/`, solo en este equipo.
 
-**Presupuesto nuevo**, obra `T11 CONJUNTO`: tarifa 1, forma de pago `01`, sin cliente real, comisión, descuento y
-despunte a 0. No tocar 260509, 260510 ni 260511.
+| Caso | Qué se hizo | Aluminior | Productor | Resultado |
+|---|---|---|---|---|
+| D0 | Sin cargos | 419,86 € | 419,86 (2 × 209,93; piezas 1.199,5 × 1.200) | igual |
+| D1 | Los dos cargos | 555,29 € | 555,29 (244,56 + 310,73) | igual |
+| D2 | `Actualizar a todos` desde el elemento 0 | No copia los cargos | 555,29: no los copia | confirmado |
+| D3 | Cambiar el elemento 1 a `C3` | Conserva `PAN16` | 505,32 (244,56 + 260,76): `PAN16` se pierde | sin equivalente |
+| D4 | Elemento 1 invisible | Suma su cargo | 345,36 (244,56 + 100,80) | confirmado |
+| D5 | PVP manual 500,00 | Final; conserva y no suma | 500,00; conserva y no suma | confirmado |
+| D6 | Descripción, impreso y material | El cargo no sale | No en descripción ni impreso; sí en el despiece | corregido en parte |
 
-**Base de cada línea:** dos `C2` de 1.200 × 1.200, una al lado de la otra, unión `U`, serie `GMC400`, vidrio `VCG4`,
-acabado `L`, 1 ud. Es el conjunto del 260005 de Aluminior, que lleva la unión en `Interior`: anotar cuál propone
-Productor y usar `Interior`. Elemento 0 con `GM653`, `L`, 2 ud., alto 1.550; elemento 1 con `PAN16`, `L`, 1 ud., 800 × 2.000.
+Pantalla y base coinciden, y no cambian al reabrir: subtotal 2.881,12; total 3.486,16. Cada cargo cuelga de su
+elemento (`VCargosAd.nLinEstr`) y `Total Cargos` es por elemento; no se ha visto un total del conjunto.
 
-| Caso | Qué se hace, una línea por caso | Aluminior hoy | Qué se anota |
-|---|---|---|---|
-| D0 | Conjunto sin cargos (control) | 419,86 € (2 × 209,93) | Precio y medidas de cada pieza |
-| D1 | Conjunto con los dos cargos | 555,29 € | `Total Cargos` de cada elemento, si hay total del conjunto, precio y total |
-| D2 | D1 y `Actualizar a todos` desde el elemento 0 | No copia los cargos: 555,29 € | Cargos de cada elemento después |
-| D3 | D1 y cambiar el elemento 1 de `C2` a `C3` | Conserva `PAN16` | Si `PAN16` sigue y con qué total |
-| D4 | D1 y dejar el elemento 1 como hueco | Suma también el cargo del hueco | Si `PAN16` sigue y si suma |
-| D5 | D1 con PVP manual 500,00 | 500,00 €: final, conserva los cargos sin sumarlos | Precio, `Total Cargos` y total |
-| D6 | D1: descripción, vista previa del impreso y lista de material | El cargo no sale en ninguno | Dónde sale y con qué texto |
+**Decisiones propias de la segunda parte**
 
-- Si D0 no da 419,86 €, parar: la diferencia no es de los cargos.
-- D2 a D5 cambian una sola cosa sobre D1. Si Productor no permite una acción, anotar el aviso literal y seguir.
-- En D6, solo mirar en pantalla. No emitir ni pasar a pedido; si la lista de material exige grabar un pedido, saltarla y decirlo.
-- Al acabar: grabar, cerrar, reabrir y comparar. Después, copia de la base a `output/ensayo-t11-0017/` y lectura de
-  `VCargosAd` con `nLinEstr`, que dice de qué elemento cuelga cada cargo.
+1. `Actualizar a todos` no copia los cargos: **confirmada**. Copiar la línea del presupuesto sí los copia.
+2. Sustituir la estructura los conserva: **sin contraste posible**. Productor no permite sustituirla en un conjunto
+   (código bloqueado en la ficha del elemento, el arrastre solo ofrece anclajes libres, clic derecho sin menú). La
+   única vía es eliminar el elemento («¿ Desea eliminar el Elemento seleccionado ?», sin mencionar cargos) y arrastrar
+   otro: el cargo y la unión se pierden. Sigue siendo decisión propia.
+3. Un hueco con cargos los suma: **confirmada**. Al aceptar sale «La Serie seleccionada no es de Tipo 'Abatible'.
+   ¿Está seguro?».
+4. El PVP manual es final, conserva los cargos y no los suma: **confirmada**. Se pone en `Det.Grupo` → `Utilidades` →
+   `Precio Manual` → `Grabar`, con el aviso «Atención: La modificación manual del importe total de una estructura o
+   grupo supondrán diferencias en los importes reflejados en el cálculo de costes.».
+5. Los cargos no entran en la descripción ni en producción: **confirmada** para descripción e impreso `Con Dibujos`;
+   **corregida** para el despiece. Productor graba cada cargo como una línea más del despiece del elemento
+   (`VPresupuestosLin.OrigenCargoAdicionalSN`), visible en `Det. Estructura`. Aluminior no lo hacía; corregido después (abajo).
 
-**Se cierra** con la tabla de resultados aquí y cada decisión propia de la segunda parte confirmada o corregida.
+**Además:** Productor propone la unión `Interior` (segundo icono); Aluminior la creaba en `Exterior`; corregido después (abajo).
+
+**Sin hacer:** el pedido de material. Desde el presupuesto genera pedidos a proveedor
+([evidencia del vídeo](EVIDENCIA-VIDEO-PRESUPUESTO.md)), y no se grabó ninguno. Que incluya los cargos es una
+suposición por el despiece, sin comprobar.
+
+**Desviaciones del manejo:** la base se copió con Productor abierto, porque lo había abierto Sergio; D0 se grabó
+primero con la unión en `Exterior` por error y se corrigió antes de seguir (mismo precio).
+
+### Corrección en Aluminior (26/12/2026) — en local, sin commit ni publicar
+
+**Cargos en el despiece, ventanas y conjuntos.** Al guardar, cada cargo es una fila de `lineas_despiece` de su
+elemento, detrás de sus piezas: artículo, acabado, cantidad, medidas, función `CARGO` y sin coste (Productor graba 0;
+Aluminior lo deja vacío para no dar un cero por coste). El despiece enseña su importe, que no se vuelve a sumar. No
+salen en la descripción ni en el impreso. Sin migración. Las hojas de producción los incluyen, porque Productor marca
+`HojaCorteSN` y `HojaDespieceSN`; no se ha visto un impreso suyo. Los metros van a corte y materiales; m² y unidades,
+a materiales. Un cargo sin artículo, unidad o medida, o más largo que la barra, avisa y no bloquea.
+
+**Sueltos, comprobado y sin cambiar.** En la exportación del §7 (`output/ensayo-t10-0017/lineas-1318.tsv`) Productor
+también graba el cargo de una persiana o mosquitera como línea de su despiece (B2 a B7). La «copia» de B6 es esa
+fila: el total, 286,49 = 262,77 + 7,50 + 16,22, no la suma dos veces. Aluminior no guarda ningún despiece de un
+artículo suelto, ni paño ni montaje; no se ha creado uno parcial solo con los cargos. Sigue siendo una diferencia.
+
+**Unión `Interior` por defecto.** Toda unión nueva (al añadir o insertar un elemento, moverlo o eliminar el primero)
+nace `Interior`. Sin tipo sigue significando `Exterior`: las líneas guardadas no cambian. En Productor solo se ha
+observado con `U`; aplicarlo a las demás es una hipótesis. Consecuencia en un conjunto nuevo: la fila superior forma
+un bloque, así que cambian los anchos de pieza y un compacto puesto en una pieza abarca todo el bloque.
+
+**Visto en la interfaz, base local.**
+
+- 260007, el caso D1: la unión nace en `Interior`; 555,29 €; despiece de 66 piezas y 2 cargos, de 34,63 y 100,80 €.
+  Reabierto y vuelto a guardar, igual y sin duplicar. El impreso no menciona los cargos. A 375 px la página no
+  desborda y la tabla se desplaza hasta `Importe`.
+- 260008, una `C2` con los dos cargos: `GM653` en la hoja de corte (2 × 1.550) y `PAN16` en materiales (1,6 m²).
+
+**Límites.**
+
+- Las líneas de ventana con cargos guardadas antes (260005 y 260006, solo base local) no tienen esas filas:
+  producción dice «Despiece con filas ausentes o sobrantes» hasta volver a guardarlas. La T10 no se ha publicado.
+- Los cargos no tienen coste: el coste de materiales de la línea no los incluye y las hojas marcan «Coste
+  incompleto» en su artículo.
+- Visto, anterior a este cambio y sin tocar: un conjunto con unión `U` no tiene hojas de producción («Material
+  incompleto: union-1»), porque esa unión no tiene piezas. Es la T12 del [relevo](../RELEVO-CODEX-2026-12-23.md).

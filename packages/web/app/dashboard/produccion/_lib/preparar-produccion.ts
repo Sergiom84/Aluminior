@@ -2,7 +2,7 @@ import { ensamblarHojaCorte, ensamblarHojaProduccion, optimizarCorte, calcularDe
   extremosDeCorte, type GrupoBarras, type EstructuraEntrada, type CorteRequerido,
   type HojaCorte, type HojaProduccion, type ResultadoDespunte, type PlanCorte } from '@aluminior/core/produccion'
 import { multiplicarDecimal, compararDecimal } from '@aluminior/core/precios'
-import type { DatosProduccion, IncidenciaProduccion, ReferenciaPiezaProduccion } from './tipos.ts'
+import type { DatosProduccion, IncidenciaProduccion, PiezaProduccionValidada, ReferenciaPiezaProduccion } from './tipos.ts'
 import { verificarDespiece } from './verificar-despiece.ts'
 import { etiquetaLineaProduccion } from './identidad-linea'
 import { parametrosSierra, validarParametrosProduccion, type ParametrosProduccion } from './parametros.ts'
@@ -51,10 +51,16 @@ function preparar(datos: DatosProduccion, parametros: ParametrosProduccion, sali
   const grupos = new Map<string, { grupo: GrupoBarras; cortes: CorteRequerido[]; costes: Set<string | null> }>()
   const estructuras = new Map<string, EstructuraEntrada>()
   const referencias = new Map<string, ReferenciaPiezaProduccion>()
+  const referenciasCargo = new Set<string>()
   let numeroCortes = 0
   for (const fila of verificado.piezas) {
     const p = fila.pieza
     const articulo = articulos.get(p.articuloCodigo)
+    const motivo = fila.esCargo ? motivoFueraDeHojas(fila, Boolean(articulo)) : null
+    if (motivo) {
+      salida.incidencias.push({ referencia: fila.etiqueta, detalle: `${p.articuloCodigo} fuera de las hojas: ${motivo}`, bloqueante: false })
+      continue
+    }
     if (!articulo) throw new Error(`${fila.etiqueta}: artículo ${p.articuloCodigo} ausente`)
     if (compararDecimal(fila.cantidadLinea, '0') <= 0) throw new Error(`${fila.etiqueta}: cantidad de línea no positiva`)
     const cantidadTexto = multiplicarDecimal(p.cantidad, fila.cantidadLinea, 5)
@@ -62,6 +68,7 @@ function preparar(datos: DatosProduccion, parametros: ParametrosProduccion, sali
     if (!Number.isSafeInteger(cantidad) || cantidad <= 0) throw new Error(`${fila.etiqueta}: cantidad física fraccionaria o fuera de rango`)
     const ref = JSON.stringify(fila.referencia)
     referencias.set(ref, fila.referencia)
+    if (fila.esCargo) referenciasCargo.add(ref)
     const keyOrigen = JSON.stringify([fila.referencia.lineaId, fila.referencia.tipoOrigen, fila.referencia.origenId])
     const estructura = estructuras.get(keyOrigen) ?? { referencia: `${fila.referenciaLinea || fila.referencia.lineaId} · ${fila.referencia.tipoOrigen.toLowerCase()} ${fila.referencia.origenId}`,
       descripcion: fila.descripcionLinea, cantidad: Number(fila.cantidadLinea), colorCodigo: p.acabadoCodigo,
@@ -88,7 +95,8 @@ function preparar(datos: DatosProduccion, parametros: ParametrosProduccion, sali
           plan: optimizarCorte([], { longitudBarra: util, kerf: parametros.kerfMm }), procedencias: new Map() }, cortes: [], costes: new Set<string | null>() }
         g.cortes.push({ longitud: Number(p.largoCorteMm), cantidad, ref })
         // Dos costes distintos ya bloquean la valoración; ceros finales no son otro coste.
-        if (g.costes.size < 2 && ![...g.costes].some(coste => coste === null || p.costeUnitario === null
+        // El cargo no trae coste: no vuelve ambiguo el de las piezas del mismo perfil.
+        if (!fila.esCargo && g.costes.size < 2 && ![...g.costes].some(coste => coste === null || p.costeUnitario === null
           ? coste === p.costeUnitario : compararDecimal(coste, p.costeUnitario) === 0))
           g.costes.add(p.costeUnitario)
         g.grupo.procedencias = new Map([...g.grupo.procedencias!, [ref, { estructuraIndice: [...estructuras.keys()].indexOf(keyOrigen) + 1,
@@ -119,7 +127,8 @@ function preparar(datos: DatosProduccion, parametros: ParametrosProduccion, sali
     g.grupo.plan = optimizarCorte(g.cortes, { longitudBarra: util, kerf: parametros.kerfMm })
     for (const imposible of g.grupo.plan.imposibles) salida.incidencias.push({
       referencia: imposible.ref ?? g.grupo.articuloCodigo,
-      detalle: `${imposible.cantidad} × ${imposible.longitud} mm: ${imposible.motivo}`, bloqueante: true })
+      detalle: `${imposible.cantidad} × ${imposible.longitud} mm: ${imposible.motivo}`,
+      bloqueante: !referenciasCargo.has(imposible.ref ?? '') })
   }
   salida.referencias = referencias
   salida.planes = [...grupos.values()].map(g => ({ articuloCodigo: g.grupo.articuloCodigo,
@@ -136,4 +145,16 @@ function preparar(datos: DatosProduccion, parametros: ParametrosProduccion, sali
     salida.incidencias.push({ referencia: datos.id, detalle, bloqueante: false })
   salida.estado = salida.incidencias.length ? 'CON_INCIDENCIAS' : 'LISTO'
   return salida
+}
+
+/** Un cargo admite datos que una pieza de receta no: se avisa y el resto de las hojas sigue. */
+function motivoFueraDeHojas(fila: PiezaProduccionValidada, conArticulo: boolean): string | null {
+  const p = fila.pieza
+  if (!conArticulo) return 'artículo ausente'
+  if (p.unidad !== 'ML' && p.unidad !== 'M2' && p.unidad !== 'UD') return 'unidad de material no soportada'
+  const cantidad = Number(p.cantidad) * Number(fila.cantidadLinea)
+  if (!Number.isSafeInteger(cantidad) || cantidad <= 0) return 'cantidad nula o fraccionaria'
+  if (p.unidad === 'ML' && !(Number(p.largoCorteMm) > 0)) return 'falta el largo'
+  if (p.unidad === 'M2' && !(Number(p.largoCorteMm) > 0 && Number(p.anchoCorteMm) > 0)) return 'falta una medida'
+  return null
 }

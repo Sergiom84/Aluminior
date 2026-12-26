@@ -24,5 +24,7 @@ export interface PiezaProduccionValidada {
   referencia: ReferenciaPiezaProduccion; etiqueta: string; pieza: PiezaSnapshotCerramiento
   cantidadLinea: string; descripcionLinea: string; referenciaLinea: string | null
   anchoMm: number; altoMm: number
+  /** Fila de `Cargos Adic.`: sin coste, y si le falta un dato no bloquea las hojas. */
+  esCargo: boolean
 }
 export interface IncidenciaProduccion { referencia: string; detalle: string; bloqueante: boolean }

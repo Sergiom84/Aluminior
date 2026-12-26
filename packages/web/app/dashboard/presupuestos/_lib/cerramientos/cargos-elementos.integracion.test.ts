@@ -77,6 +77,25 @@ describe('cargos adicionales de los elementos', () => {
     expect(euros(dos.linea.total)).toBe(Math.round(mas(sin.linea.precioUnitario, 84.63) * 200) / 100)
   }))
 
+  it('graba cada cargo en el despiece de su elemento, sin coste y sin tocar descripción ni precio', () => caso(async (tx, id) => {
+    const despiece = (lineaId: string) => tx.select().from(schema.lineasDespiece).where(eq(schema.lineasDespiece.lineaId, lineaId))
+      .orderBy(asc(schema.lineasDespiece.origenId), asc(schema.lineasDespiece.origenOrdinal))
+    const sin = await anyadir(tx, id, base)
+    const con2 = await anyadir(tx, id, con([GUIA], [VARIOS]))
+    const filas = await despiece(con2.linea.id)
+    const cargos = filas.filter(f => f.funcion === 'CARGO')
+    expect(cargos.map(f => [f.origenId, f.articuloCodigo, f.cantidad, f.largoCorteMm, f.anchoCorteMm, f.costeTotal])).toEqual([
+      [base.modulos[0]!.id, 'T10ML', '2.000', '1550.00', null, null], [base.modulos[1]!.id, 'T10UD', '1.000', null, null, null]])
+    for (const fila of cargos) expect(fila.origenOrdinal).toBe(Math.max(...filas
+      .filter(f => f.origenId === fila.origenId && f.funcion !== 'CARGO').map(f => f.origenOrdinal!)) + 1)
+    expect(filas).toHaveLength((await despiece(sin.linea.id)).length + 2)
+    expect(con2.linea.descripcion).toBe(sin.linea.descripcion)
+    expect(euros(con2.linea.precioUnitario)).toBe(mas(sin.linea.precioUnitario, 84.63))
+    await editar(tx, id, con2.linea.id, con2.configuracion, { precioUnitarioManual: '300.00' })
+    expect((await despiece(con2.linea.id)).filter(f => f.funcion === 'CARGO')).toHaveLength(2)
+    expect(euros((await ultima(tx, id)).linea.precioUnitario)).toBe(300)
+  }))
+
   it('guarda ficha y precio de la tarifa, no los que mande el navegador, y descarta filas vacías', () => caso(async (tx, id) => {
     const l = await anyadir(tx, id, con([{ ...GUIA, precio: '1', tipoMetraje: 'UD', descripcion: 'OTRA' }, cargo('')]))
     expect(l.configuracion.modulos[0]!.cargos).toEqual([{ ...GUIA, descripcion: 'GUIA SINTETICA', tipoMetraje: 'ML', precio: '11.17',

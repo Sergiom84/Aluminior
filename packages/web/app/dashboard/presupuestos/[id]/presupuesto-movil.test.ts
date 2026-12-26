@@ -9,6 +9,7 @@ const camposAlta = readFileSync(new URL('_components/campos-alta.tsx', directori
 const edicion = readFileSync(new URL('_components/editar-cerramiento.tsx', directorio), 'utf8')
 const disenador = readFileSync(new URL('_components/disenador-estructura.tsx', directorio), 'utf8')
 const linea = readFileSync(new URL('_components/linea-presupuesto.tsx', directorio), 'utf8')
+const despiece = readFileSync(new URL('_components/despiece-linea.tsx', directorio), 'utf8')
 
 describe('contrato móvil del editor de presupuestos', () => {
   it('activa el layout estrecho hasta 620 px sin depender del ancho del contenedor', () => {
@@ -28,8 +29,8 @@ describe('contrato móvil del editor de presupuestos', () => {
     expect(detalle).toContain('styles.tableScroll')
     expect(detalle).toContain('tabIndex={0}')
     expect(detalle).toContain('aria-label="Líneas del presupuesto, tabla desplazable"')
-    expect(linea).toContain('tabIndex={0}')
-    expect(linea).toContain('aria-label="Despiece desplazable"')
+    expect(despiece).toContain('tabIndex={0}')
+    expect(despiece).toContain('aria-label="Despiece desplazable"')
   })
 
   it('aplica el contrato al diseñador, acciones y tarjeta de edición reales', () => {

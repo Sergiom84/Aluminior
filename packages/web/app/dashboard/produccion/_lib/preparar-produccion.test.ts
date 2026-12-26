@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { prepararProduccion } from './preparar-produccion.ts'
 import { fixtureProduccion } from './produccion.fixture.ts'
 import { parametrosProduccion } from './parametros.ts'
-import type { ResultadoCerramientoV1 } from '@aluminior/core/estructuras'
+import { asignarCargosModulo, despieceDeCargos, type CargoModulo, type ResultadoCerramientoV1 } from '@aluminior/core/estructuras'
 
 const parametros = parametrosProduccion({ barra: '6000', kerf: '0', inicial: '0', final: '0' })
 it('oráculo J04 cantidad2: 7 barras, 29,28m útiles y superficie/accesorios/ML íntegros', () => {
@@ -90,4 +90,41 @@ it('costes ausentes no producen despunte valorado en cero', () => {
   const r = prepararProduccion(datos, parametros)
   expect(r.despunte?.noValorables).toHaveLength(3)
   expect(r.despunte?.perfiles).toHaveLength(0)
+})
+
+/** La captura J04 (cantidad 2) con cargos en su primer elemento, tal como se guardan. */
+function conCargos(...cargos: Partial<CargoModulo>[]) {
+  const datos = fixtureProduccion(); const linea = datos.lineas[0]
+  const r = linea.resultado as ResultadoCerramientoV1
+  const configuracion = asignarCargosModulo(r.configuracion, r.configuracion.modulos[0]!.id, cargos.map(c => ({
+    articuloCodigo: 'QA-J04-P', descripcion: '', tipoMetraje: 'ML', acabadoCodigo: 'QA-J04-L', cantidad: '2',
+    anchoMm: '', largoMm: '1550', precio: '10', respetarPrecio: false, ...c })))
+  linea.resultado = { ...r, configuracion }; linea.configuracion = configuracion; linea.versionConfiguracion = configuracion.version
+  linea.piezas = [...linea.piezas, ...despieceDeCargos({ ...r, configuracion }).map(({ moduloId, pieza: { ordinal, unidad: _u, ...p } }) =>
+    ({ ...p, id: `cargo-${ordinal}`, lineaId: linea.id, origenTipo: 'MODULO', origenId: moduloId, origenOrdinal: ordinal }))]
+  return datos
+}
+it('un cargo por metros entra en cortes y consumos, sin cambiar el coste de su perfil', () => {
+  const sin = prepararProduccion(fixtureProduccion(), parametros)
+  const r = prepararProduccion(conCargos({}), parametros)
+  expect(r.estado).toBe('CON_INCIDENCIAS')
+  const cargo = r.consumos.find(c => c.etiqueta.endsWith('cargo 1'))!
+  expect(cargo).toMatchObject({ articuloCodigo: 'QA-J04-P', acabadoCodigo: 'QA-J04-L', cantidadFisica: 4, largoMm: '1550', clase: 'BARRA' })
+  expect(r.consumos).toHaveLength(sin.consumos.length + 1)
+  const largos = r.corte!.desglose.flatMap(g => g.barras.flatMap(b => b.palos.map(p => p.longitudMm)))
+  expect(largos.reduce((s, n) => s + n, 0)).toBe(29280 + 4 * 1550)
+  // 4 × 1,55 m al coste 4 de las piezas del mismo perfil y acabado: el cargo no lo vuelve ambiguo.
+  expect(Number(r.despunte!.costePerfilesYCortes)).toBeCloseTo(Number(sin.despunte!.costePerfilesYCortes) + 24.8, 2)
+})
+it.each([['sin largo', { largoMm: '' }], ['con cantidad cero', { cantidad: '0' }], ['más largo que la barra', { largoMm: '9000' }]])(
+  'un cargo %s avisa y no deja las hojas sin emitir', (_caso, cambios) => {
+    const r = prepararProduccion(conCargos(cambios), parametros)
+    expect(r.estado).toBe('CON_INCIDENCIAS')
+    expect(r.corte).not.toBeNull()
+    expect(r.incidencias.every(i => !i.bloqueante)).toBe(true)
+    expect(r.incidencias.some(i => i.referencia.endsWith('cargo 1'))).toBe(true)
+  })
+it('si falta en el despiece la fila de un cargo, no presenta hoja lista', () => {
+  const datos = conCargos({}); datos.lineas[0].piezas = datos.lineas[0].piezas.slice(0, -1)
+  expect(prepararProduccion(datos, parametros).estado).toBe('NO_DISPONIBLE')
 })

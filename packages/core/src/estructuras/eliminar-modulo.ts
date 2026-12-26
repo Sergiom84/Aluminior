@@ -4,6 +4,7 @@
  * colgar de él. Los otros se eliminan con lo que cuelga de ellos, como Productor.
  */
 import type { ConfiguracionCerramiento, ConfiguracionCerramientoV3, ModuloCerramiento, UnionCerramiento } from './cerramiento.ts'
+import { TIPO_UNION_NUEVA } from './tipo-union-valores.ts'
 import {
   UNION_SIN_CONFIGURAR, anclajesCerramiento, composicionExplicita, eliminarModuloConDependientes, esModuloRaiz,
   posicionesCerramiento, type AnclajeModulo, type LadoAnclaje,
@@ -30,7 +31,8 @@ function sustituirRaiz(base: ConfiguracionCerramientoV3, nuevo: ModuloCerramient
     for (let otro = hijoEn(padre.id, anclaje.lado); otro; otro = hijoEn(padre.id, anclaje.lado)) padre = otro
     // La unión junta ahora otras dos piezas: queda sin configurar, como al mover.
     nuevas.set(anclaje.unionId, { id: anclaje.unionId, codigo: UNION_SIN_CONFIGURAR.codigo,
-      grosorMm: UNION_SIN_CONFIGURAR.grosorMm, longitudMm: anclaje.lado === 'abajo' ? padre.anchoMm : padre.altoMm })
+      grosorMm: UNION_SIN_CONFIGURAR.grosorMm, longitudMm: anclaje.lado === 'abajo' ? padre.anchoMm : padre.altoMm,
+      tipo: TIPO_UNION_NUEVA })
     return { ...hijo, anclaje: { ...anclaje, moduloId: padre.id } }
   }
   const { anclaje: _anclaje, ...referencia } = nuevo

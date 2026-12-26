@@ -68,6 +68,13 @@ Consulta antes `docs/paridad/CAUSAS-CERRADAS.md`. Una regla solo entra si explic
 - Supabase tiene las 43 migraciones del repositorio (0000–0042) y `main` está publicado. No repetir.
 - «Facturar» es visible en producción. Las facturas de Aluminior son solo ensayo (contrato, apartado 7) y no se pueden borrar; no hay interruptor para ocultarla.
 - **Para la próxima migración, con permiso expreso de Sergio:** comparar el registro remoto con `_journal.json` en solo lectura, respaldar y comprobar el respaldo, `npm run db:migrate` (usa el `.env`, Supabase), comprobar, y después subir a `main`.
+- **Publicación de F3, T10 y T11: preparada el 26/12/2026, sin ejecutar.** Falta el commit de la T11 (punto 6). Pasos, cada uno con permiso de Sergio:
+  1. Commit y subida de la rama.
+  2. Leer en Supabase el registro de migraciones: se esperan 43 (hasta `0042`); el repositorio tiene 44.
+  3. Respaldar y comprobar el respaldo restaurándolo en local.
+  4. `npm run db:migrate`. La `0043_pedidos` crea `pedidos` y `pedidos_lineas` con RLS, añade columnas a `albaranes`, `albaranes_lineas` y `cobros_a_cuenta`, y sustituye el `check` de documento de los cobros por uno que admite pedido.
+  5. Comprobar 44 migraciones, y después avanzar `main` (sin commits propios pendientes a 26/12) y subirlo.
+  6. Comprobar el despliegue mirando, sin crear documentos.
 - Último respaldo: `export_datos/respaldos/supabase-antes-0042-20261226` (datos de `public` y registro de migraciones; restaurado en local sin diferencias). En este PC no hay `pg_dump` 17, el que pide el servidor.
 - Para migrar en local, dar siempre la URL local explícita: el valor por defecto es producción.
 
@@ -80,7 +87,7 @@ Consulta antes `docs/paridad/CAUSAS-CERRADAS.md`. Una regla solo entra si explic
   - **Visto en la interfaz (260005, `PRUEBA T10 VENTANAS`, base local):** C2, 244,56 €; C3, 310,73 €; C4, 259,93 €; C5, 2 ud., 489,12 €. Los cuatro, iguales al reabrir y guardar. Conjunto de dos `C2` con un cargo en cada una: 555,29 € (2 × 209,93 + 34,63 + 100,80). Ese conjunto no se ha hecho en Productor. Deshacer, rehacer, foco y 375 px, vistos.
   - **Dónde está:** `core/src/estructuras/cargos-modulo.ts`; validación y valoración en `_lib/cerramientos/cargos-elementos.ts`; aviso de precio pendiente en `_lib/precios-manuales/cargos-cerramiento.ts`; pestaña en `disenador/panel-cargos.tsx`, con la tabla común `cargos-adicionales/filas-cargo.tsx`.
   - **Verificación:** web 1.304 de 1.304 con base local, core 1.323 de 1.323, tipos y `check:architecture` limpios. Siete controles negativos (no sumar, cargo sin valorar como cero, aceptar el precio del navegador, total sin cargos, total del conjunto, deshacer y validación): los siete hacen fallar las pruebas.
-  - **Decisiones propias, sin evidencia en Productor:** `Actualizar a todos` no copia los cargos; sustituir la estructura de un elemento los conserva; un hueco con cargos los suma; el PVP manual es final, conserva los cargos y no los suma; los cargos no entran en la descripción ni en producción.
+  - **Decisiones propias, contrastadas el 26/12/2026** ([ensayo §9](paridad/ENSAYO-T10-PRODUCTOR-0017.md)): confirmadas `Actualizar a todos` no copia los cargos, un hueco con cargos los suma, el PVP manual es final y no los suma, y no salen en la descripción. Sustituir la estructura los conserva: sigue siendo propia, Productor no lo permite. Despiece y producción: Productor los mete en el despiece del elemento; Aluminior también desde la T11, punto 6.
   - **Boceto (26/12/2026):** `output/propuesta-cargos-ventanas/propuesta.html`, solo en el portátil. Aprobado por Sergio.
   - **Los cargos son de cada elemento, no del grupo:** en EMP0013 a EMP0016 hay 15 cargos en conjuntos (`VCargosAd.nLinEstr`), y los 15 cuelgan de un elemento.
   - **Pantalla:** `Cargos Adic.` está en `disenador/barra-disenador.tsx` como vista de la barra inferior de `disenador-estructura.tsx`, con la tabla de `cargos-adicionales/`. Muestra los cargos del elemento seleccionado; al tocar otro elemento no se sale de la vista; una unión pasa a `Propiedades`. Totales: `Total Cargos` del elemento y, si hay varios, del conjunto. El recuento del botón y el total del conjunto son añadidos propios, no vistos en Productor.
@@ -110,17 +117,25 @@ Consulta antes `docs/paridad/CAUSAS-CERRADAS.md`. Una regla solo entra si explic
 - **Medidas con uniones: ya resuelto, no es tarea.** La unión no agranda el conjunto; cada pieza pierde medio grosor por cada unión que toca, a lo ancho si están al lado y a lo alto si están encima. Ejecutado el 26/12 con piezas de 1.200 × 1.200 y tubo de 60: dos al lado, 1.170 y 1.170 de ancho; tres al lado, 1.170, 1.140 y 1.170 (con unión `Interior`, 1.160 las tres); dos encima, 1.170 y 1.170 de alto. En las 784 piezas de conjunto de la 0016 acierta el ancho en 681. Las reglas y sus excepciones, en `medidas-uniones.ts` y `tipo-union.ts`. Las guías de persiana son otra cosa: `descuento-guias.ts`.
 - Las demás diferencias de cálculo y su orden están en [desviaciones](paridad/DESVIACIONES-PRODUCTOR-2026-12-24.md); la siguiente es el reparto del despunte de cabecera.
 
-### T11. Mejoras vistas al hacer la T10 — ABIERTA, 26/12/2026; solo queda el punto 1
-Independientes entre sí; no bloquean la publicación de F3 y T10. En este orden:
-1. **Cargos en conjuntos, contraste con Productor (0017). PREPARADO, sin ejecutar:** casos y pasos en el [ensayo T10](paridad/ENSAYO-T10-PRODUCTOR-0017.md) §9. Espera el paso de Sergio, que abre la 0017. Repetir el conjunto del 260005: dos `C2` de 1.200 × 1.200, unión `U`, `GM653` en una y `PAN16` en la otra; Aluminior da 555,29 €. En el mismo ensayo, ver qué hace Productor con las decisiones propias de la segunda parte: `Actualizar a todos`, cambiar la estructura, hueco con cargos, PVP manual, y si el cargo sale en la descripción, el impreso o el pedido de material. Se cierra con la tabla de resultados en el ensayo T10 y cada decisión confirmada o corregida con prueba.
+### T11. Mejoras vistas al hacer la T10 — HECHA, 26/12/2026
+No bloquean la publicación de F3 y T10. No repetir ningún punto.
+1. **Cargos en conjuntos, contraste con Productor (0017) — HECHO el 26/12/2026.** Resultados en el [ensayo T10](paridad/ENSAYO-T10-PRODUCTOR-0017.md) §9 (presupuesto 260512 de la 0017). El conjunto da 555,29 € en los dos. Confirmadas `Actualizar a todos`, hueco con cargos, PVP manual y la descripción e impreso. Sustituir la estructura no existe en Productor. El ensayo no cambió código. Sus dos diferencias, en el punto 6.
 2. **Aviso de cambios pendientes — HECHO en local, 26/12/2026; no repetir.** Bajo el dibujo sale el texto de `motivoSinGuardar`, el mismo que ya usaba `Aceptar`. Visto con un segundo elemento sin medidas en las siete vistas, también desde `Cargos Adic.` del otro elemento y a 375 px: «Elemento 1 · C2: falta el ancho y el alto.». Si hay varios pendientes, nombra el primero.
 3. **Tabla de cargos en móvil — HECHO en local, 26/12/2026, con boceto aprobado por Sergio; no repetir.** Hasta 620 px de ancho cada cargo es una ficha: descripción y `Quitar`; Artículo y Acabado; Cdad., Ancho y Alto; Precio y `Respetar PVP`; Metraje y Total. Es la misma tabla con otros estilos (`cargos.module.css`, `data-etiqueta` en `filas-cargo.tsx`), común a ventanas y sueltos; en escritorio no cambia. Visto a 375 px con teclado: artículo que no existe, artículo por m², añadir, quitar y una persiana suelta, sin desplazamiento lateral. `Quitar` se ve arriba, pero con el tabulador sigue siendo el último de la ficha.
 4. **Dividir `disenador-estructura.tsx` — HECHO en local, 26/12/2026; no repetir.** La barra inferior está en `disenador/panel-inferior.tsx` (129 líneas, sin estado); el diseñador baja de 387 a 320. Comprobado en la interfaz: descartar, mover, hueco, deshacer, rehacer, actualizar, actualizar a todos, uniones, eliminar, y guardar y reabrir un conjunto con cargos (555,29 €).
 5. **Pruebas web en dos órdenes — HECHO en local, 26/12/2026; no repetir.** En `packages/web`: `npm run test:sin-base` (cuatro hilos, sin Docker, 67 s) y `npm run test:con-base` (de una en una, límite de 30 s). `npm test` lanza las dos seguidas. Lo que decide es el nombre: `*.integracion.test.ts` va con base; una prueba sin ese nombre que abra la base falla. Por eso `galce-vidrio` se ha renombrado. Total: 1.310, las 1.304 de antes más 5 del aviso y 1 de la ficha de móvil.
    - Con base se ejecutaron las 430 en tres partes a la vez (`--shard=1/3`…), cada una con su propia base local `_test`: 151 s. La orden entera seguida no se ha cronometrado. Dos partes no pueden compartir base.
    - El equipo tiene instalado Vitest 3.2.6, aunque `package.json` pide 4.1.11, que es el que usa GitHub: allí no se ha probado.
+6. **Cargos en el despiece y unión `Interior` por defecto — HECHOS en local, 26/12/2026, pedidos por Sergio; sin commit ni publicar; no repetir.**
+   - Despiece: la regla en `core/src/estructuras/despiece-cargos.ts`; se graba en `_lib/cerramientos/escribir-resultados.ts`; la tabla, en `[id]/_components/despiece-linea.tsx`; producción los verifica y los lleva a las hojas. Sin migración.
+   - Unión: `TIPO_UNION_NUEVA` en `core/src/estructuras/tipo-union-valores.ts`. Sin tipo sigue siendo `Exterior`.
+   - Abierto: los artículos sueltos no tienen despiece en Aluminior, así que su cargo no figura en ninguno; Productor sí lo graba. Exige decidir el despiece completo del suelto.
+   - Detalle, visto en la interfaz y límites: [ensayo T10](paridad/ENSAYO-T10-PRODUCTOR-0017.md) §9.
 
 El céntimo de B6 no es tarea: decidido no imitarlo.
+
+### T12. Hojas de producción de un conjunto con unión `U` — pendiente, sin empezar
+Visto el 26/12/2026 en el recorrido (260007) y anterior a la T11: `produccion/_lib/verificar-despiece.ts` bloquea todo origen sin piezas («Material incompleto: union-1»), y la unión `U` (`SIN UNION`) no tiene ninguna. Un elemento invisible podría caer en lo mismo: sin comprobar. Aceptar solo los orígenes que no deban tener material, sin dejar pasar uno al que le falte.
 
 ## 4. Preguntas para el titular
 
@@ -130,12 +145,13 @@ El céntimo de B6 no es tarea: decidido no imitarlo.
 
 ## 5. Entorno y comprobación
 
-- Docker `aluminior_pg_test` en `127.0.0.1:55433`: `aluminior_real_test` se recreó el 26/12 con el catálogo completo y la `0043`, y solo tiene las dos cadenas de F3 (presupuesto, pedido, albarán y factura 260001 y 260002, cliente ficticio `QAF3`); además, los presupuestos de prueba 260003 (`PRUEBA T10 CARGOS`) y 260004 (`PRUEBA T10 PRECIOS`; los dos precios que dio de alta en la tarifa local ya se han borrado; sus dos últimas líneas son de la tercera parte) y 260005 (`PRUEBA T10 VENTANAS`); los documentos de F1, F2 y del contraste ya no están; `aluminior_test` es para pruebas automáticas. **Los datos están en memoria y se pierden al parar el contenedor.**
+- Docker `aluminior_pg_test` en `127.0.0.1:55433`: `aluminior_real_test` se recreó el 26/12 con el catálogo completo y la `0043`, y solo tiene las dos cadenas de F3 (presupuesto, pedido, albarán y factura 260001 y 260002, cliente ficticio `QAF3`); además, los presupuestos de prueba 260003 (`PRUEBA T10 CARGOS`) y 260004 (`PRUEBA T10 PRECIOS`; los dos precios que dio de alta en la tarifa local ya se han borrado; sus dos últimas líneas son de la tercera parte) y 260005 (`PRUEBA T10 VENTANAS`) con su copia 260006, ambos guardados antes del punto 6 de la T11; 260007 (`PRUEBA T11 DESPIECE`) y 260008 (`PRUEBA T11 HOJAS`); los documentos de F1, F2 y del contraste ya no están; `aluminior_test` es para pruebas automáticas. **Los datos están en memoria y se pierden al parar el contenedor.**
 - Antes de arrancar la aplicación, mira si ya hay un servidor en el 3002: dos `next dev` a la vez estropean `.next`. La URL de un presupuesto usa su identificador interno, no su número.
 - Aplicación local: configuración `web-local-real` de `.claude/launch.json`, `http://127.0.0.1:3002`.
 - Compacto: Productor guarda el alto de la ventana. En Aluminior se teclea `Largo` + `AltoCajon`, con «Descontar del hueco» marcado.
 - El equipo tiene poca memoria: suites y tipos de uno en uno. En `web`, `test:sin-base` y `test:con-base` ya llevan su reparto; en los demás paquetes, `--pool=threads --maxWorkers=1 --minWorkers=1`.
-- Verificación del 26/12, tras T11 (puntos 2 a 5): web sin base 880/880 y con base 430/430; tipos de core y web sin errores; arquitectura sin infracciones; cuatro controles negativos, los cuatro detectados. `core`, `db` y `etl` no se repitieron: no cambian. Las pruebas con base son anteriores al punto 3, que solo cambia la pantalla. Las líneas ya guardadas, idénticas antes y después. Queda en la base local el 260006, copia del 260005.
+- Verificación del 26/12, tras T11 (punto 6): core 1.327/1.327; web sin base 887/887 y con base 431/431; `npm run typecheck` sin errores; arquitectura sin infracciones; ocho controles negativos, los ocho detectados. `db` y `etl` no se repitieron: no cambian.
+- Verificación del 26/12, tras T11 (puntos 2 a 5): web sin base 880/880 y con base 430/430; tipos de core y web sin errores; arquitectura sin infracciones; cuatro controles negativos, los cuatro detectados. `core`, `db` y `etl` no se repitieron: no cambian. Las pruebas con base son anteriores al punto 3, que solo cambia la pantalla. Las líneas ya guardadas, idénticas antes y después.
 - Verificación del 26/12, tras T10 (segunda parte): core 1.323/1.323; web completa, con base, 1.304/1.304; tipos de core y web sin errores; arquitectura sin infracciones; siete controles negativos, los siete detectados. `db` y `etl` no se repitieron: esta parte no los cambia.
 - Verificación del 26/12, tras T10 (tercera parte): core 1.319/1.319; web completa, con base, 1.286/1.286; tipos de core y web sin errores; arquitectura sin infracciones; cuatro controles negativos, los cuatro detectados. `db` y `etl` no se repitieron: esta parte no los cambia.
 - Verificación del 26/12, tras T10 (cuarta parte): web con base 393/393; web sin base 871/871; tipos sin errores; arquitectura sin infracciones. `core`, `db` y `etl` no se repitieron: esta parte no los cambia.
@@ -151,12 +167,8 @@ El céntimo de B6 no es tarea: decidido no imitarlo.
 
 La rama `t10-cargos-adicionales` está en GitHub desde el 26/12/2026, sin fusionar en `main` ni desplegar.
 Incluye F3 y necesita la `0043` en Supabase antes de llegar a producción. `output/`, la base local y
-Productor solo están en el portátil.
+Productor solo están en el portátil. El punto 6 de la T11 está sin commit en el portátil: no descartarlo.
 
-> Continúa Aluminior en `C:\Users\laral\Documents\Aluminior`, rama `t10-cargos-adicionales`, sin cambiar de rama ni crear un worktree. Lee `AGENTS.md`, `docs/CONTEXTO-OPERATIVO.md` y la T10 de `docs/RELEVO-CODEX-2026-12-23.md`. Las cuatro partes de la T10 están hechas en local: no las repitas. Siguiente: prepara la publicación de F3 y T10 (migración `0043` antes que el código) y enséñame los pasos; no publiques nada sin mi permiso. Después, F4. Límites: sin tocar `main`, Supabase ni Render; commit y push, solo cuando yo lo pida. Estoy en el iPhone: respuestas cortas.
-
-Para terminar en su lugar la T11 (queda el punto 1):
-
-> Continúa Aluminior en `C:\Users\laral\Documents\Aluminior`, rama `t10-cargos-adicionales`, sin cambiar de rama ni crear un worktree. Lee `AGENTS.md`, `docs/CONTEXTO-OPERATIVO.md` y la T11 de `docs/RELEVO-CODEX-2026-12-23.md`. Los puntos 2 a 5 están hechos: no los repitas. Punto 1: ensayo §9 en Productor, siempre en la empresa 0017 y cuando te dé paso. No cambies importes ni líneas guardadas. Solo la base local; sin tocar `main`, Supabase ni Render; commit y push, solo cuando yo lo pida. Estoy en el iPhone: respuestas cortas.
+> Continúa Aluminior en `C:\Users\laral\Documents\Aluminior`, rama `t10-cargos-adicionales`, sin cambiar de rama ni crear un worktree. Lee `AGENTS.md`, `docs/CONTEXTO-OPERATIVO.md` y la T10 y la T11 de `docs/RELEVO-CODEX-2026-12-23.md`. Las cuatro partes de la T10 y la T11 entera están hechas en local: no las repitas; si hay cambios sin commit, no los descartes. Siguiente: publicar F3, T10 y T11 con los pasos preparados en la T9 (migración `0043` antes que el código); no publiques nada sin mi permiso. Después, F4. Límites: sin tocar `main`, Supabase ni Render; commit y push, solo cuando yo lo pida. Estoy en el iPhone: respuestas cortas.
 
 Para seguir con facturas en su lugar: F4 (T3), con el mismo método y los mismos límites.

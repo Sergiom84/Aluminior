@@ -21,6 +21,7 @@ export interface AnclajeModulo {
 }
 
 import { VERSION_COMPOSICION_CERRAMIENTO } from './versiones-cerramiento.ts'
+import { TIPO_UNION_NUEVA } from './tipo-union-valores.ts'
 export { VERSION_COMPOSICION_CERRAMIENTO }
 
 /** Unión que crea Productor al insertar: sin código y 20 mm de grosor. */
@@ -212,7 +213,7 @@ export function insertarModuloEnAnclaje(
     modulos: [...base.modulos, { ...modulo, id, anclaje: { ...destino, unionId } }],
     uniones: [...base.uniones, {
       id: unionId, codigo: UNION_SIN_CONFIGURAR.codigo, grosorMm: UNION_SIN_CONFIGURAR.grosorMm,
-      longitudMm: destino.lado !== 'abajo' ? padre.altoMm : padre.anchoMm,
+      longitudMm: destino.lado !== 'abajo' ? padre.altoMm : padre.anchoMm, tipo: TIPO_UNION_NUEVA,
     }],
   }
 }

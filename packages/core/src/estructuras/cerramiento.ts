@@ -26,7 +26,7 @@ import type { CompactoModulo, MosquiteraModulo, TapajuntasModulo } from './compa
 import type { CargoModulo } from './cargos-modulo.ts'
 import type { TapajuntasConjunto } from './tapajuntas-conjunto.ts'
 import type { DisenoPropioModulo } from './diseno-propio-cerramiento.ts'
-import type { TipoUnion } from './tipo-union.ts'
+import { TIPO_UNION_NUEVA, type TipoUnion } from './tipo-union-valores.ts'
 import type { PrecioManual } from '../precios/precio-manual.ts'
 
 export { VERSION_CONFIGURACION_CERRAMIENTO }
@@ -181,6 +181,7 @@ export function anadirModuloCerramiento(
       codigo: union.codigo,
       longitudMm: altoReferencia,
       grosorMm: union.grosorMm,
+      tipo: TIPO_UNION_NUEVA,
     }],
   }
 }

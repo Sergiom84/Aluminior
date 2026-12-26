@@ -88,7 +88,7 @@ seleccionado`, con los datos del elemento elegido en el lienzo o en el árbol:
 | Acabado | Dos códigos con lupa | Acabado y tonalidad de perfiles (la 2.ª casilla se rellena con `*`) |
 | Aca. Acc. | Dos códigos con lupa | Acabado de accesorios. En Aluminior, desde el 16/11/2026, el alta de la línea lo pregunta; vacío conserva la deducción |
 | Muestras de color y `HUECO` | Dos cuadros + rótulo rojo | Tipo de pieza seleccionada (Pendiente de explicar) |
-| Iconos a la derecha | `P` verde, puerta, escuadra (cartabón), lápiz, casillas | Cartabón: abre `Diseño V3` del elemento (ver «Diseño específico»); el resto, pendiente |
+| Iconos a la derecha | `P` verde, puerta, escuadra (cartabón), lápiz, casillas | Cartabón: abre `Diseño V3` del elemento (ver «Diseño específico»). Lápiz, `Completar los datos del Componente`: ficha del elemento, con la pestaña `Cargos Adic.` (ver «Cargos y precio del conjunto»); el resto, pendiente |
 | `Actualizar` / papelera | Botones | Aplica cambios al elemento / elimina el elemento (borra en cascada lo anclado). En Aluminior, desde el 24/12/2026 (local), al eliminar el primero no se pierden los demás: el siguiente ocupa su sitio |
 | `Actualizar todos los elementos` | Botón | Aplica los valores a todos los elementos del conjunto |
 
@@ -175,7 +175,7 @@ botón selecciona la unión siguiente y muestra su pestaña:
 | `Longitud de la unión Manual` | Casilla | Permite fijar la longitud a mano |
 | Longitud | mm | Por defecto la del lado común (ej. 400) |
 | Grosor | mm, bloqueado | 20 sin artículo; el del artículo si lo hay (GMU038 = 60) |
-| Tipo de Unión | Dos iconos | Exterior o interior (ver abajo). En Aluminior, desplegable `Tipo de unión` |
+| Tipo de Unión | Dos iconos | El primero es Exterior y el segundo Interior, que Productor trae marcado (26/12/2026). En Aluminior, desplegable `Tipo de unión` |
 | `Actualizar todas las uniones` / `Actualizar` | Botones | A todas las uniones / solo a esta. En Aluminior (18/11/2026), «Actualizar todas las uniones» aplica el borrador de la unión y copia su código (con el grosor de catálogo), `Acabado` y `Aca. Acc.` a las demás; cada una conserva su longitud y su serie. Observado: todas las juntas cambian de código (fase-4/01). Hipótesis: que copie los acabados y no la longitud. Desde el 24/12/2026 la lista solo ofrece las uniones de la serie de los dos elementos contiguos (`EstructurasSeriesAsoc`) y las que no tienen límite |
 | Vista previa | Recuadro + casilla | Pendiente |
 
@@ -183,8 +183,11 @@ botón selecciona la unión siguiente y muestra su pestaña:
 Exterior (`E`): cada pieza cede media unión. Interior (`I`): las piezas forman un
 módulo, reparten por igual lo que quitan sus uniones y una sola persiana las cubre
 (1019 y 1020). Solo en uniones laterales de la fila superior. Lo elige el operador;
-Aluminior propone exterior. Pendiente: qué icono es cada uno y si son la «fija» y
-la «variable» de Sergio. Evidencia: [desviaciones](DESVIACIONES-PRODUCTOR-2026-12-24.md).
+al crear una, Productor propone Interior (visto con `U` en la 0017) y Aluminior hace
+lo mismo desde el 26/12/2026 (`TIPO_UNION_NUEVA`): al insertar, mover o eliminar. Una
+línea guardada sin tipo sigue siendo Exterior. Pendiente: si son la «fija» y la «variable» de Sergio. Evidencia:
+[desviaciones](DESVIACIONES-PRODUCTOR-2026-12-24.md) y
+[ensayo T11](ENSAYO-T10-PRODUCTOR-0017.md) §9.
 
 **Observado el 01–02/11/2026** (ver la
 [comparativa](COMPARATIVA-PRESUPUESTOS-2026-11-01.md)):
@@ -645,6 +648,28 @@ miniatura y el PDF, en blanco. Sigue sin existir el editor `Diseño V3`
 Productor con un invisible sigue sin emitirse, así que el blanco del PDF es
 hipótesis.
 
+## Cargos y precio del conjunto
+
+Observado el 26/12/2026 en la 0017 ([ensayo T11](ENSAYO-T10-PRODUCTOR-0017.md) §9).
+
+- **Cargos:** son de cada elemento. Seleccionarlo → lápiz → `Cargos Adic.`. `Det.Grupo` y
+  `Det. Estructura` no tienen esa pestaña, y no se ha visto un total del conjunto.
+  `Actualizar todos los elementos` no los copia; copiar la línea del presupuesto sí.
+- **Dónde salen:** no en la descripción ni en el impreso `Con Dibujos`; sí como líneas del despiece
+  en `Det.Grupo` → `Det. Estructura`. En los sueltos, también (ensayo T10, B2 a B7).
+- **En Aluminior (26/12/2026):** en ventanas y conjuntos, cada cargo es una fila del despiece de su
+  elemento (`Cargo Adic.`, con acabado e importe, sin coste) y entra en las hojas de producción. El
+  precio no cambia. Si al cargo le falta un dato para cortarlo, producción avisa y lo deja fuera.
+  Las persianas y mosquiteras sueltas no tienen despiece en Aluminior: sus cargos se ven al editar la línea.
+- **Cambiar la estructura de un elemento:** no se puede. Se elimina («¿ Desea eliminar el Elemento
+  seleccionado ?», que quita también la unión y los cargos) y se arrastra otro.
+- **Elemento invisible con cargos:** vale 0 y suma sus cargos. Con una corredera, al aceptar sale
+  «La Serie seleccionada no es de Tipo 'Abatible'. ¿Está seguro?».
+- **Precio manual del grupo:** `Det.Grupo` → pestaña `Utilidades` → `Precio Manual` → `Grabar`
+  (también `Descuento`). La rejilla del presupuesto no deja editar el precio. Avisa: «Atención: La
+  modificación manual del importe total de una estructura o grupo supondrán diferencias en los
+  importes reflejados en el cálculo de costes.».
+
 ## Cobertura en Aluminior
 
 | Botón / diálogo | Catálogo en Aluminior | Interacción en Aluminior |
@@ -690,23 +715,22 @@ esta lista a July como pendientes desde el equipo donde está instalado.
 
 1. `Insertar tapajuntas cerramientos` (botón 4): su efecto sale de los datos; falta ver en pantalla
    cuándo se habilita, qué pide y cómo cortó el conjunto en L del documento 823.
-2. Tipo de unión: qué cambia está resuelto (24/12/2026); falta solo el icono. Ya observado el
-   efecto de `U` y `GMU038` en medida y precio (ver «Unión»).
+2. ~~Tipo de unión: qué cambia y qué icono es cada uno.~~ Resuelto el 26/12/2026 (ver «Unión»).
 3. Registro de persiana frente a compacto y su `Cajón` de 300 mm.
 4. ~~Lupa de perfiles: si filtra las series por tipo de estructura.~~
    Resuelta el 01/11/2026: sí filtra.
 5. ~~Guías de persiana: otra guía, otra altura, `DescuentoGuia` y los 5 minutos.~~
    Resuelta el 12/11/2026 (ver «Contraste del 12/11/2026»). Queda la fila de
    varias piezas con guías (lectura del 970) y el caso sin descontar el cajón.
-6. Elemento invisible: qué se selecciona al «pulsar en la imagen» (el marco o
-   el vidrio).
+6. ~~Elemento invisible: qué se selecciona.~~ Resuelto el 26/12/2026: basta `Marco Normal` en el
+   árbol de `Diseño V3` y el cuadrado blanco.
 7. Elemento invisible: resuelta el 02/11/2026 salvo el dibujo en el PDF
    emitido. Precio 0, sin despiece, cuenta en el ancho y en las uniones,
    aparece en la descripción y en el diseñador es un hueco en blanco.
 8. Elemento invisible: si los 400 × 400 son la medida real de la viga o pared.
 9. Pestañas `Módulo`, `Propiedades del Cerramiento` y `Tapajuntas`.
-10. Iconos de la derecha de `Elemento seleccionado` (además del cartabón) y
-    el rótulo `HUECO`.
+10. Iconos de la derecha de `Elemento seleccionado` (además del cartabón y el
+    lápiz) y el rótulo `HUECO`.
 
 ## Instalación de Productor
 

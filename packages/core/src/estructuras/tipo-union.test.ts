@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { crearConfiguracionCerramiento, type ConfiguracionCerramiento } from './cerramiento.ts'
+import { anadirModuloCerramiento, crearConfiguracionCerramiento, type ConfiguracionCerramiento } from './cerramiento.ts'
 import { insertarModuloEnAnclaje, type LadoAnclaje } from './composicion-cerramiento.ts'
 import { plantillaDiseno } from './diseno.ts'
+import { eliminarElementoCerramiento } from './eliminar-modulo.ts'
+import { moverModuloCerramiento } from './mover-modulo.ts'
 import { medidasFabricacionCerramiento } from './medidas-uniones.ts'
 import { compactoAlElegir } from './opciones-compacto.ts'
 import { admiteTipoUnion, bloquesUnionInterior, compactosCompartidos } from './tipo-union.ts'
@@ -17,7 +19,7 @@ function conjunto(anchoMm: number, pasos: Paso[]): ConfiguracionCerramiento {
     config = insertarModuloEnAnclaje(config, { estructuraCodigo: '0', anchoMm: ancho, altoMm: 1500 },
       { moduloId: config.modulos[de]!.id, lado })
   }
-  return { ...config, uniones: config.uniones.map((u, i) => ({ ...u, codigo: CODIGO[pasos[i]![3]]!, grosorMm: pasos[i]![3],
+  return { ...config, uniones: config.uniones.map(({ tipo: _nueva, ...u }, i) => ({ ...u, codigo: CODIGO[pasos[i]![3]]!, grosorMm: pasos[i]![3],
     ...(pasos[i]![4] ? { tipo: pasos[i]![4] } : {}) })) }
 }
 const anchos = (c: ConfiguracionCerramiento) => [...medidasFabricacionCerramiento(c).modulos.values()].map(m => m.anchoMm)
@@ -63,5 +65,45 @@ describe('tipo de unión de Productor (EMP0016)', () => {
     const base = conjunto(1250, [[0, 'derecha', 1250, 2, 'INTERIOR']])
     expect(esConfiguracionCerramiento(base)).toBe(true)
     expect(esConfiguracionCerramiento({ ...base, uniones: base.uniones.map(u => ({ ...u, tipo: 'OTRO' })) })).toBe(false)
+  })
+})
+
+describe('tipo con el que nace una unión (ensayo T10 §9)', () => {
+  const pieza = { estructuraCodigo: '0', anchoMm: 1200, altoMm: 1200 }
+  /** Tres piezas en fila, con tubo de 60, tal como quedan al insertarlas. */
+  function fila(): ConfiguracionCerramiento {
+    let c = crearConfiguracionCerramiento(plantillaDiseno('2O')!)
+    c = { ...c, modulos: [{ ...c.modulos[0]!, anchoMm: 1200, altoMm: 1200 }] }
+    c = insertarModuloEnAnclaje(c, pieza, { moduloId: c.modulos[0]!.id, lado: 'derecha' })
+    c = insertarModuloEnAnclaje(c, pieza, { moduloId: c.modulos[1]!.id, lado: 'derecha' })
+    return { ...c, uniones: c.uniones.map(u => ({ ...u, codigo: 'GMU038', grosorMm: 60 })) }
+  }
+  const tipos = (c: ConfiguracionCerramiento) => c.uniones.map(u => u.tipo)
+
+  it('al insertar, añadir, mover o eliminar, la unión nueva es Interior', () => {
+    expect(tipos(fila())).toEqual(['INTERIOR', 'INTERIOR'])
+    expect(anchos(fila())).toEqual([1160, 1160, 1160])
+    expect(tipos(anadirModuloCerramiento(crearConfiguracionCerramiento(), plantillaDiseno('2O')!))).toEqual(['INTERIOR'])
+    // 2 × 2: al mover la de abajo a la izquierda, su vecina se re-ancla a otra pieza con unión nueva.
+    let cuadro = crearConfiguracionCerramiento(plantillaDiseno('2O')!)
+    cuadro = { ...cuadro, modulos: [{ ...cuadro.modulos[0]!, anchoMm: 1200, altoMm: 1200 }] }
+    for (const [de, lado] of [[0, 'derecha'], [0, 'abajo'], [2, 'derecha']] as const)
+      cuadro = insertarModuloEnAnclaje(cuadro, pieza, { moduloId: cuadro.modulos[de]!.id, lado })
+    const sinTipo: ConfiguracionCerramiento = { ...cuadro, uniones: cuadro.uniones.map(({ tipo: _tipo, ...u }) => u) }
+    const movida = moverModuloCerramiento(sinTipo, 'modulo-3', { moduloId: 'modulo-2', lado: 'derecha' })
+    if (!movida.ok) throw new Error(movida.motivo)
+    // La unión que no se toca sigue sin tipo; la del re-anclado y la del movido nacen Interior.
+    expect(tipos(movida.configuracion)).toEqual([undefined, 'INTERIOR', 'INTERIOR'])
+    // Al quitar el primero, lo que colgaba de él por debajo pasa a la nueva referencia.
+    const sinPrimero = eliminarElementoCerramiento(sinTipo, 'modulo-1')!
+    expect(tipos(sinPrimero).filter(Boolean)).toEqual(['INTERIOR'])
+  })
+
+  it('una guardada sin tipo sigue siendo Exterior y no cambia al insertar otra', () => {
+    const base = fila()
+    const guardada: ConfiguracionCerramiento = { ...base, uniones: base.uniones.map(({ tipo: _tipo, ...u }) => u) }
+    expect(anchos(guardada)).toEqual([1170, 1140, 1170])
+    const ampliada = insertarModuloEnAnclaje(guardada, pieza, { moduloId: 'modulo-3', lado: 'derecha' })
+    expect(tipos(ampliada)).toEqual([undefined, undefined, 'INTERIOR'])
   })
 })
