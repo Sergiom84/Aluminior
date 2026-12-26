@@ -54,7 +54,7 @@ export function TablaCargos({ presupuestoId, acabados, iniciales = [], errores, 
       .catch(() => ({ ok: false as const, mensaje: 'No se pudo consultar el artículo' }))
     if (consultas.current.get(fila.clave) !== turno) return
     setFilas(actuales => actuales.map(f => f.clave !== fila.clave ? f : r.ok
-      ? { ...f, descripcion: r.descripcion, tipoMetraje: r.tipoMetraje, aviso: null,
+      ? { ...f, descripcion: r.descripcion, tipoMetraje: r.tipoMetraje, regla: r.regla, aviso: null,
           precio: f.respetarPrecio ? f.precio : r.precio === null ? '' : String(Number(r.precio)) }
       : { ...f, descripcion: '', tipoMetraje: '', aviso: r.mensaje }))
   }

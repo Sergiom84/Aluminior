@@ -6,6 +6,8 @@ import { urlDePruebasValidada } from '@aluminior/db/pruebas'
 import { esquemaAltaLinea } from '../lineas/esquema-linea.ts'
 import { altaLinea } from '../lineas/alta-linea.ts'
 import { actualizarArticulo } from '../articulos/edicion/editar.ts'
+import { cargosEnPantalla } from './index.ts'
+import { calcularFila } from '../../[id]/_components/cargos-adicionales/filas-cargos.ts'
 import { copiarPresupuesto } from '../copia/copiar-presupuesto.ts'
 import { MAPA_VACIO } from '../copia/mapa-sustitucion.ts'
 import { OPCIONES_COPIA_IDENTICA } from '../copia/plan-copia.ts'
@@ -22,17 +24,18 @@ async function caso(verificar: (tx: Tx, presupuestoId: string) => Promise<void>)
       await tx.insert(schema.familias).values(['001', '050', '052', '053', '054'].map(codigo => ({ codigo, descripcion: codigo }))).onConflictDoNothing()
       const fichas = [['COM005', 'M2', '052', '1.500', '5'], ['PSM001', 'M2', '053', '1.250', '0'], ['MOCOMP', 'UD', '054', '0', '0'],
         ['VARIOS', 'UD', '001', '0', '0'], ['GM653', 'ML', '001', '0', '0'], ['GM40X40', 'ML', '001', '0', '0'],
-        ['PAN16', 'M2', '050', '0.500', '0'], ['__QA_ML_MULT', 'ML', '001', '0', '5']] as const
+        ['PAN16', 'M2', '050', '0.500', '0'], ['V420AGS4', 'M2', '050', '0.700', '6'], ['BI', 'ML', '001', '0', '5']] as const
       for (const [codigo, tipoMetraje, familiaCodigo, metrajeMinimo, multiplo] of fichas) {
         const ficha = { descripcion: codigo, tipoMetraje, familiaCodigo, metrajeMinimo, metrajeMultiploAncho: multiplo, metrajeMultiploLargo: multiplo }
         await tx.insert(schema.articulos).values({ codigo, ...ficha }).onConflictDoUpdate({ target: schema.articulos.codigo, set: ficha })
-        const despiece = { generico: false, dobleAcristalamiento: false, grosorAcristalar: '0', incrementosPrecio: false, precioEnTabla: false }
+        const despiece = { generico: false, dobleAcristalamiento: false, grosorAcristalar: '0', incrementosPrecio: codigo === 'V420AGS4', precioEnTabla: false }
         await tx.insert(schema.articulosDespiece).values({ articuloCodigo: codigo, ...despiece })
           .onConflictDoUpdate({ target: schema.articulosDespiece.articuloCodigo, set: despiece })
       }
+      await tx.insert(schema.articulosIncrementosPrecio).values({ id: 990106, articuloCodigo: 'V420AGS4', tipo: 'MET', desde: '2', hasta: '2.99', porcentaje: '8' })
       await tx.insert(schema.articulosPvp).values(([['COM005', 'UNI', '78.91'], ['PSM001', 'VS', '75.36'], ['MOCOMP', 'UNI', '0.5'],
         ['VARIOS', 'UNI', '0.85'], ['GM653', 'VS', '13.49'], ['GM653', 'L', '11.17'], ['GM40X40', 'VS', '7.34'], ['PAN16', 'UNI', '63'],
-        ['__QA_ML_MULT', 'UNI', '10']] as const).map(([articuloCodigo, acabadoCodigo, precio]) => ({ articuloCodigo, acabadoCodigo, precio, tarifa: TARIFA })))
+        ['V420AGS4', 'UNI', '85.37'], ['BI', 'UNI', '12.98']] as const).map(([articuloCodigo, acabadoCodigo, precio]) => ({ articuloCodigo, acabadoCodigo, precio, tarifa: TARIFA })))
       const [p] = await tx.insert(schema.presupuestos).values({ numero: 990106, serie: 'ZT', fecha: '2099-01-01',
         nombreLibre: 'CLIENTE SINTÉTICO', tarifa: TARIFA }).returning({ id: schema.presupuestos.id })
       await verificar(tx, p!.id)
@@ -81,14 +84,30 @@ describe('cargos adicionales', () => {
 
   it.each([
     ['sin precio en ese acabado', cargo('GM653', { acabadoCodigo: 'K', largoMm: '1000' }), 'sin precio'],
-    ['por m²', cargo('PAN16', { anchoMm: '800', largoMm: '2000' }), 'M2 sin regla'],
+    ['por m² sin ancho', cargo('PAN16', { largoMm: '2000' }), 'ancho o alto no indicado'],
+    ['con recargo por medida', cargo('V420AGS4', { anchoMm: '1500', largoMm: '1500' }), 'recargo por medida'],
     ['por metros sin alto', cargo('GM653', { acabadoCodigo: 'VS' }), 'largo no indicado'],
-    ['por metros con múltiplo', cargo('__QA_ML_MULT', { largoMm: '1000' }), 'múltiplo'],
+
   ])('un cargo %s deja la línea sin valorar, no más barata', (_n, malo, motivo) => caso(async (tx, id) => {
     const l = await anyadir(tx, id, PERSIANA, [varios('150'), malo])
     expect(l).toMatchObject({ precioUnitario: null, total: null, valoracionCompleta: false })
     expect(l.avisoValoracion).toContain(motivo)
     expect((await cargosDe(tx, l.id)).at(-1)!.total).toBeNull()
+  }))
+
+  // Productor da 286,49 en B6: guarda 16,22 en la copia del cargo dentro de la línea. No se imita.
+  it.each([
+    ['B2', cargo('PAN16', { anchoMm: '800', largoMm: '2000' }), '1.600', '100.80', '371.07'],
+    ['B3', cargo('PAN16', { anchoMm: '500', largoMm: '600' }), '0.500', '31.50', '301.77'],
+    ['B4', cargo('PAN16', { cantidad: '2', anchoMm: '500', largoMm: '600' }), '1.000', '63.00', '333.27'],
+    ['B5', cargo('V420AGS4', { anchoMm: '1010', largoMm: '1510' }), '1.590', '135.74', '406.01'],
+    ['B6', cargo('BI', { largoMm: '1230' }), '1.250', '16.23', '286.50'],
+  ])('ensayo T10 en Productor, caso %s', (_n, extra, metraje, importe, total) => caso(async (tx, id) => {
+    const l = await anyadir(tx, id, PERSIANA, [extra])
+    expect(l).toMatchObject({ total, valoracionCompleta: true, avisoValoracion: null })
+    expect(await cargosDe(tx, l.id)).toMatchObject([{ metraje, total: importe }])
+    const pantalla = (await cargosEnPantalla(tx, [l.id])).get(l.id)!
+    expect(calcularFila(pantalla[0]!)).toEqual({ metraje, total: importe })
   }))
 
   it('rechaza un artículo inexistente y cargos en un artículo que no los admite', () => caso(async (tx, id) => {

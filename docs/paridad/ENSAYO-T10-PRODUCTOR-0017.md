@@ -186,6 +186,9 @@ la línea vale 286,49 y no 286,50. B7 se graba a cero sin ningún aviso.
 
 ## 8. Cotejo con Aluminior (26/12/2026)
 
+**Después del cotejo, el mismo día:** hechos en local los puntos 1 y 2 de la propuesta. A1 a A8 y B1 a B5 dan
+los importes de §7; B6, 286,50; B7, sin valorar. C2 a C5 siguen pendientes. La tabla es la de antes del cambio.
+
 Rama `t10-cargos-adicionales`, `a6d88c6`, base local `aluminior_real_test` en solo lectura; sin cambios de
 código. Precio, unidad, mínimo y múltiplos de los artículos: iguales a los del ensayo. Script:
 `output/comparar-t10.ts` (solo en este equipo). No se ha recorrido la interfaz.
@@ -203,5 +206,5 @@ Ningún caso da en Aluminior un importe distinto: o coincide o queda sin valorar
 simple (12,9799995) × 1,25 da 16,22: explica el céntimo, pero es un solo caso. Pendiente de probar:
 cantidades mayores de 1 donde redondear por pieza y por línea den céntimos distintos.
 
-**Propuesta, sin aprobar:** 1) sueltos por metro y m²; 2) cargos por m², con mínimo o múltiplo;
-3) `Cargos Adic.` en ventanas y conjuntos; 4) céntimo de B6. En B7, mantener «sin valorar».
+**Propuesta:** 1) sueltos por metro y m², hecho; 2) cargos por m², con mínimo o múltiplo, hecho;
+pendientes: 3) `Cargos Adic.` en ventanas y conjuntos; 4) céntimo de B6. En B7, mantener «sin valorar».

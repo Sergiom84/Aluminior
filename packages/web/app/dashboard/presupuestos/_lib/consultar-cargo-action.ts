@@ -2,13 +2,15 @@
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { crearDb, schema } from '@aluminior/db'
+import type { ReglaMetraje } from '@aluminior/core/precios'
+import { leerReglasMetraje } from './articulos/regla-metraje.ts'
 import { usuarioActual } from './usuario-actual.ts'
 import { registrarFallo } from './errores.ts'
 import { precioSuelto } from './articulos/precio-suelto.ts'
 import { ELEMENTOS_SUELTOS_CON_CARGO } from './articulos/elemento-suelto.ts'
 import { campoCargos, valorarCargos } from './cargos-adicionales/index.ts'
 
-export type FichaCargo = { ok: true; descripcion: string; tipoMetraje: string; precio: string | null } |
+export type FichaCargo = { ok: true; descripcion: string; tipoMetraje: string; precio: string | null; regla: ReglaMetraje | null } |
   { ok: false; mensaje: string }
 export type VistaPrecio = { base: string | null; importeCargos: string | null; comisionPorc: string | null; precio: string | null }
 
@@ -38,7 +40,8 @@ export async function consultarCargo(entrada: unknown): Promise<FichaCargo> {
       cantidad: '1', anchoMm: null, largoMm: null, precio: null, respetarPrecio: false }])
     if (!r.ok) return { ok: false, mensaje: `El artículo ${p.data.articuloCodigo} no existe` }
     const fila = r.filas[0]!
-    return { ok: true, descripcion: fila.descripcion ?? '', tipoMetraje: fila.tipoMetraje, precio: fila.precio ?? null }
+    return { ok: true, descripcion: fila.descripcion ?? '', tipoMetraje: fila.tipoMetraje, precio: fila.precio ?? null,
+      regla: (await leerReglasMetraje(db, [fila.articuloCodigo])).get(fila.articuloCodigo) ?? null }
   } catch (error) { return { ok: false, mensaje: registrarFallo('consultarCargo', error) } }
 }
 

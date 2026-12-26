@@ -20,7 +20,7 @@ async function caso(verificar: (tx: Tx, presupuestoId: string) => Promise<void>)
     await db.transaction(async tx => {
       await tx.insert(schema.familias).values(['001', '050', '052', '053', '054'].map(codigo => ({ codigo, descripcion: codigo }))).onConflictDoNothing()
       const fichas = [['COM005', 'M2', '052', '1.500', '5'], ['PSM001', 'M2', '053', '1.250', '0'], ['MOCOMP', 'UD', '054', '0', '0'],
-        ['PSG100', 'ML', '001', '0', '0'], ['PAN16', 'M2', '050', '0.500', '0'], ['__QA_UD', 'UD', '001', '0', '0']] as const
+        ['COM001', 'M2', '052', '1.500', '5'], ['PSG100', 'ML', '001', '0', '0'], ['PAN16', 'M2', '050', '0.500', '0'], ['__QA_UD', 'UD', '001', '0', '0']] as const
       for (const [codigo, tipoMetraje, familiaCodigo, metrajeMinimo, multiplo] of fichas) {
         const ficha = { descripcion: codigo, tipoMetraje, familiaCodigo, metrajeMinimo, metrajeMultiploAncho: multiplo, metrajeMultiploLargo: multiplo }
         await tx.insert(schema.articulos).values({ codigo, ...ficha }).onConflictDoUpdate({ target: schema.articulos.codigo, set: ficha })
@@ -49,7 +49,7 @@ const cargo = (articuloCodigo: string, campos: Record<string, unknown> = {}) => 
 const PERSIANA = { codigo: 'COM005', acabadoCodigo: 'UNI', anchoMm: '1760', altoMm: '1825' }
 const MOSQUITERA = { codigo: 'PSM001', acabadoCodigo: 'I', anchoMm: '900', altoMm: '2145' }
 const GUIA = cargo('PSG100', { acabadoCodigo: 'VS', cantidad: '2', largoMm: '1550' })
-const PANEL = cargo('PAN16', { anchoMm: '800', largoMm: '2000' })
+const PANEL = cargo('PAN16', { largoMm: '2000' })
 
 async function anyadir(tx: Tx, presupuestoId: string, campos: Record<string, string>, cargos: unknown[] = []) {
   const r = await altaLinea(tx as unknown as typeof db, esquemaAltaLinea.parse({ presupuestoId, tipo: 'ARTICULO', cantidad: '1',
@@ -96,12 +96,24 @@ describe('artículo suelto sin precio', () => {
   }))
 
   it('sin regla no ofrece la tarifa ni la acepta', () => caso(async (tx, id) => {
-    const l = await anyadir(tx, id, { codigo: 'PAN16', acabadoCodigo: 'L', anchoMm: '800', altoMm: '2000', cantidad: '2' })
+    // Persiana sin montaje contrastado: su m² no es todo el precio.
+    const l = await anyadir(tx, id, { codigo: 'COM001', acabadoCodigo: 'L', anchoMm: '800', altoMm: '2000', cantidad: '2' })
     expect(await pendientes(tx, id)).toMatchObject([{ piezas: [], suelto: { motivo: 'sin regla de cálculo por m²', pvpManual: true } }])
-    expect(await poner(tx, id, l.id, 'TARIFA', ['PAN16', 'L', 'M2', 63])).toMatchObject({ ok: false })
-    expect(await pvp(tx, 'PAN16')).toHaveLength(1)
-    expect(await poner(tx, id, l.id, 'OBRA', ['PAN16', 'L', 'UD', 100.8])).toMatchObject({ ok: true })
+    expect(await poner(tx, id, l.id, 'TARIFA', ['COM001', 'L', 'M2', 63])).toMatchObject({ ok: false })
+    expect(await pvp(tx, 'COM001')).toHaveLength(0)
+    expect(await poner(tx, id, l.id, 'OBRA', ['COM001', 'L', 'UD', 100.8])).toMatchObject({ ok: true })
     expect((await lineasDe(tx, id))[0]).toMatchObject({ total: '201.60', pvpManual: true })
+  }))
+})
+
+describe('artículo suelto por medida sin precio', () => {
+  it('en la tarifa: el PVP por m² da la línea por cálculo', () => caso(async (tx, id) => {
+    await tx.delete(schema.articulosPvp).where(and(eq(schema.articulosPvp.articuloCodigo, 'PAN16'), eq(schema.articulosPvp.tarifa, TARIFA)))
+    const l = await anyadir(tx, id, { codigo: 'PAN16', acabadoCodigo: 'L', anchoMm: '500', altoMm: '600', cantidad: '3' })
+    expect(l.total).toBeNull()
+    expect(await pendientes(tx, id)).toMatchObject([{ piezas: [{ articulo: 'PAN16', unidadCatalogo: 'M2', medida: { metrajes: [0.5], cantidad: 3 } }] }])
+    expect(await poner(tx, id, l.id, 'TARIFA', ['PAN16', 'L', 'M2', 63])).toMatchObject({ ok: true })
+    expect((await lineasDe(tx, id))[0]).toMatchObject({ precioUnitario: '31.5000', total: '94.50', pvpManual: false })
   }))
 })
 
@@ -123,9 +135,9 @@ describe('cargo sin precio', () => {
     expect(await pvp(tx, 'PSG100')).toHaveLength(0)
   }))
 
-  it('sin regla: solo PVP manual, que incluye y retira los cargos', () => caso(async (tx, id) => {
+  it('sin una medida: solo PVP manual, que incluye y retira los cargos', () => caso(async (tx, id) => {
     const l = await anyadir(tx, id, PERSIANA, [PANEL])
-    expect(await pendientes(tx, id)).toMatchObject([{ piezas: [], suelto: { motivo: 'cargo PAN16 sin regla de cálculo por m²',
+    expect(await pendientes(tx, id)).toMatchObject([{ piezas: [], suelto: { motivo: 'cargo PAN16 sin ancho',
       obra: [{ articulo: 'COM005', detalle: 'PVP manual de la línea · incluye el cargo PAN16' }] } }])
     expect(await poner(tx, id, l.id, 'OBRA', ['COM005', 'UNI', 'UD', 400])).toMatchObject({ ok: true })
     expect((await lineasDe(tx, id))[0]).toMatchObject({ precioUnitario: '400.0000', pvpManual: true })

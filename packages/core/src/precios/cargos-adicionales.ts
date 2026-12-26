@@ -8,12 +8,15 @@
  * cargos: `ImporteTotal = Metraje x Precio` en los 269; `Metraje = Cantidad`
  * en unidades y `Cantidad x Largo/1000` en el único cargo con largo).
  *
- * Fuera de esta función, por falta de evidencia: metraje de artículos por M2
- * (ningún cargo de la muestra lo usa), mínimos y múltiplos de facturación en
- * cargos, y cómo suma `Total Cargos` al precio de la línea.
+ * El metraje por metro y m² es el de `importeFila`, con mínimo, múltiplo y
+ * redondeo por pieza: ensayo T10 en Productor (26/12/2026), casos B2 a B6 y C2 a C5.
+ *
+ * Sin contrastar en cargos, y por eso sin valorar: el recargo por medida de
+ * `ArticulosIncrPrecio` y el mínimo por metro lineal.
  */
 
 import { multiplicarDecimal, sumarDecimal, type Decimal } from './decimal.ts'
+import { importeFila, type ReglaMetraje } from './importe-fila.ts'
 
 export const ESCALA_METRAJE_CARGO = 3
 export const ESCALA_IMPORTE_CARGO = 2
@@ -29,6 +32,8 @@ export interface CargoAdicional {
   /** Precio por unidad de metraje; `null` si el artículo no está tarifado. */
   readonly precio: Decimal | null
   readonly respetarPrecio: boolean
+  /** De la ficha del artículo. Sin ella no se conoce su mínimo ni su múltiplo: por M2 no se valora. */
+  readonly regla?: ReglaMetraje | null
 }
 
 export type ResultadoCargo =
@@ -37,17 +42,36 @@ export type ResultadoCargo =
 
 const cantidadDe = (cargo: CargoAdicional): Decimal => cargo.cantidad?.trim() || '0'
 
+const SIN_REGLA: ReglaMetraje = { minimo: 0, multiploAnchoCm: 0, multiploLargoCm: 0, incrementos: [] }
+
+function medida(texto: Decimal | null): number | null {
+  const mm = Number(texto?.trim() || 0)
+  return mm > 0 ? mm : null
+}
+
+function metrajePorMedida(cargo: CargoAdicional, cantidad: Decimal, regla: ReglaMetraje): { metraje: Decimal } | { incidencia: string } {
+  const pvp = 100
+  const fila = importeFila({ cantidad: Number(cantidad), largoMm: medida(cargo.largoMm), anchoMm: medida(cargo.anchoMm) },
+    { ...regla, tipoMetraje: cargo.tipoMetraje, pvp })
+  if (fila.metraje === null) return { incidencia: fila.incidencia ?? 'sin metraje' }
+  // Un precio tecleado ya es el definitivo; el de tarifa llevaría un recargo sin contrastar.
+  if (fila.precio !== pvp && !cargo.respetarPrecio) return { incidencia: 'recargo por medida sin regla verificada para cargos' }
+  return { metraje: fila.metraje.toFixed(ESCALA_METRAJE_CARGO) }
+}
+
 /** Metraje facturable del cargo, o la incidencia que impide saberlo. */
 export function metrajeCargo(cargo: CargoAdicional): { metraje: Decimal } | { incidencia: string } {
   const cantidad = cantidadDe(cargo)
   switch (cargo.tipoMetraje) {
     case 'UD':
       return { metraje: multiplicarDecimal(cantidad, '1', ESCALA_METRAJE_CARGO) }
-    case 'ML': {
-      const largo = cargo.largoMm?.trim()
-      if (!largo || Number(largo) <= 0) return { incidencia: 'largo no indicado para un artículo por metro lineal' }
-      return { metraje: multiplicarDecimal(cantidad, multiplicarDecimal(largo, '0.001', 6), ESCALA_METRAJE_CARGO) }
-    }
+    case 'ML':
+      if (!medida(cargo.largoMm)) return { incidencia: 'largo no indicado para un artículo por metro lineal' }
+      return metrajePorMedida(cargo, cantidad, cargo.regla ?? SIN_REGLA)
+    case 'M2':
+      if (!cargo.regla) return { incidencia: 'metraje M2 sin los datos de su ficha' }
+      if (!medida(cargo.anchoMm) || !medida(cargo.largoMm)) return { incidencia: 'ancho o alto no indicado para un artículo por m²' }
+      return metrajePorMedida(cargo, cantidad, cargo.regla)
     default:
       return { incidencia: `metraje ${cargo.tipoMetraje || 'desconocido'} sin regla verificada para cargos` }
   }

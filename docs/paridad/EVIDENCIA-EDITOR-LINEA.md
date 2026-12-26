@@ -137,11 +137,13 @@ guías y el catálogo de tapajuntas, registros y premarcos.
   938, dos `PSM001` con un cargo de 40,00 dan 159,07 por unidad y 318,14.
 - El precio de un cargo por metros es el de la tarifa para el acabado del cargo,
   que puede no ser el de la persiana: `COM005` en `UNI` con guía `GM653` en `VS`.
+- Metraje M2, mínimo y múltiplo en cargos: por pieza, como en las piezas de una
+  ventana ([ensayo T10](ENSAYO-T10-PRODUCTOR-0017.md), B2 a B6, 26/12/2026).
 
 **Hipótesis**
 
-- Metraje M2, mínimos y múltiplos en cargos (sin muestra): se devuelve
-  incompleto.
+- Recargo por medida (`ArticulosIncrPrecio`) y mínimo por metro en cargos (sin
+  muestra): se devuelve incompleto.
 - Qué hacen `Tipo C.`, `Manufactura`, `Forzar cargo aparte` y `Es cantidad total`.
 - Semántica de ancho/alto frente a `Largo/Ancho` del CSV.
 

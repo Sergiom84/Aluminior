@@ -1,6 +1,8 @@
 import { asc, eq, inArray } from 'drizzle-orm'
 import { schema } from '@aluminior/db'
 import type { ClienteEscritura } from '../cliente-db.ts'
+import type { ReglaMetraje } from '@aluminior/core/precios'
+import { leerReglasMetraje } from '../articulos/regla-metraje.ts'
 import type { CargoEntrada } from './esquema.ts'
 import type { FilaCargo } from './valorar.ts'
 
@@ -32,14 +34,16 @@ export const aEntrada = (cargo: CargoGuardado): CargoEntrada => ({
 /** Cargos por línea con la forma de la tabla editable: los huecos son texto vacío. */
 export async function cargosEnPantalla(cliente: ClienteEscritura, lineaIds: readonly string[]) {
   const porLinea = new Map<string, ReturnType<typeof enPantalla>[]>()
-  for (const cargo of await leerCargos(cliente, lineaIds))
-    porLinea.set(cargo.lineaId, [...(porLinea.get(cargo.lineaId) ?? []), enPantalla(cargo)])
+  const cargos = await leerCargos(cliente, lineaIds)
+  const reglas = await leerReglasMetraje(cliente, cargos.map(c => c.articuloCodigo))
+  for (const cargo of cargos)
+    porLinea.set(cargo.lineaId, [...(porLinea.get(cargo.lineaId) ?? []), enPantalla(cargo, reglas.get(cargo.articuloCodigo) ?? null)])
   return porLinea
 }
 
-function enPantalla(cargo: CargoGuardado) {
+function enPantalla(cargo: CargoGuardado, regla: ReglaMetraje | null) {
   const e = aEntrada(cargo)
   return { articuloCodigo: e.articuloCodigo, descripcion: cargo.descripcion ?? '', tipoMetraje: cargo.tipoMetraje,
     acabadoCodigo: e.acabadoCodigo ?? '', cantidad: e.cantidad, anchoMm: e.anchoMm ?? '', largoMm: e.largoMm ?? '',
-    precio: e.precio ?? '', respetarPrecio: e.respetarPrecio }
+    regla, precio: e.precio ?? '', respetarPrecio: e.respetarPrecio }
 }
