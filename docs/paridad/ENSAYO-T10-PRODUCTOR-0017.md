@@ -256,7 +256,7 @@ suposición por el despiece, sin comprobar.
 **Desviaciones del manejo:** la base se copió con Productor abierto, porque lo había abierto Sergio; D0 se grabó
 primero con la unión en `Exterior` por error y se corrigió antes de seguir (mismo precio).
 
-### Corrección en Aluminior (26/12/2026) — en local, sin commit ni publicar
+### Corrección en Aluminior (26/12/2026) — en local, con commit y sin publicar
 
 **Cargos en el despiece, ventanas y conjuntos.** Al guardar, cada cargo es una fila de `lineas_despiece` de su
 elemento, detrás de sus piezas: artículo, acabado, cantidad, medidas, función `CARGO` y sin coste (Productor graba 0;

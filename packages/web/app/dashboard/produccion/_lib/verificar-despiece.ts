@@ -1,4 +1,5 @@
-import { despieceDeCargos, esResultadoCerramiento, medidasCerramiento } from '@aluminior/core/estructuras'
+import { contornoCerramiento, despieceDeCargos, esResultadoCerramiento, ID_TAPAJUNTAS_CONJUNTO,
+  medidasCerramiento } from '@aluminior/core/estructuras'
 import { compararDecimal } from '@aluminior/core/precios'
 import type { DatosProduccion, IncidenciaProduccion, PiezaProduccionValidada } from './tipos.ts'
 import { etiquetaLineaProduccion } from './identidad-linea'
@@ -47,11 +48,14 @@ export function verificarDespiece(datos: DatosProduccion) {
       if (o.diagnosticos.some(d => d.bloqueante && d.ambito === 'FABRICACION') || !o.reglaMaterial) { anotar(`Material incompleto: ${o.origen.id}`); continue }
       const modulo = r.configuracion.modulos.find(m => m.id === o.origen.id)
       const union = r.configuracion.uniones.find(u => u.id === o.origen.id)
+      // El tapajuntas general no es módulo ni unión: mide el contorno con el que se valora.
+      const origen = o.origen.id === ID_TAPAJUNTAS_CONJUNTO ? contornoCerramiento(r.configuracion)
+        : modulo ?? { anchoMm: union!.grosorMm, altoMm: union!.longitudMm }
       piezas.push({ referencia: { documentoId: datos.id, lineaId: linea.id, tipoOrigen: o.origen.tipo,
         origenId: o.origen.id, ordinal: p.ordinal }, etiqueta: `${etiquetaLinea} · ${o.origen.tipo.toLowerCase()} ${o.origen.id} · ${
         cargo === null ? `pieza ${p.ordinal}` : `cargo ${cargo}`}`,
       pieza: p, esCargo: cargo !== null, cantidadLinea: linea.cantidad, descripcionLinea: linea.descripcion, referenciaLinea: etiquetaLinea,
-      anchoMm: modulo?.anchoMm ?? union!.grosorMm, altoMm: modulo?.altoMm ?? union!.longitudMm })
+      anchoMm: origen.anchoMm, altoMm: origen.altoMm })
     }
   }
   return { piezas, incidencias }

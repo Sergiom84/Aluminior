@@ -68,8 +68,8 @@ Consulta antes `docs/paridad/CAUSAS-CERRADAS.md`. Una regla solo entra si explic
 - Supabase tiene las 43 migraciones del repositorio (0000–0042) y `main` está publicado. No repetir.
 - «Facturar» es visible en producción. Las facturas de Aluminior son solo ensayo (contrato, apartado 7) y no se pueden borrar; no hay interruptor para ocultarla.
 - **Para la próxima migración, con permiso expreso de Sergio:** comparar el registro remoto con `_journal.json` en solo lectura, respaldar y comprobar el respaldo, `npm run db:migrate` (usa el `.env`, Supabase), comprobar, y después subir a `main`.
-- **Publicación de F3, T10 y T11: preparada el 26/12/2026, sin ejecutar.** Falta el commit de la T11 (punto 6). Pasos, cada uno con permiso de Sergio:
-  1. Commit y subida de la rama.
+- **Publicación de F3, T10 y T11: preparada el 26/12/2026, sin ejecutar.** La T11 (punto 6) y la T13 tienen commit local, sin subir. Pasos, cada uno con permiso de Sergio:
+  1. Subida de la rama.
   2. Leer en Supabase el registro de migraciones: se esperan 43 (hasta `0042`); el repositorio tiene 44.
   3. Respaldar y comprobar el respaldo restaurándolo en local.
   4. `npm run db:migrate`. La `0043_pedidos` crea `pedidos` y `pedidos_lineas` con RLS, añade columnas a `albaranes`, `albaranes_lineas` y `cobros_a_cuenta`, y sustituye el `check` de documento de los cobros por uno que admite pedido.
@@ -126,7 +126,7 @@ No bloquean la publicación de F3 y T10. No repetir ningún punto.
 5. **Pruebas web en dos órdenes — HECHO en local, 26/12/2026; no repetir.** En `packages/web`: `npm run test:sin-base` (cuatro hilos, sin Docker, 67 s) y `npm run test:con-base` (de una en una, límite de 30 s). `npm test` lanza las dos seguidas. Lo que decide es el nombre: `*.integracion.test.ts` va con base; una prueba sin ese nombre que abra la base falla. Por eso `galce-vidrio` se ha renombrado. Total: 1.310, las 1.304 de antes más 5 del aviso y 1 de la ficha de móvil.
    - Con base se ejecutaron las 430 en tres partes a la vez (`--shard=1/3`…), cada una con su propia base local `_test`: 151 s. La orden entera seguida no se ha cronometrado. Dos partes no pueden compartir base.
    - El equipo tiene instalado Vitest 3.2.6, aunque `package.json` pide 4.1.11, que es el que usa GitHub: allí no se ha probado.
-6. **Cargos en el despiece y unión `Interior` por defecto — HECHOS en local, 26/12/2026, pedidos por Sergio; sin commit ni publicar; no repetir.**
+6. **Cargos en el despiece y unión `Interior` por defecto — HECHOS en local, 26/12/2026, pedidos por Sergio; con commit (`94ee004`), sin publicar; no repetir.**
    - Despiece: la regla en `core/src/estructuras/despiece-cargos.ts`; se graba en `_lib/cerramientos/escribir-resultados.ts`; la tabla, en `[id]/_components/despiece-linea.tsx`; producción los verifica y los lleva a las hojas. Sin migración.
    - Unión: `TIPO_UNION_NUEVA` en `core/src/estructuras/tipo-union-valores.ts`. Sin tipo sigue siendo `Exterior`.
    - Abierto: los artículos sueltos no tienen despiece en Aluminior, así que su cargo no figura en ninguno; Productor sí lo graba. Exige decidir el despiece completo del suelto.
@@ -136,6 +136,12 @@ El céntimo de B6 no es tarea: decidido no imitarlo.
 
 ### T12. Hojas de producción de un conjunto con unión `U` — pendiente, sin empezar
 Visto el 26/12/2026 en el recorrido (260007) y anterior a la T11: `produccion/_lib/verificar-despiece.ts` bloquea todo origen sin piezas («Material incompleto: union-1»), y la unión `U` (`SIN UNION`) no tiene ninguna. Un elemento invisible podría caer en lo mismo: sin comprobar. Aceptar solo los orígenes que no deban tener material, sin dejar pasar uno al que le falte.
+
+### T13. Hojas de producción de un conjunto con tapajuntas general — HECHA, 26/12/2026; no repetir
+El origen `tapajuntas-conjunto` no es módulo ni unión y `verificar-despiece.ts` caía con `reading 'grosorMm'`: el conjunto se quedaba sin hojas. Sus medidas de referencia son ahora las de `contornoCerramiento`, las mismas con las que se valora y se corta (no la caja de `medidasCerramiento`, que cuenta los elementos invisibles). Prueba: `produccion/_lib/tapajuntas-conjunto-produccion.test.ts`. `main` sigue con el fallo hasta publicar.
+- **Visto en la interfaz (260009, `PRUEBA T13 TAPAJUNTAS`, base local):** dos `C2` de 1.200 × 1.200 en `GMC400`, tubo `GMU038` y tapajuntas general `GMT001`; 457,38 €, 71 piezas y el aviso de la junta `V1000`. Las hojas salen: el tapajuntas mide 2.400 × 1.200, con `GM280` en 2 × 1.260 y 2 × 2.460.
+- **Verificación:** web sin base 889/889 y con base 431/431; `npm run typecheck` sin errores; arquitectura sin infracciones; dos controles negativos (sin el arreglo y con la caja en vez del contorno), detectados.
+- **Sin tocar:** las hojas nombran el origen «modulo tapajuntas-conjunto», y para todos los orígenes avisan «sin medidas de hueco» y «Ángulos de corte pendientes de confirmar».
 
 ## 4. Preguntas para el titular
 
@@ -167,8 +173,8 @@ Visto el 26/12/2026 en el recorrido (260007) y anterior a la T11: `produccion/_l
 
 La rama `t10-cargos-adicionales` está en GitHub desde el 26/12/2026, sin fusionar en `main` ni desplegar.
 Incluye F3 y necesita la `0043` en Supabase antes de llegar a producción. `output/`, la base local y
-Productor solo están en el portátil. El punto 6 de la T11 está sin commit en el portátil: no descartarlo.
+Productor solo están en el portátil. El punto 6 de la T11 y el arreglo del tapajuntas general (T13) tienen commit solo en el portátil, sin subir.
 
-> Continúa Aluminior en `C:\Users\laral\Documents\Aluminior`, rama `t10-cargos-adicionales`, sin cambiar de rama ni crear un worktree. Lee `AGENTS.md`, `docs/CONTEXTO-OPERATIVO.md` y la T10 y la T11 de `docs/RELEVO-CODEX-2026-12-23.md`. Las cuatro partes de la T10 y la T11 entera están hechas en local: no las repitas; si hay cambios sin commit, no los descartes. Siguiente: publicar F3, T10 y T11 con los pasos preparados en la T9 (migración `0043` antes que el código); no publiques nada sin mi permiso. Después, F4. Límites: sin tocar `main`, Supabase ni Render; commit y push, solo cuando yo lo pida. Estoy en el iPhone: respuestas cortas.
+> Continúa Aluminior en `C:\Users\laral\Documents\Aluminior`, rama `t10-cargos-adicionales`, sin cambiar de rama ni crear un worktree. Lee `AGENTS.md`, `docs/CONTEXTO-OPERATIVO.md` y la T10 y la T11 de `docs/RELEVO-CODEX-2026-12-23.md`. Las cuatro partes de la T10, la T11 entera y la T13 están hechas en local: no las repitas; si hay cambios sin commit, no los descartes. Siguiente: publicar F3, T10 y T11 con los pasos preparados en la T9 (migración `0043` antes que el código); no publiques nada sin mi permiso. Después, F4. Límites: sin tocar `main`, Supabase ni Render; commit y push, solo cuando yo lo pida. Estoy en el iPhone: respuestas cortas.
 
 Para seguir con facturas en su lugar: F4 (T3), con el mismo método y los mismos límites.
