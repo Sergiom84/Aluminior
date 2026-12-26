@@ -68,8 +68,8 @@ Consulta antes `docs/paridad/CAUSAS-CERRADAS.md`. Una regla solo entra si explic
 - Supabase tiene las 43 migraciones del repositorio (0000–0042) y `main` está publicado. No repetir.
 - «Facturar» es visible en producción. Las facturas de Aluminior son solo ensayo (contrato, apartado 7) y no se pueden borrar; no hay interruptor para ocultarla.
 - **Para la próxima migración, con permiso expreso de Sergio:** comparar el registro remoto con `_journal.json` en solo lectura, respaldar y comprobar el respaldo, `npm run db:migrate` (usa el `.env`, Supabase), comprobar, y después subir a `main`.
-- **Publicación de F3, T10 y T11: preparada el 26/12/2026, sin ejecutar.** La T11 y la T13 están subidas, con el PR [#6](https://github.com/Sergiom84/Aluminior/pull/6) abierto sin fusionar; la T12 tiene commit local, sin subir. Pasos, cada uno con permiso de Sergio:
-  1. Subida de la T12 a la rama.
+- **Publicación de F3, T10 y T11: preparada el 26/12/2026, sin ejecutar.** La T11, la T12 y la T13 están subidas, con el PR [#6](https://github.com/Sergiom84/Aluminior/pull/6) abierto sin fusionar. Pasos, cada uno con permiso de Sergio:
+  1. Subida de la rama — HECHA.
   2. Leer en Supabase el registro de migraciones: se esperan 43 (hasta `0042`); el repositorio tiene 44.
   3. Respaldar y comprobar el respaldo restaurándolo en local.
   4. `npm run db:migrate`. La `0043_pedidos` crea `pedidos` y `pedidos_lineas` con RLS, añade columnas a `albaranes`, `albaranes_lineas` y `cobros_a_cuenta`, y sustituye el `check` de documento de los cobros por uno que admite pedido.
@@ -134,7 +134,7 @@ No bloquean la publicación de F3 y T10. No repetir ningún punto.
 
 El céntimo de B6 no es tarea: decidido no imitarlo.
 
-### T12. Hojas de producción con unión `U` o elemento invisible — HECHA en local, 26/12/2026, con commit sin subir; no repetir
+### T12. Hojas de producción con unión `U` o elemento invisible — HECHA, 26/12/2026, en el PR #6 sin fusionar; no repetir
 `produccion/_lib/verificar-despiece.ts` bloqueaba todo origen sin piezas («Material incompleto»). La unión `U` (`SIN UNION`) y el elemento invisible no las tienen por definición: los dos dejaban el documento sin hojas. Ahora los deja pasar `esOrigenSinMaterial` (`core/src/estructuras/resultado-cerramiento/sin-material.ts`), que exige la regla declarada, importe cero y ninguna pieza ni diagnóstico; un origen sin piezas que no la cumpla sigue bloqueando. Prueba: `produccion/_lib/sin-material-produccion.test.ts`. Sin migración ni cambios en importes o líneas guardadas. `main` sigue con el fallo hasta publicar.
 - **Visto en la interfaz (base local):** 260007, dos `C2` de 1.200 × 1.200 con `U SIN UNION`, emite hojas de corte y de producción. Su copia 260010, con el segundo elemento convertido en hueco y guardada (345,36 €), también; el cargo `PAN16` de ese hueco sigue en las hojas, igual que se cobra.
 - **Verificación:** core 1.327/1.327; web sin base 896/896 y con base 431/431; `npm run typecheck` sin errores; arquitectura sin infracciones. Controles negativos: sin la regla caen 3 pruebas; saltando todo origen sin piezas caen 4.
@@ -176,7 +176,7 @@ El origen `tapajuntas-conjunto` no es módulo ni unión y `verificar-despiece.ts
 
 La rama `t10-cargos-adicionales` está en GitHub desde el 26/12/2026, sin fusionar en `main` ni desplegar.
 Incluye F3 y necesita la `0043` en Supabase antes de llegar a producción. `output/`, la base local y
-Productor solo están en el portátil. La T11 y la T13 están subidas, con el PR #6 abierto sin fusionar. La T12 tiene commit solo en el portátil, sin subir.
+Productor solo están en el portátil. La T11, la T12 y la T13 están subidas, con el PR #6 abierto sin fusionar.
 
 > Continúa Aluminior en `C:\Users\laral\Documents\Aluminior`, rama `t10-cargos-adicionales`, sin cambiar de rama ni crear un worktree. Lee `AGENTS.md`, `docs/CONTEXTO-OPERATIVO.md` y la T10 y la T11 de `docs/RELEVO-CODEX-2026-12-23.md`. Las cuatro partes de la T10, la T11 entera, la T12 y la T13 están hechas en local: no las repitas; si hay cambios sin commit, no los descartes. Siguiente: publicar F3, T10 y T11 con los pasos preparados en la T9 (migración `0043` antes que el código); no publiques nada sin mi permiso. Después, F4. Límites: sin tocar `main`, Supabase ni Render; commit y push, solo cuando yo lo pida. Estoy en el iPhone: respuestas cortas.
 

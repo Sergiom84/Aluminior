@@ -1,6 +1,6 @@
 # Estado actual de Aluminior
 
-26/12/2026, hojas con unión `U` o elemento invisible (T12) · **Hecho en local, rama `t10-cargos-adicionales`, con commit sin subir y sin publicar.** Esos conjuntos no tenían hojas de producción («Material incompleto»); ahora las emiten, y un elemento al que le falte material sigue bloqueando. Sin cambios en importes, líneas guardadas ni migraciones. Visto en la interfaz (260007 y 260010). **Siguiente:** publicar F3, T10 y T11 cuando Sergio lo autorice (`0043` antes que el código). Detalle: T12 del [relevo](RELEVO-CODEX-2026-12-23.md).
+26/12/2026, hojas con unión `U` o elemento invisible (T12) · **Hecho en local, rama `t10-cargos-adicionales`, en el PR #6 sin fusionar ni publicar.** Esos conjuntos no tenían hojas de producción («Material incompleto»); ahora las emiten, y un elemento al que le falte material sigue bloqueando. Sin cambios en importes, líneas guardadas ni migraciones. Visto en la interfaz (260007 y 260010). **Siguiente:** publicar F3, T10 y T11 cuando Sergio lo autorice (`0043` antes que el código). Detalle: T12 del [relevo](RELEVO-CODEX-2026-12-23.md).
 
 26/12/2026, hojas de un conjunto con tapajuntas general (T13) · **Hecho en local, rama `t10-cargos-adicionales`, con commit y sin publicar.** Un conjunto con tapajuntas general no tenía hojas de producción («Producción no disponible»); ahora emite las piezas del tapajuntas con las medidas exteriores del contorno visible. Sin cambios en importes, líneas guardadas ni migraciones. Detalle: T13 del [relevo](RELEVO-CODEX-2026-12-23.md).
 
