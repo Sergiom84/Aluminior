@@ -6,10 +6,11 @@ import { DialogoPrecios } from './dialogo-precios.tsx'
 
 /** Firma de lo pendiente: si cambian las piezas, la ventana vuelve a abrirse sola. */
 export function firmaPendiente(linea: LineaPendientePrecio): string {
-  return `precios:${linea.lineaId}:${linea.piezas.map((p) => `${p.articulo}|${p.acabado}`).sort().join(',')}`
+  return `precios:${linea.lineaId}:${linea.suelto ? `${linea.suelto.motivo}:` : ''}${linea.piezas.map((p) => `${p.articulo}|${p.acabado}`).sort().join(',')}`
 }
 
 export function textoPendiente(l: LineaPendientePrecio): string {
+  if (l.suelto) return l.suelto.motivo
   if (!l.aCero) return l.piezas.length === 1 ? `${l.piezas[0]!.articulo} sin precio` : `${l.piezas.length} piezas sin precio`
   return l.piezas.length === 1 ? `${l.piezas[0]!.articulo} a 0 € (sin precio en ${l.piezas[0]!.acabado})`
     : `${l.piezas.length} piezas a 0 € (sin precio en su acabado)`

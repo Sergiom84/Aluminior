@@ -22,16 +22,17 @@ import { referenciaPresupuesto } from '../_lib/identidad-documento.ts'
 import { asegurarCatalogoDiseno, leerEstructurasSinDibujo } from '../_lib/catalogo-diseno/index.ts'
 import { leerUsosCatalogo } from '../_lib/catalogo-diseno/usos.ts'
 import { CatalogoDiseno } from './_components/catalogo-diseno.tsx'
+import { cargosEnPantalla } from '../_lib/cargos-adicionales/index.ts'
 import { leerGastos } from '../_lib/gastos/index.ts'
 import { PaginaGastos } from './_components/pagina-gastos.tsx'
 import { PreferenciaMedidasPresupuesto } from './_components/disenador/preferencia-medidas.tsx'
-import { albaranDePresupuesto } from '../../../../lib/facturacion/index.ts'
+import { documentoSiguiente } from '../../../../lib/facturacion/index.ts'
 import { CobrosDocumento } from '../../_components/documento-venta/cobros-documento.tsx'
-import { PasoAlbaran } from './_components/paso-albaran.tsx'
+import { PasoSiguiente } from './_components/paso-siguiente.tsx'
 import { leerCatalogoUniones } from '../../../../lib/catalogo-uniones/leer.ts'
 import { codigosDibujables, leerCotasCatalogoDiseno } from '../_lib/estructuras/cotas-catalogo.ts'
 import { listarGuiasCompacto } from '../_lib/estructuras/catalogo-despiece/guias-compacto.ts'
-import { leerPendientesPrecio } from '../_lib/precios-manuales/index.ts'
+import { leerPendientesDocumento } from '../_lib/precios-manuales/index.ts'
 import { PreciosPendientes } from './_components/precios-pendientes/precios-pendientes.tsx'
 import { leerArticulosFaltantes } from '../_lib/articulos-faltantes/index.ts'
 import { BannerArticulosFaltantes } from './_components/articulos-faltantes/articulos-faltantes.tsx'
@@ -93,7 +94,8 @@ export default async function DetallePresupuesto({ params, searchParams }: {
 
   const resultadosPorLinea = new Map(await Promise.all(cerramientos.map(async c =>
     [c.lineaId, await leerResultadoCerramiento(db, c.lineaId)] as const)))
-  const pendientesPrecio = await leerPendientesPrecio(db, lineas, resultadosPorLinea)
+  const pendientesPrecio = await leerPendientesDocumento(db, presupuesto, lineas, resultadosPorLinea)
+  const cargosPorLinea = await cargosEnPantalla(db, idsLineas)
   const faltantes = await leerArticulosFaltantes(db, lineas, resultadosPorLinea)
   const piezasPorLinea = new Map<string, typeof piezas>()
   for (const pieza of piezas) {
@@ -129,7 +131,7 @@ export default async function DetallePresupuesto({ params, searchParams }: {
   }
   const precioColocacionDefecto = await leerPrecioHoraColocacion(db, await usuarioActual())
   const incompleto = presupuestoIncompleto(lineas)
-  const albaran = await albaranDePresupuesto(db, id)
+  const siguiente = await documentoSiguiente(db, id)
   const facturacion = await leerFacturacion(db, id)
   const gastos = pagina === 'gastos' ? await leerGastos(db, id) : null
   const p = presupuesto
@@ -152,7 +154,7 @@ export default async function DetallePresupuesto({ params, searchParams }: {
           <a href={`/dashboard/presupuestos/${id}/pdf`} target="_blank" rel="noopener"
             className={`${styles.pdfAction} al-command`}>Emitir</a>
           <AccionesPagoGuardado presupuestoId={id} estado={p.estado} metodoPago={p.metodoPago} />
-          <PasoAlbaran presupuestoId={id} estado={p.estado} albaran={albaran} />
+          <PasoSiguiente presupuestoId={id} estado={p.estado} conCliente={p.clienteCodigo !== null} siguiente={siguiente} />
           <EliminarPresupuestoBoton presupuestoId={id} numero={p.numero} revision={p.revision}
             estado={p.estado} origen="detalle" />
           <span className="al-status" data-status={presupuesto.estado}>{presupuesto.estado}</span>
@@ -209,7 +211,7 @@ export default async function DetallePresupuesto({ params, searchParams }: {
                 Todavía no hay líneas. Elige una estructura en el escaparate.
               </td></tr>
             ) : lineas.map((linea) => (
-              <LineaPresupuesto key={linea.id} linea={linea} presupuestoId={id} editable={p.estado === 'PENDIENTE'}
+              <LineaPresupuesto key={linea.id} linea={linea} cargos={cargosPorLinea.get(linea.id)} presupuestoId={id} editable={p.estado === 'PENDIENTE'}
                 resultado={resultadosPorLinea.get(linea.id) ?? null}
                 manoObra={manoObra.filter(f => f.lineaId === linea.id)}
                 despiece={piezasPorLinea.get(linea.id) ?? []} edicion={edicionPorLinea.get(linea.id) ?? null}

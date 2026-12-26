@@ -94,7 +94,7 @@ export function EditarCerramiento({
       <input type="hidden" name="configuracionCerramiento" value={JSON.stringify(configuracion)} />
       {avisos.dialogo}
 
-      <DisenadorEstructura codigo={configuracion.modulos[0].estructuraCodigo}
+      <DisenadorEstructura presupuestoId={presupuestoId} codigo={configuracion.modulos[0].estructuraCodigo}
         anchoMm={anchoMm} altoMm={altoMm} configuracionInicial={datos.configuracion}
         onConfiguracionChange={setConfiguracion} onDimensionesChange={actualizarDimensiones}
         onValidezChange={alCambiarValidez} series={seriesValidas.grupo}

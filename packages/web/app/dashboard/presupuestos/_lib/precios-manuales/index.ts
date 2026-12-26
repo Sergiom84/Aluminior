@@ -1,2 +1,5 @@
 export { aplicarPreciosLinea, type DestinoPrecio, type EntradaPreciosLinea } from './aplicar.ts'
-export { leerPendientesPrecio, type LineaPendientePrecio, type PiezaPendientePrecio } from './pendientes.ts'
+export { leerPendientesPrecio } from './pendientes.ts'
+export { leerPendientesArticulo } from './articulo-suelto.ts'
+export { leerPendientesDocumento } from './documento.ts'
+export type { LineaPendientePrecio, PiezaPendientePrecio } from './tipos.ts'

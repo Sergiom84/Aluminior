@@ -39,7 +39,8 @@ distintos el banco no transmite una persiana, un tapajuntas o un elemento invisi
 - **Límite del tramo de herraje:** solo está demostrado que medio milímetro sube al tramo siguiente.
   Con decimales menores, redondear hacia abajo es hipótesis; la copia no tiene ningún caso.
 - El tipo de unión lo elige el operador y no se puede deducir: `Tipo de unión` en el panel de
-  la unión, `Exterior` por defecto. Las líneas guardadas no cambian.
+  la unión. Desde el 26/12/2026 una unión nueva nace `Interior`, como en Productor; las líneas
+  guardadas sin tipo siguen siendo `Exterior` y no cambian.
 - Con una mosquitera o persiana suelta ya valorada, la comisión sumada no se puede cambiar,
   igual que con las ventanas.
 - **Decisión de Sergio (24/12/2026):** cuando el vidrio no cabe, la hoja no se cobra, como

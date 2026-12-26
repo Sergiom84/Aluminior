@@ -5,6 +5,7 @@ import { atributosCampo, bordeCampo } from '../../_lib/campos.ts'
 import { MensajeError } from './mensaje-error.tsx'
 import styles from '../presupuesto-movil.module.css'
 import { ELEMENTOS_SUELTOS_CON_CARGO } from '../../_lib/articulos/elemento-suelto.ts'
+import { TablaCargos } from './cargos-adicionales/tabla-cargos.tsx'
 import { CampoVidrio } from './vidrios/campo-vidrio.tsx'
 import { CampoPrecioColocacion } from './campo-precio-colocacion.tsx'
 
@@ -139,10 +140,11 @@ export function CamposCerramiento({
 }
 
 export function CamposArticulo({
-  err, acabados,
+  err, acabados, presupuestoId,
 }: {
   err: Record<string, string[] | undefined>
   acabados: { codigo: string; descripcion: string }[]
+  presupuestoId: string
 }) {
   const [codigo, setCodigo] = useState('')
   const varios = codigo === 'VARIOS'
@@ -156,12 +158,6 @@ export function CamposArticulo({
           placeholder="PSM001 o VARIOS" />
         <MensajeError campo="codigo" errores={err} prefijo="articulo" />
       </div>
-      {ELEMENTOS_SUELTOS_CON_CARGO.includes(codigo) && <div className="col-span-3">
-        <label htmlFor="articulo-cargoVarios">Cargo VARIOS (€ por unidad)</label>
-        <input {...atributosCampo('cargoVarios', err, 'articulo')} type="number" min={0} step="0.01"
-          className={entrada} style={estilo} />
-        <MensajeError campo="cargoVarios" errores={err} prefijo="articulo" />
-      </div>}
       {varios && <div style={{ gridColumn: '1 / -1' }}>
         <label htmlFor="articulo-conceptoVarios">Descripción de VARIOS</label>
         <textarea {...atributosCampo('conceptoVarios', err, 'articulo')} className={entrada}
@@ -212,6 +208,8 @@ export function CamposArticulo({
           style={{ ...estilo, borderColor: bordeCampo('cantidad', err, estilo.borderColor) }} />
         <MensajeError campo="cantidad" errores={err} prefijo="articulo" />
       </div>
+      {ELEMENTOS_SUELTOS_CON_CARGO.includes(codigo) &&
+        <TablaCargos presupuestoId={presupuestoId} acabados={acabados} errores={err.cargosAdicionales} />}
     </div>
   )
 }

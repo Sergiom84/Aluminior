@@ -1,8 +1,8 @@
 /**
  * Tipo de unión lateral de Productor (`VCerramientosDet.TipoLatFrente`).
  *
- * - Exterior (`E`): separa módulos. Cada pieza pierde la mitad del grosor. Es el
- *   valor de las uniones guardadas sin tipo.
+ * - Exterior (`E`): separa módulos. Cada pieza pierde la mitad del grosor. Es lo
+ *   que significa una unión guardada sin tipo.
  * - Interior (`I`): las piezas forman un solo módulo. Se reparten a partes iguales
  *   lo que quitan todas sus uniones, y un compacto las cubre a todas.
  *
@@ -16,9 +16,9 @@
 import type { ConfiguracionCerramiento } from './cerramiento.ts'
 import { modulosSuperioresCerramiento } from './compacto-cerramiento.ts'
 import { anclajesCerramiento, unionConfigurada } from './composicion-cerramiento.ts'
+import { TIPO_UNION_INTERIOR, type TipoUnion } from './tipo-union-valores.ts'
 
-export const TIPO_UNION_INTERIOR = 'INTERIOR'
-export type TipoUnion = typeof TIPO_UNION_INTERIOR
+export * from './tipo-union-valores.ts'
 
 export const tipoUnionValido = (valor: unknown): valor is TipoUnion | undefined =>
   valor === undefined || valor === TIPO_UNION_INTERIOR

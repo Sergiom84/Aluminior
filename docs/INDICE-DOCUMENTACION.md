@@ -38,7 +38,7 @@ propuesta entonces exclusiva del main local (integrada como herramienta el 13/10
 | [Auditoría funcional 09/10](paridad/AUDITORIA-FUNCIONAL-2026-10-09.md) | Fallos reproducidos, correcciones, aceptación y mejoras propuestas |
 | [Contexto operativo](CONTEXTO-OPERATIVO.md) | Quién prueba, URL publicada, ruta de Productor, solo EMP0016 y dónde están los accesos |
 | [Estado actual](ESTADO-ACTUAL.md) | Estado, riesgos y siguiente paso |
-| [Contrato de facturas 23/12/2026](paridad/CONTRATO-FACTURAS-2026-12-23.md) | Aprobado el 23/12/2026: flujo, numeración, anticipos, casos y entregas; resultado de F1 y F2 |
+| [Contrato de facturas 23/12/2026](paridad/CONTRATO-FACTURAS-2026-12-23.md) | Aprobado el 23/12/2026: flujo, numeración, anticipos, casos y entregas; resultado de F1, F2 y F3 |
 | [Contraste en Productor, 6 presupuestos 25/12/2026](paridad/CONTRASTE-PRODUCTOR-6-PRESUPUESTOS-2026-12-25.md) | Vigente: relevo para el portátil del titular; borrar o pasar a histórico al cerrar los seis |
 | [Desviaciones de precio 24/12/2026](paridad/DESVIACIONES-PRODUCTOR-2026-12-24.md) | Vigente: reglas nuevas de precio, resultado del contraste completo y diferencias sin regla |
 | [Tarifa y ventas 24/12/2026](paridad/CONTRASTE-TARIFA-VENTAS-2026-12-24.md) | Vigente: precios comprobados con las ventas de 2026, cambio de `COM009` y pendientes de tarifa |

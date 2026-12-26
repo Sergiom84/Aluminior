@@ -15,12 +15,15 @@ export const dynamic = 'force-dynamic'
 export default async function DetalleAlbaran({ params }: { params: Promise<{ id: string }> }) {
   const datos = await leerAlbaran(crearDb(), (await params).id)
   if (!datos) notFound()
-  const { cabecera, lineas, presupuesto, factura, nifFicha } = datos
+  const { cabecera, lineas, presupuesto, pedido, factura, nifFicha } = datos
   return <Shell moduloActivo="albaranes">
     <FichaDocumentoVenta titulo="Albaranes de Clientes. Detalle" volver="/dashboard/albaranes" documento={cabecera}
       lineas={lineas} cobros={<CobrosDocumento documento={{ tipo: 'albaran', id: cabecera.id }} />} estado={factura ? 'FACTURADO' : 'PENDIENTE'}
-      origen={<Link href={`/dashboard/presupuestos/${presupuesto.id}`} style={{ color: 'var(--al-accent)' }}>
-        Presupuesto {referenciaPresupuesto(presupuesto.numero, presupuesto.revision)}</Link>}
+      origen={pedido
+        ? <Link href={`/dashboard/pedidos/${pedido.id}`} style={{ color: 'var(--al-accent)' }}>
+          Pedido {referenciaDocumento(pedido.serie, pedido.numero)}</Link>
+        : <Link href={`/dashboard/presupuestos/${presupuesto.id}`} style={{ color: 'var(--al-accent)' }}>
+          Presupuesto {referenciaPresupuesto(presupuesto.numero, presupuesto.revision)}</Link>}
       acciones={factura
         ? <Link href={`/dashboard/facturas/${factura.id}`} className="al-command">
           Factura {referenciaDocumento(factura.serie, factura.numero)}</Link>

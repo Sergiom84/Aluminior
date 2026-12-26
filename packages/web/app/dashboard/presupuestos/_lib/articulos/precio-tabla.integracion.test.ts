@@ -109,9 +109,9 @@ describe('artículo suelto con PVP dimensional: SQL y persistencia real', () => 
     }, { precioEnTabla: false })
   })
 
-  it.each(['ML', 'M2'])('%s ordinario sigue sin regla de metraje aunque capture medidas', async tipoMetraje => {
+  it.each([['ML', '2.2800'], ['M2', '1.9440']])('%s ordinario usa su metraje con la tarifa plana', async (tipoMetraje, precioUnitario) => {
     await caso(async tx => {
-      expect(await valorar(tx)).toMatchObject({ ok: true, precioUnitario: null })
+      expect(await valorar(tx)).toMatchObject({ ok: true, precioUnitario, aviso: null })
     }, { tipoMetraje, precioEnTabla: false })
   })
 

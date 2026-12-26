@@ -3,7 +3,7 @@ import { leerCobros, type DocumentoCobro } from '../../../../lib/facturacion/ind
 import { fechaLocalMadrid } from '../../presupuestos/_lib/fecha-local.ts'
 import { CobrosACuenta } from './cobros-a-cuenta.tsx'
 
-/** Cobros a cuenta de un presupuesto, albarán o factura; en la factura, además, su vencimiento. */
+/** Cobros a cuenta de un presupuesto, pedido, albarán o factura; en la factura, además, su vencimiento. */
 export async function CobrosDocumento({ documento }: { documento: DocumentoCobro }) {
   const datos = await leerCobros(crearDb(), documento)
   if (!datos.editable && !datos.cobros.length && !datos.vencimiento) return null

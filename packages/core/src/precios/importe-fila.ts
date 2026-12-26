@@ -43,6 +43,9 @@ export interface ArticuloTarifado {
   sinFilaPvp?: boolean
 }
 
+/** Lo que la ficha del artículo aporta al metraje, sin su precio. */
+export type ReglaMetraje = Pick<ArticuloTarifado, 'multiploLargoCm' | 'multiploAnchoCm' | 'minimo' | 'incrementos'>
+
 export interface FilaValorable {
   cantidad: number
   largoMm: number | null

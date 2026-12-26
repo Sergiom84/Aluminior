@@ -1,18 +1,17 @@
 import { and, asc, eq } from 'drizzle-orm'
-import { schema, type crearDb } from '@aluminior/db'
+import { schema } from '@aluminior/db'
 import { recibidoACuenta, vencimientoFactura } from '@aluminior/core/facturacion'
+import { documentoSiguiente, type Lector } from './documento-siguiente.ts'
 import type { Db, Tx } from './tipos.ts'
 import { esquemaCobro, esquemaEliminarCobro } from './validar.ts'
 
-const { cobrosACuenta: cobros, facturasVencimientos: vencimientos, presupuestos, albaranes, facturas } = schema
+const { cobrosACuenta: cobros, facturasVencimientos: vencimientos, presupuestos, pedidos, albaranes, facturas } = schema
 
-export type TipoDocumentoCobro = 'presupuesto' | 'albaran' | 'factura'
+export type TipoDocumentoCobro = 'presupuesto' | 'pedido' | 'albaran' | 'factura'
 export interface DocumentoCobro { readonly tipo: TipoDocumentoCobro; readonly id: string }
 export type ResultadoCobro = { readonly ok: true } | { readonly ok: false; readonly mensaje: string }
 
-type Lector = Pick<ReturnType<typeof crearDb>, 'select'>
-
-const CLAVES = { presupuesto: 'presupuestoId', albaran: 'albaranId', factura: 'facturaId' } as const
+const CLAVES = { presupuesto: 'presupuestoId', pedido: 'pedidoId', albaran: 'albaranId', factura: 'facturaId' } as const
 const delDocumento = ({ tipo, id }: DocumentoCobro) => eq(cobros[CLAVES[tipo]], id)
 const rechazo = (mensaje: string): ResultadoCobro => ({ ok: false, mensaje })
 
@@ -22,8 +21,14 @@ async function motivoCerrado(lector: Lector, { tipo, id }: DocumentoCobro): Prom
     const [p] = await lector.select({ estado: presupuestos.estado }).from(presupuestos).where(eq(presupuestos.id, id))
     if (!p) return 'El presupuesto no existe'
     if (p.estado === 'RECHAZADO' || p.estado === 'ANULADO') return `El presupuesto está ${p.estado}`
-    const [a] = await lector.select({ numero: albaranes.numero }).from(albaranes).where(eq(albaranes.presupuestoId, id))
-    return a ? `El presupuesto ya tiene el albarán ${a.numero}` : null
+    const siguiente = await documentoSiguiente(lector, id)
+    return siguiente ? `El presupuesto ya tiene el ${siguiente.nombre} ${siguiente.numero}` : null
+  }
+  if (tipo === 'pedido') {
+    const [p] = await lector.select({ id: pedidos.id }).from(pedidos).where(eq(pedidos.id, id))
+    if (!p) return 'El pedido no existe'
+    const [a] = await lector.select({ numero: albaranes.numero }).from(albaranes).where(eq(albaranes.pedidoId, id))
+    return a ? `El pedido ya tiene el albarán ${a.numero}` : null
   }
   if (tipo === 'albaran') {
     const [a] = await lector.select({ id: albaranes.id }).from(albaranes).where(eq(albaranes.id, id))
@@ -35,9 +40,9 @@ async function motivoCerrado(lector: Lector, { tipo, id }: DocumentoCobro): Prom
   return f ? null : 'La factura no existe'
 }
 
-/** El mismo bloqueo que toman el albarán y la factura al copiar los cobros. */
+/** El mismo bloqueo que toman el pedido, el albarán y la factura al copiar los cobros. */
 async function bloquear(tx: Tx, { tipo, id }: DocumentoCobro) {
-  const tabla = { presupuesto: presupuestos, albaran: albaranes, factura: facturas }[tipo]
+  const tabla = { presupuesto: presupuestos, pedido: pedidos, albaran: albaranes, factura: facturas }[tipo]
   await tx.select({ id: tabla.id }).from(tabla).where(eq(tabla.id, id)).for('update')
 }
 

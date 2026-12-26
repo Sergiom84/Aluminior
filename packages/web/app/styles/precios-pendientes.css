@@ -25,6 +25,7 @@
   .al-precios-tabla th:nth-child(2), .al-precios-tabla td:nth-child(2) { display: none; }
 }
 .al-precios-tabla select:focus-visible, .al-precios-tabla input:focus-visible { outline: 2px solid var(--al-accent); outline-offset: 1px; }
+.al-precios-detalle { display: block; color: var(--al-text-muted); font-size: 12px; font-weight: 400; }
 .al-precios-error { margin: 0; color: var(--al-error); font-size: 13px; }
 .al-precios-acciones { display: flex; justify-content: flex-end; gap: 8px; }
 .al-alta-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 10px; }

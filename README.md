@@ -29,6 +29,8 @@ Una base sintética no incluye el catálogo real, que se transfiere por separado
 
 ```bash
 npm run test
+npm run test:sin-base -w @aluminior/web   # web sin Docker, en paralelo
+npm run test:con-base -w @aluminior/web   # web con PostgreSQL local, en serie
 npm run typecheck
 npm run check:architecture
 ```

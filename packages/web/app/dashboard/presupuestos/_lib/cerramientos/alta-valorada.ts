@@ -19,7 +19,7 @@ export async function altaCerramientoValorado(db: Pick<ReturnType<typeof crearDb
   await guardarLineaValorada(db, entrada.presupuestoId, async (tx, cabecera) => {
     const preparada = await prepararLineaValorada(tx, alta.alta, { ...entrada, tarifa: cabecera.tarifa })
     aviso = preparada.aviso
-    const descripcion = descripcionGrupo(alta.alta.configuracion, await leerNombresDescripcion(tx, {
+    const descripcion = descripcionGrupo(preparada.alta.configuracion, await leerNombresDescripcion(tx, {
       configuracion: alta.alta.configuracion,
       serieCodigo: alta.alta.datos.serieCodigo,
       vidrioCodigo: alta.alta.datos.vidrioCodigo,
@@ -28,7 +28,7 @@ export async function altaCerramientoValorado(db: Pick<ReturnType<typeof crearDb
     const manual = entrada.precioUnitarioManual
     const importes = manual == null ? preparada.importes : importesPvpManual(manual, entrada.cantidad)
     incompleta = !importes.valoracionCompleta
-    return { tipo: 'CERRAMIENTO', cerramiento: alta.alta,
+    return { tipo: 'CERRAMIENTO', cerramiento: preparada.alta,
       ...(preparada.estado === 'VALORADA' ? { resultado: preparada.resultado } : {}),
       manoObra: preparada.manoObra,
       valores: { presupuestoId: entrada.presupuestoId, descripcion,

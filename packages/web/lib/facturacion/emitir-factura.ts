@@ -2,10 +2,8 @@ import { asc, eq } from 'drizzle-orm'
 import { schema } from '@aluminior/db'
 import { copiarCobros, guardarVencimiento } from './cobros.ts'
 import { reservarNumero } from './numeracion.ts'
-import { copiaCliente, rechazo, type Db, type ResultadoEmision } from './tipos.ts'
+import { copiaCliente, fechaVisible, rechazo, type Db, type ResultadoEmision } from './tipos.ts'
 import { esquemaFactura } from './validar.ts'
-
-const fechaVisible = (iso: string) => iso.split('-').reverse().join('/')
 
 /** Factura con las líneas y los importes del albarán. Los datos fiscales salen de la ficha del cliente. */
 export async function emitirFactura(db: Db, entrada: unknown, usuario: string): Promise<ResultadoEmision> {
@@ -40,7 +38,7 @@ export async function emitirFactura(db: Db, entrada: unknown, usuario: string): 
     const lineas = await tx.select().from(schema.albaranesLineas)
       .where(eq(schema.albaranesLineas.albaranId, a.id)).orderBy(asc(schema.albaranesLineas.orden))
     await tx.insert(schema.facturasLineas).values(lineas.map(
-      ({ id, albaranId: _albaran, lineaPresupuestoId: _linea, ...linea }) =>
+      ({ id, albaranId: _albaran, lineaPresupuestoId: _linea, lineaPedidoId: _pedido, ...linea }) =>
         ({ ...linea, facturaId: factura!.id, lineaAlbaranId: id })))
     await copiarCobros(tx, { tipo: 'albaran', id: a.id }, { tipo: 'factura', id: factura!.id }, usuario)
     await guardarVencimiento(tx, factura!.id)

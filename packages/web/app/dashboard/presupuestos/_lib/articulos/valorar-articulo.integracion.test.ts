@@ -61,6 +61,7 @@ describe('valoración de artículo, SQL real contra PostgreSQL', () => {
       precioUnitario: null,
       aviso: 'Importe incompleto: elige un acabado con precio para este artículo.',
       acabadoAplicado: null,
+      falta: { motivo: 'sin un precio único para su acabado', pieza: null, tarifable: false },
     })
   })
 

@@ -147,7 +147,7 @@ export function AnyadirLinea({
 
       <fieldset disabled={tipo !== 'CERRAMIENTO'} hidden={tipo !== 'CERRAMIENTO'}
         style={tipo !== 'CERRAMIENTO' ? { display: 'none' } : { border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-        <DisenadorEstructura key={edicion} codigo="2O" anchoMm={anchoMm} altoMm={altoMm} vacio
+        <DisenadorEstructura key={edicion} presupuestoId={presupuestoId} codigo="2O" anchoMm={anchoMm} altoMm={altoMm} vacio
           onConfiguracionChange={setConfiguracion}
           onDimensionesChange={actualizarDimensiones}
           onValidezChange={alCambiarValidez} series={seriesValidas.grupo}
@@ -172,7 +172,7 @@ export function AnyadirLinea({
 
       <fieldset disabled={tipo !== 'ARTICULO'} hidden={tipo !== 'ARTICULO'}
         style={tipo !== 'ARTICULO' ? { display: 'none' } : { border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-        <CamposArticulo key={edicion} err={tipo === 'ARTICULO' ? err : {}} acabados={acabados} />
+        <CamposArticulo key={edicion} err={tipo === 'ARTICULO' ? err : {}} acabados={acabados} presupuestoId={presupuestoId} />
       </fieldset>
 
       <div className={`${styles.formActions} mt-4`}>

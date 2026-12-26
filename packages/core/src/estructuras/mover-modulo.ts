@@ -8,6 +8,7 @@
  */
 import type { RectVisual } from './diseno.ts'
 import type { ConfiguracionCerramiento, ConfiguracionCerramientoV3, ModuloCerramiento, UnionCerramiento } from './cerramiento.ts'
+import { TIPO_UNION_NUEVA } from './tipo-union-valores.ts'
 import {
   UNION_SIN_CONFIGURAR, anclajesCerramiento, anclajesLibresCerramiento, composicionExplicita,
   insertarModuloEnAnclaje, posicionesCerramiento, type AnclajeLibre, type AnclajeModulo, type LadoAnclaje,
@@ -81,7 +82,7 @@ function reanclar(base: ConfiguracionCerramientoV3, rects: ReadonlyMap<string, R
     if (!destino) return null
     const unionId = `union-${++siguienteUnion}`
     uniones.push({ id: unionId, codigo: UNION_SIN_CONFIGURAR.codigo, grosorMm: UNION_SIN_CONFIGURAR.grosorMm,
-      longitudMm: destino.lado === 'abajo' ? destino.padre.anchoMm : destino.padre.altoMm })
+      longitudMm: destino.lado === 'abajo' ? destino.padre.anchoMm : destino.padre.altoMm, tipo: TIPO_UNION_NUEVA })
     colocar(destino.hijo, { moduloId: destino.padre.id, lado: destino.lado, unionId })
   }
   const vigentes = new Set([...nuevos.values()].flatMap((a) => a ? [a.unionId] : []))

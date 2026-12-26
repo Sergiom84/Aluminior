@@ -5,7 +5,10 @@ import {
   ESCALA_PVP_CATALOGO, metrajeSuperficie, multiplicarDecimal, normalizarAcabado, normalizarDecimal, resolverPorAcabado, sumarDecimal,
 } from '@aluminior/core/precios'
 import { leerPrecioTablaArticulo } from '../precios-tabla/index.ts'
+import { esPorMedida, medidaAusente, precioPorMetraje } from './precio-por-metraje.ts'
+import { leerReglasMetraje } from './regla-metraje.ts'
 import { minutosElementoSuelto } from './elemento-suelto.ts'
+import { acabadoTarifable, sinRegla, textoSinPrecio, textoSinRegla, type Falta } from './falta-precio.ts'
 import type { ClienteEscritura as Db } from '../cliente-db.ts'
 
 export interface FilaPrecioArticulo {
@@ -112,6 +115,8 @@ export type ValoracionArticulo =
       acabadoAplicado: string | null
       /** Mosquitera o persiana suelta: su precio lleva la comisión del presupuesto. */
       conComision?: true
+      /** Presente solo si no hay precio: qué falta y si un PVP lo resuelve. */
+      falta?: Falta
     }
 
 /** Lee todas las candidatas de la tarifa y delega la decisión a una regla pura. */
@@ -136,22 +141,24 @@ export async function valorarArticulo(
 
   if (!articulo) return { ok: false, error: 'Artículo no encontrado' }
 
-  // Cdad son unidades del documento. Capturar medidas no acredita todavía una regla
-  // de metraje para el resto de ML y M2: no se cobran como si fueran precios por UD.
+  // `Cdad.` son unidades del documento: un precio por metro o m² nunca se cobra como si fuera por UD.
   // Las persianas sueltas contrastadas usan los múltiplos y el mínimo de su ficha, como las mosquiteras.
   const minutosMontaje = articulo.tipoMetraje === 'M2' ? minutosElementoSuelto(entrada.codigo, articulo.familiaCodigo) : null
   const superficieAdmitida = minutosMontaje !== null
-  const medidasPositivas = typeof entrada.anchoMm === 'number' && Number.isFinite(entrada.anchoMm) && entrada.anchoMm > 0
-    && typeof entrada.altoMm === 'number' && Number.isFinite(entrada.altoMm) && entrada.altoMm > 0
-  if ((articulo.tipoMetraje === 'ML' || articulo.tipoMetraje === 'M2') && !(superficieAdmitida && medidasPositivas)) {
+  const porMedida = esPorMedida(articulo.tipoMetraje) ? articulo.tipoMetraje : null
+  // Una persiana sin contrastar lleva un montaje que no se conoce: valorarla solo por m² la abarataría.
+  const persianaSinContrastar = porMedida === 'M2' && articulo.familiaCodigo === '052' && !superficieAdmitida
+  const ausente = porMedida && medidaAusente(porMedida, entrada.anchoMm, entrada.altoMm)
+  if (porMedida && (ausente || persianaSinContrastar)) {
     return {
       ok: true,
       descripcion: articulo.descripcion,
       precioUnitario: null,
-      aviso: entrada.anchoMm == null && entrada.altoMm == null
-        ? `Importe incompleto: el artículo ${articulo.tipoMetraje} necesita medidas para calcular el metraje.`
-        : `Importe incompleto: la valoración del artículo ${articulo.tipoMetraje} por metraje no está disponible.`,
+      aviso: ausente
+        ? `Importe incompleto: el artículo ${porMedida} necesita medidas para calcular el metraje (${ausente}).`
+        : `Importe incompleto: la valoración del artículo ${porMedida} por metraje no está disponible.`,
       acabadoAplicado: null,
+      falta: sinRegla(ausente ?? textoSinRegla(porMedida)),
     }
   }
 
@@ -174,6 +181,7 @@ export async function valorarArticulo(
       aviso: compatible ? null : `Importe incompleto: ${articulo.tipoMetraje === 'UD'
         ? resultado.motivo : 'la unidad de medida del artículo no admite esta valoración por tabla'}.`,
       acabadoAplicado: compatible ? entrada.acabadoCodigo : null,
+      ...(compatible ? {} : { falta: sinRegla('sin precio en su tabla de medidas') }),
     }
   }
 
@@ -188,21 +196,29 @@ export async function valorarArticulo(
     ))
 
   const resuelta = resolverPrecioArticulo(filas, entrada.acabadoCodigo, entrada.tarifa)
+  const medido = porMedida && !superficieAdmitida ? precioPorMetraje({ tipoMetraje: porMedida, anchoMm: entrada.anchoMm ?? null,
+    altoMm: entrada.altoMm ?? null, pvp: resuelta.precio }, (await leerReglasMetraje(db, [entrada.codigo])).get(entrada.codigo)!) : null
+  if (medido?.metraje === null) return { ok: true, descripcion: articulo.descripcion, precioUnitario: null,
+    aviso: `Importe incompleto: ${medido.motivo}.`, acabadoAplicado: null, falta: sinRegla(medido.motivo) }
+  const metraje = medido ? medido.metraje : superficieAdmitida ? metrajeSuperficie(entrada.anchoMm!, entrada.altoMm!, {
+    multiploAnchoCm: Number(articulo.metrajeMultiploAncho ?? 0),
+    multiploLargoCm: Number(articulo.metrajeMultiploLargo ?? 0),
+    minimo: articulo.metrajeMinimo,
+  }) : '1'
   if (resuelta.precio === null) {
+    const acabado = acabadoTarifable(filas, entrada.acabadoCodigo)
     return {
       ok: true,
       descripcion: articulo.descripcion,
       precioUnitario: null,
       aviso: resuelta.aviso,
       acabadoAplicado: null,
+      falta: acabado === null ? sinRegla('sin un precio único para su acabado') : {
+        motivo: textoSinPrecio(acabado), tarifable: true,
+        pieza: { articulo: entrada.codigo, descripcion: articulo.descripcion, acabado, tipoMetraje: articulo.tipoMetraje, metraje } },
     }
   }
   if (superficieAdmitida) {
-    const metraje = metrajeSuperficie(entrada.anchoMm!, entrada.altoMm!, {
-      multiploAnchoCm: Number(articulo.metrajeMultiploAncho ?? 0),
-      multiploLargoCm: Number(articulo.metrajeMultiploLargo ?? 0),
-      minimo: articulo.metrajeMinimo,
-    })
     const material = multiplicarDecimal(metraje, resuelta.precio, 2)
     const montaje = minutosMontaje ? await importeMontaje(db, minutosMontaje, entrada.tarifa) : '0'
     return {
@@ -213,12 +229,13 @@ export async function valorarArticulo(
         ? `Importe incompleto: la mano de obra ${ARTICULO_MANO_OBRA_COMPACTO} no tiene precio en la tarifa ${entrada.tarifa}.` : null,
       acabadoAplicado: montaje === null ? null : resuelta.acabadoAplicado,
       conComision: true,
+      ...(montaje === null ? { falta: sinRegla('sin precio de montaje') } : {}),
     }
   }
   return {
     ok: true,
     descripcion: articulo.descripcion,
-    precioUnitario: resuelta.precio,
+    precioUnitario: medido ? medido.precio : resuelta.precio,
     aviso: null,
     acabadoAplicado: resuelta.acabadoAplicado,
   }

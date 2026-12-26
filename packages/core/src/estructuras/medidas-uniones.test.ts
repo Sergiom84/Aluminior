@@ -5,7 +5,7 @@ import { insertarModuloEnAnclaje, posicionesCerramiento } from './composicion-ce
 import { medidasFabricacionCerramiento } from './medidas-uniones.ts'
 
 function conUniones(config: ConfiguracionCerramiento, codigo: string, grosorMm: number): ConfiguracionCerramiento {
-  return { ...config, uniones: config.uniones.map(u => ({ ...u, codigo, grosorMm })) }
+  return { ...config, uniones: config.uniones.map(({ tipo: _nueva, ...u }) => ({ ...u, codigo, grosorMm })) }
 }
 
 function fila(anchos: number[], altos: number[]): ConfiguracionCerramiento {
@@ -28,7 +28,7 @@ function composicion(primero: Pieza, pasos: Paso[], uniones: [string, number][])
   for (const { de, lado, ...pieza } of pasos) {
     config = insertarModuloEnAnclaje(config, { estructuraCodigo: '0', ...pieza }, { moduloId: config.modulos[de].id, lado })
   }
-  return { ...config, uniones: config.uniones.map((u, i) => uniones[i] ? { ...u, codigo: uniones[i][0], grosorMm: uniones[i][1] } : u) }
+  return { ...config, uniones: config.uniones.map(({ tipo: _nueva, ...u }, i) => uniones[i] ? { ...u, codigo: uniones[i][0], grosorMm: uniones[i][1] } : u) }
 }
 
 function fabricacion(config: ConfiguracionCerramiento) {

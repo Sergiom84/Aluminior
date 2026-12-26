@@ -38,7 +38,7 @@ describe('composición bidimensional', () => {
     const abajo = insertarModuloEnAnclaje(inicial, { ...nuevo('1OD'), anchoMm: 800 },
       { moduloId: 'modulo-1', lado: 'abajo' })
     expect(medidasCerramiento(abajo)).toEqual({ anchoMm: 1200, altoMm: 2420 })
-    expect(abajo.uniones[0]).toEqual({ id: 'union-1', codigo: '', grosorMm: 20, longitudMm: 1200 })
+    expect(abajo.uniones[0]).toEqual({ id: 'union-1', codigo: '', grosorMm: 20, longitudMm: 1200, tipo: 'INTERIOR' })
 
     const final = casoObservado()
     expect(medidasCerramiento(final)).toEqual({ anchoMm: 1620, altoMm: 2420 })

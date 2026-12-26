@@ -3,7 +3,7 @@
 import React from 'react'
 import type { PlantillaDiseno } from '@aluminior/core/estructuras'
 
-export type VistaDisenador = 'catalogo' | 'propiedades' | 'tapajuntas' | 'herraje' | 'acristalamiento'
+export type VistaDisenador = 'catalogo' | 'propiedades' | 'tapajuntas' | 'herraje' | 'cargos' | 'acristalamiento'
 
 /**
  * Barra superior del configurador: recuento, vista de la barra inferior
@@ -12,10 +12,12 @@ export type VistaDisenador = 'catalogo' | 'propiedades' | 'tapajuntas' | 'herraj
  */
 export function BarraDisenador({
   elementos, vista, onVista, uniones = 0, unionesSinConfigurar = 0, unionActiva = false, onUniones = null,
-  medidas, preparada, onColocarDerecha, onColocarDebajo, onMedidas, onDeshacer, onRehacer, hayTapajuntas = false,
+  medidas, preparada, onColocarDerecha, onColocarDebajo, onMedidas, onDeshacer, onRehacer, hayTapajuntas = false, cargos = 0,
 }: {
   /** El catálogo ofrece tapajuntas para rodear el conjunto. */
   hayTapajuntas?: boolean
+  /** Cargos adicionales de todos los elementos. */
+  cargos?: number
   onMedidas?: () => void
   elementos: number
   vista: VistaDisenador
@@ -50,7 +52,8 @@ export function BarraDisenador({
           onClick={() => onVista('tapajuntas')}>Tapajuntas</button>
         <button type="button" aria-pressed={vista === 'herraje'} disabled={elementos === 0}
           onClick={() => onVista('herraje')}>Opc.Herraje</button>
-        <button type="button" disabled>Cargos Adic.</button>
+        <button type="button" aria-pressed={vista === 'cargos'} disabled={elementos === 0}
+          onClick={() => onVista('cargos')}>Cargos Adic.{cargos > 0 ? ` (${cargos})` : ''}</button>
         <button type="button" aria-pressed={vista === 'acristalamiento'} disabled={elementos === 0}
           onClick={() => onVista('acristalamiento')}>Acristalamiento</button>
       </div>

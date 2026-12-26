@@ -22,6 +22,7 @@ export const MODULOS: Modulo[] = [
   { id: 'clientes', nombre: 'Clientes', descripcion: 'Clientes, potenciales y obras', href: '/dashboard/clientes', listo: true },
   { id: 'estructuras', nombre: 'Estructuras', descripcion: 'Tipos de hueco configurables', href: '/dashboard/estructuras', listo: true },
   { id: 'presupuestos', nombre: 'Presupuestos', descripcion: 'Presupuestos y ofertas', href: '/dashboard/presupuestos', listo: true },
+  { id: 'pedidos', nombre: 'Pedidos', descripcion: 'Pedidos de clientes', href: '/dashboard/pedidos', listo: true },
   { id: 'albaranes', nombre: 'Albaranes', descripcion: 'Albaranes de clientes', href: '/dashboard/albaranes', listo: true },
   { id: 'facturas', nombre: 'Facturas', descripcion: 'Facturas de clientes', href: '/dashboard/facturas', listo: true },
   { id: 'produccion', nombre: 'Producción', descripcion: 'Despiece, corte y fabricación', href: '/dashboard/produccion', listo: true },

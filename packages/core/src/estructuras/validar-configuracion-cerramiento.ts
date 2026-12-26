@@ -2,6 +2,7 @@ import { plantillaDiseno, UNIONES_VISUALES } from './diseno.ts'
 import { unionAdmitida, type CatalogoAdmision } from './catalogo-uniones.ts'
 import { cotasEfectivasModulo, cotasModuloValidas } from './cotas-cerramiento.ts'
 import { compactoModuloValido, mosquiteraModuloValida, tapajuntasModuloValido } from './compacto-cerramiento.ts'
+import { cargosModuloValidos } from './cargos-modulo.ts'
 import { disenoPropioModuloValido } from './diseno-propio-cerramiento.ts'
 import { preciosManualesValidos } from '../precios/precio-manual.ts'
 import { resolverGeometriaFi1Ofi } from './geometria-1ofi.ts'
@@ -45,10 +46,10 @@ export function esConfiguracionCerramiento(
       !Number.isFinite(modulo.anchoMm) || modulo.anchoMm <= 0 ||
       !Number.isFinite(modulo.altoMm) || modulo.altoMm <= 0) return false
     if (candidato.version !== VERSION_COMPOSICION_CERRAMIENTO &&
-      (Object.hasOwn(modulo, 'anclaje') || Object.hasOwn(modulo, 'materiales') || Object.hasOwn(modulo, 'cotas') || Object.hasOwn(modulo, 'compacto') || Object.hasOwn(modulo, 'tapajuntas') || Object.hasOwn(modulo, 'mosquitera') || Object.hasOwn(modulo, 'invisible') || Object.hasOwn(modulo, 'disenoPropio'))) return false
+      (Object.hasOwn(modulo, 'anclaje') || Object.hasOwn(modulo, 'materiales') || Object.hasOwn(modulo, 'cotas') || Object.hasOwn(modulo, 'compacto') || Object.hasOwn(modulo, 'tapajuntas') || Object.hasOwn(modulo, 'mosquitera') || Object.hasOwn(modulo, 'invisible') || Object.hasOwn(modulo, 'cargos') || Object.hasOwn(modulo, 'disenoPropio'))) return false
     if (modulo.tuboSuperior !== undefined && (candidato.version !== VERSION_COMPOSICION_CERRAMIENTO ||
       modulo.tuboSuperior !== 'GMTUB60X60' || modulo.altoMm <= 60 || modulo.compacto || modulo.invisible)) return false
-    if (!invisibleValido(modulo.invisible)) return false
+    if (!invisibleValido(modulo.invisible) || !cargosModuloValidos(modulo.cargos)) return false
     if (!materialesModuloValidos(modulo.materiales) || !cotasModuloValidas(modulo.cotas, modulo.altoMm, modulo.anchoMm) || !compactoModuloValido(modulo.compacto) || !tapajuntasModuloValido(modulo.tapajuntas) || !mosquiteraModuloValida(modulo.mosquitera)) return false
     if (!disenoPropioModuloValido(modulo.disenoPropio, modulo.anchoMm, modulo.altoMm, cotasEfectivasModulo(modulo))) return false
     if (modulo.sinDibujo === true) {

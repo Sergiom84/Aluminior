@@ -5,8 +5,8 @@ import { actualizarTotales } from '../../totales'
 import { esquemaEdicionArticulo } from './esquema'
 import { prepararCantidadArticulo } from './importes'
 import { valorarArticulo } from '../valorar-articulo'
-import { ELEMENTOS_SUELTOS_CON_CARGO, precioLineaArticulo } from '../elemento-suelto'
-import { comisionDeLineas } from '../../gastos'
+import { reemplazarCargos } from '../../cargos-adicionales'
+import { editarCargos, precioConCargos } from './cargos'
 
 export async function actualizarArticulo(db: Pick<Db, 'transaction'>, entrada: unknown) {
   const p = esquemaEdicionArticulo.safeParse(entrada)
@@ -22,19 +22,27 @@ export async function actualizarArticulo(db: Pick<Db, 'transaction'>, entrada: u
     if (d.revalorar) {
       const codigo = linea.articuloCodigo
       const manual = d.revalorar === 'manual'
-      if (!codigo || (!manual && !ELEMENTOS_SUELTOS_CON_CARGO.includes(codigo)) || linea.valoracionCompleta ||
+      if (!codigo || linea.valoracionCompleta ||
         linea.precioUnitario !== null || linea.total !== null || !prepararCantidadArticulo(linea, d.cantidad).ok ||
         [cabecera.descuentoPp, cabecera.recargoEquivalencia, cabecera.retencion].some(v => v !== null && Number(v) !== 0)) {
         return { ok: false as const, errores: {}, mensaje: 'La línea no admite revalorar su importe' }
       }
-      if ((manual && (!d.precioUnitarioManual || d.cargoVarios)) || (!manual && d.precioUnitarioManual))
+      if ((manual && (!d.precioUnitarioManual || d.cargosAdicionales?.length)) || (!manual && d.precioUnitarioManual))
         return { ok: false as const, errores: {}, mensaje: 'Indica el precio manual completo o revalora con la tarifa y su cargo' }
-      const valoracion = await valorarArticulo(tx, { codigo, tarifa: cabecera.tarifa,
-        acabadoCodigo: linea.acabadoArticuloCodigo, anchoMm: linea.anchoMm, altoMm: linea.altoMm })
-      if (!valoracion.ok || (!manual && valoracion.precioUnitario === null)) return { ok: false as const, errores: {},
-        mensaje: valoracion.ok ? valoracion.aviso ?? 'Importe pendiente' : valoracion.error }
-      const comision = !manual && valoracion.conComision ? await comisionDeLineas(tx, d.presupuestoId) : null
-      const precio = manual ? d.precioUnitarioManual! : precioLineaArticulo({ precio: valoracion.precioUnitario!, cargo: d.cargoVarios ?? null, comision })
+      let precio = d.precioUnitarioManual!
+      if (manual) {
+        const valoracion = await valorarArticulo(tx, { codigo, tarifa: cabecera.tarifa,
+          acabadoCodigo: linea.acabadoArticuloCodigo, anchoMm: linea.anchoMm, altoMm: linea.altoMm })
+        if (!valoracion.ok) return { ok: false as const, errores: {}, mensaje: valoracion.error }
+        // El PVP manual sustituye a los cargos: no pueden quedar guardados como si sumaran.
+        await reemplazarCargos(tx, linea.id, [])
+      } else {
+        const valorada = await precioConCargos(tx, linea, cabecera.tarifa, d.cargosAdicionales)
+        if (!valorada.ok) return { ok: false as const, errores: {}, mensaje: valorada.error }
+        if (valorada.precio === null) return { ok: false as const, errores: {}, mensaje: valorada.aviso ?? 'Importe pendiente' }
+        precio = valorada.precio
+        await reemplazarCargos(tx, linea.id, valorada.filas)
+      }
       const total = Math.round(Number(precio) * d.cantidad * 100) / 100
       if (!Number.isFinite(total) || total < 0 || total > 999_999_999_999.99)
         return { ok: false as const, errores: {}, mensaje: 'El importe de la línea está fuera de rango' }
@@ -43,7 +51,8 @@ export async function actualizarArticulo(db: Pick<Db, 'transaction'>, entrada: u
       await actualizarTotales(tx, d.presupuestoId)
       return { ok: true as const, mensaje: 'Artículo revalorado' }
     }
-    if (d.cargoVarios || d.precioUnitarioManual) return { ok: false as const, errores: {}, mensaje: 'El precio o cargo sólo se admite al revalorar una línea pendiente' }
+    if (d.cargosAdicionales) return editarCargos(tx, linea, cabecera, { ...d, cargos: d.cargosAdicionales })
+    if (d.precioUnitarioManual) return { ok: false as const, errores: {}, mensaje: 'El precio sólo se admite al revalorar una línea pendiente' }
     if (Number(linea.cantidad) === d.cantidad) {
       await tx.update(schema.lineas).set({ referencia: d.referencia }).where(eq(schema.lineas.id, linea.id))
     } else {

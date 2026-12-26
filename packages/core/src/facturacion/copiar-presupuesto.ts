@@ -1,7 +1,7 @@
 import { compararDecimal, signoDecimal, type Decimal } from '../precios/decimal.ts'
 import { calcularImportes, type ImportesDocumento } from './importes.ts'
 
-/** Estados desde los que un presupuesto puede pasar a albarán. */
+/** Estados desde los que un presupuesto puede pasar a pedido o albarán. */
 const ESTADOS_ENTREGABLES = ['PENDIENTE', 'ACEPTADO', 'ABONADO']
 
 export interface PresupuestoOrigen {
@@ -34,14 +34,14 @@ export type ResultadoCopia<L extends LineaValorable> =
 const rechazo = (mensaje: string) => ({ ok: false as const, mensaje })
 
 /**
- * Decide si el presupuesto puede copiarse completo a un albarán y con qué
- * importes. Lo que el albarán no sabe representar se rechaza, nunca se ignora.
+ * Decide si el presupuesto puede copiarse completo a un pedido o albarán y con qué
+ * importes. Lo que el documento no sabe representar se rechaza, nunca se ignora.
  */
 export function prepararCopiaPresupuesto<L extends LineaValorable>(
-  origen: PresupuestoOrigen, lineas: readonly L[],
+  origen: PresupuestoOrigen, lineas: readonly L[], destino: 'pedido' | 'albarán' = 'albarán',
 ): ResultadoCopia<L> {
   if (!ESTADOS_ENTREGABLES.includes(origen.estado)) {
-    return rechazo(`Un presupuesto ${origen.estado} no puede pasar a albarán`)
+    return rechazo(`Un presupuesto ${origen.estado} no puede pasar a ${destino}`)
   }
   if (!lineas.length) return rechazo('El presupuesto no tiene líneas')
 

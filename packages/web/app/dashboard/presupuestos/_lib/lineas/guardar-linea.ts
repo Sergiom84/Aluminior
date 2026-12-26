@@ -11,6 +11,7 @@ import { eq, sql } from 'drizzle-orm'
 import { leerAltaRepetida } from './alta-repetida.ts'
 import { comisionDeLineas, mismaComision } from '../gastos/gastos-documento.ts'
 import { ErrorOperacionCerramiento } from '../cerramientos/error-operativo.ts'
+import { reemplazarCargos, type FilaCargo } from '../cargos-adicionales/index.ts'
 import { registrarValoracion, type EntradaRegistroValoracion } from '../registro-valoracion/index.ts'
 
 type Db = Pick<ReturnType<typeof crearDb>, 'transaction'>
@@ -51,6 +52,8 @@ export type EscrituraLinea =
       valores: ValoresLinea
       /** Solo mosquiteras y persianas sueltas; ausente en los artículos que no llevan comisión. */
       comisionPorc?: string | null
+      /** `Cargos Adic.` ya valorados; su importe está dentro del precio unitario. */
+      cargos?: readonly FilaCargo[]
     }
   | {
       tipo: 'CERRAMIENTO'
@@ -157,6 +160,8 @@ async function escribirLineaPreparada(tx: ClienteEscritura, entrada: EscrituraLi
       else await persistirManoObra(tx, linea.id, entrada.manoObra)
     } else if (entrada.tipo === 'ESTRUCTURA') {
       await escribirEstructura(tx, linea.id, entrada.estructura)
+    } else if (entrada.cargos?.length) {
+      await reemplazarCargos(tx, linea.id, entrada.cargos)
     }
 
     await actualizarTotales(tx, entrada.valores.presupuestoId)

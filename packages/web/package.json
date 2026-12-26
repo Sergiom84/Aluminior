@@ -10,7 +10,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "vitest run",
+    "test": "vitest run --config vitest.sin-base.config.ts && vitest run --config vitest.con-base.config.ts",
+    "test:sin-base": "vitest run --config vitest.sin-base.config.ts",
+    "test:con-base": "vitest run --config vitest.con-base.config.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

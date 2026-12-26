@@ -1,5 +1,5 @@
 /**
- * Cobros a cuenta y vencimientos de factura (T3, entrega F2).
+ * Cobros a cuenta y vencimientos de factura (T3, entregas F2 y F3).
  *
  * Contrato: docs/paridad/CONTRATO-FACTURAS-2026-12-23.md, apartado 11. Al pasar
  * un documento al siguiente, sus apuntes se COPIAN y cada copia recuerda de cuál
@@ -10,11 +10,12 @@ import {
   check, date, index, integer, numeric, pgTable, text, timestamp, unique, uuid, type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
 import { presupuestos } from './comercial.ts'
-import { albaranes, facturas } from './facturacion.ts'
+import { albaranes, facturas, pedidos } from './facturacion.ts'
 
 export const cobrosACuenta = pgTable('cobros_a_cuenta', {
   id: uuid('id').primaryKey().defaultRandom(),
   presupuestoId: uuid('presupuesto_id').references(() => presupuestos.id, { onDelete: 'restrict' }),
+  pedidoId: uuid('pedido_id').references(() => pedidos.id, { onDelete: 'restrict' }),
   albaranId: uuid('albaran_id').references(() => albaranes.id, { onDelete: 'restrict' }),
   facturaId: uuid('factura_id').references(() => facturas.id, { onDelete: 'restrict' }),
   fecha: date('fecha').notNull(),
@@ -26,10 +27,11 @@ export const cobrosACuenta = pgTable('cobros_a_cuenta', {
 }, (t) => ({
   copiaUnica: unique('cobros_a_cuenta_origen_uq').on(t.origenId),
   presupuestoIdx: index('cobros_a_cuenta_presupuesto_idx').on(t.presupuestoId),
+  pedidoIdx: index('cobros_a_cuenta_pedido_idx').on(t.pedidoId),
   albaranIdx: index('cobros_a_cuenta_albaran_idx').on(t.albaranId),
   facturaIdx: index('cobros_a_cuenta_factura_idx').on(t.facturaId),
   unDocumento: check('cobros_a_cuenta_documento_check',
-    sql`num_nonnulls(${t.presupuestoId}, ${t.albaranId}, ${t.facturaId}) = 1`),
+    sql`num_nonnulls(${t.presupuestoId}, ${t.pedidoId}, ${t.albaranId}, ${t.facturaId}) = 1`),
   importePositivo: check('cobros_a_cuenta_importe_check', sql`${t.importe} > 0`),
 })).enableRLS()
 

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { calcularImportes, notaPresupuesto, prepararCopiaPresupuesto, referenciaDocumento, siguienteNumero } from './index.ts'
+import { calcularImportes, notaPedido, notaPresupuesto, prepararCopiaPresupuesto, referenciaDocumento, siguienteNumero } from './index.ts'
 
 describe('importes de albarán y factura', () => {
   // Bases, cuotas y totales de facturas reales de 2026; sin datos de cliente.
   it.each([
     ['260224', ['2340', '220', '90'], '2650.00', '556.50', '3206.50'],
+    ['260227', ['462.09', '150'], '612.09', '128.54', '740.63'],
+    ['260228', ['1409.67', '452.29', '441.10'], '2303.06', '483.64', '2786.70'],
     ['260229', ['2113.10'], '2113.10', '443.75', '2556.85'],
     ['260230', ['512.31', '180'], '692.31', '145.39', '837.70'],
     ['260231', ['4675.40'], '4675.40', '981.83', '5657.23'],
@@ -47,6 +49,11 @@ describe('copia del presupuesto', () => {
     expect(r.ok ? '' : r.mensaje).toContain(texto)
   })
 
+  it('el rechazo nombra el documento de destino', () => {
+    expect(prepararCopiaPresupuesto({ ...origen, estado: 'ANULADO' }, [linea], 'pedido'))
+      .toEqual({ ok: false, mensaje: 'Un presupuesto ANULADO no puede pasar a pedido' })
+  })
+
   it('rechaza un presupuesto sin líneas', () => {
     expect(prepararCopiaPresupuesto(origen, []).ok).toBe(false)
   })
@@ -66,5 +73,9 @@ describe('numeración y textos', () => {
   it('escribe la nota de origen como Productor', () => {
     expect(notaPresupuesto({ numero: 260632, revision: 0, fecha: '2026-11-26', obra: 'OBRA' }))
       .toBe('Presupuesto Nº 260632 Rev. 0  Fecha: 26/11/2026   Ref/Obra: OBRA')
+    expect(notaPedido({ numero: 260001, fecha: '2026-12-03', obra: 'OBRA' }))
+      .toBe('Pedido Nº 260001  Fecha: 03/12/2026   Ref/Obra: OBRA')
+    expect(notaPedido({ numero: 260001, fecha: '2026-12-03', obra: null }))
+      .toBe('Pedido Nº 260001  Fecha: 03/12/2026   Ref/Obra:')
   })
 })

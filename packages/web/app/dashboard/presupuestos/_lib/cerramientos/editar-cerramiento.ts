@@ -78,7 +78,7 @@ export async function actualizarCerramiento(
       vidrioCodigo: alta.alta.datos.vidrioCodigo,
       acabadoCodigo: alta.alta.datos.acabadoCodigo,
     }))
-    await escribirEdicionPreparada(tx, { ...entrada, alta: { ...alta.alta, descripcion },
+    await escribirEdicionPreparada(tx, { ...entrada, alta: { ...preparada.alta, descripcion },
       manoObra: preparada.manoObra, aviso: entrada.precioUnitarioManual ? '' : preparada.aviso ?? '',
       ...(preparada.estado === 'VALORADA'
         ? { resultado: preparada.resultado, importes: preparada.importes }

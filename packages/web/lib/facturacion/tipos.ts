@@ -8,7 +8,9 @@ export type ResultadoEmision =
   | { readonly ok: true; readonly id: string; readonly numero: number }
   | { readonly ok: false; readonly mensaje: string }
 
-export const rechazo = (mensaje: string): ResultadoEmision => ({ ok: false, mensaje })
+export const rechazo = (mensaje: string) => ({ ok: false as const, mensaje })
+
+export const fechaVisible = (iso: string) => iso.split('-').reverse().join('/')
 
 type Cliente = typeof schema.clientes.$inferSelect
 
