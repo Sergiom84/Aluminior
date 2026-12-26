@@ -4,16 +4,20 @@ const comun = {
   /** Fecha del documento, que decide el ejercicio del número. */
   fecha: z.iso.date('Fecha no válida'),
 }
-export const esquemaAlbaran = z.object({ ...comun, presupuestoId: z.uuid('Presupuesto no válido') })
+/** Sólo se usa si el documento de origen no tiene cliente con ficha. */
+const clienteCodigo = z.string().trim().max(20).nullish().transform(v => v || null)
+const presupuestoId = z.uuid('Presupuesto no válido')
+export const esquemaPedido = z.object({ ...comun, presupuestoId, clienteCodigo })
+export const esquemaAlbaran = z.object({ ...comun, presupuestoId })
+export const esquemaAlbaranDePedido = z.object({ ...comun, pedidoId: z.uuid('Pedido no válido') })
 export const esquemaFactura = z.object({
   ...comun,
   albaranId: z.uuid('Albarán no válido'),
-  /** Sólo se usa si el albarán no tiene cliente con ficha. */
-  clienteCodigo: z.string().trim().max(20).nullish().transform(v => v || null),
+  clienteCodigo,
 })
 
 const documento = z.object({
-  tipo: z.enum(['presupuesto', 'albaran', 'factura'], 'Documento no válido'),
+  tipo: z.enum(['presupuesto', 'pedido', 'albaran', 'factura'], 'Documento no válido'),
   id: z.uuid('Documento no válido'),
 })
 export const esquemaCobro = z.object({

@@ -1,5 +1,5 @@
 /**
- * Albaranes y facturas de venta (T3, entrega F1).
+ * Pedidos, albaranes y facturas de venta (T3, entregas F1 y F3).
  *
  * Contrato: docs/paridad/CONTRATO-FACTURAS-2026-12-23.md. Cada documento COPIA
  * cliente, textos, medidas e importes del anterior: cambiar después el
@@ -12,7 +12,7 @@
  */
 import { sql, type SQL } from 'drizzle-orm'
 import {
-  boolean, check, date, doublePrecision, index, integer, numeric, pgTable, text, timestamp, unique, uuid,
+  boolean, check, date, doublePrecision, foreignKey, index, integer, numeric, pgTable, text, timestamp, unique, uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
 import { clientes, presupuestos } from './comercial.ts'
@@ -83,15 +83,46 @@ const lineaValida = (t: Columnas<'tipo' | 'cantidad' | 'total'>, origen: AnyPgCo
   AND (${t.tipo} <> 'NOTA' OR (${t.cantidad} = 0 AND ${t.total} = 0))
   AND (${t.tipo} = 'NOTA' OR ${origen} IS NOT NULL)`
 
-/** Un presupuesto tiene como mucho un albarán, que lo copia completo. */
+/** Paso opcional entre presupuesto y albarán. Un presupuesto tiene como mucho un pedido. */
+export const pedidos = pgTable('pedidos', {
+  ...columnasDocumento(),
+  presupuestoId: uuid('presupuesto_id').notNull().references(() => presupuestos.id, { onDelete: 'restrict' }),
+  clienteCodigo: text('cliente_codigo').references(() => clientes.codigo, { onDelete: 'restrict' }),
+}, (t) => ({
+  identidad: unique('pedidos_identidad_uq').on(t.serie, t.numero),
+  origenUnico: unique('pedidos_presupuesto_uq').on(t.presupuestoId),
+  /** Destino de la clave compuesta de `albaranes`. */
+  parOrigen: unique('pedidos_id_presupuesto_uq').on(t.id, t.presupuestoId),
+  numeroValido: check('pedidos_numero_check', numeroValido(t)),
+  importesValidos: check('pedidos_importes_check', importesValidos(t)),
+})).enableRLS()
+
+export const pedidosLineas = pgTable('pedidos_lineas', {
+  ...columnasLinea(),
+  pedidoId: uuid('pedido_id').notNull().references(() => pedidos.id, { onDelete: 'cascade' }),
+  /** Null sólo en la nota que nombra el presupuesto. */
+  lineaPresupuestoId: uuid('linea_presupuesto_id').references(() => lineas.id, { onDelete: 'restrict' }),
+}, (t) => ({
+  ordenUnico: unique('pedidos_lineas_orden_uq').on(t.pedidoId, t.orden),
+  origenIdx: index('pedidos_lineas_origen_idx').on(t.lineaPresupuestoId),
+  lineaValida: check('pedidos_lineas_check', lineaValida(t, t.lineaPresupuestoId)),
+})).enableRLS()
+
+/** Un presupuesto tiene como mucho un albarán, que lo copia completo, directamente o por su pedido. */
 export const albaranes = pgTable('albaranes', {
   ...columnasDocumento(),
   presupuestoId: uuid('presupuesto_id').notNull().references(() => presupuestos.id, { onDelete: 'restrict' }),
+  /** Null si el albarán salió directamente del presupuesto. */
+  pedidoId: uuid('pedido_id'),
   /** Opcional: Productor tiene albaranes sin ficha de cliente. */
   clienteCodigo: text('cliente_codigo').references(() => clientes.codigo, { onDelete: 'restrict' }),
 }, (t) => ({
   identidad: unique('albaranes_identidad_uq').on(t.serie, t.numero),
   origenUnico: unique('albaranes_presupuesto_uq').on(t.presupuestoId),
+  pedidoUnico: unique('albaranes_pedido_uq').on(t.pedidoId),
+  /** Compuesta: el pedido y el albarán no pueden venir de presupuestos distintos. */
+  pedidoOrigen: foreignKey({ name: 'albaranes_pedido_presupuesto_fk', columns: [t.pedidoId, t.presupuestoId],
+    foreignColumns: [pedidos.id, pedidos.presupuestoId] }).onDelete('restrict'),
   numeroValido: check('albaranes_numero_check', numeroValido(t)),
   importesValidos: check('albaranes_importes_check', importesValidos(t)),
 })).enableRLS()
@@ -101,9 +132,12 @@ export const albaranesLineas = pgTable('albaranes_lineas', {
   albaranId: uuid('albaran_id').notNull().references(() => albaranes.id, { onDelete: 'cascade' }),
   /** Null sólo en la nota que nombra el documento de origen. */
   lineaPresupuestoId: uuid('linea_presupuesto_id').references(() => lineas.id, { onDelete: 'restrict' }),
+  /** Línea del pedido que se copió; null si no hubo pedido y en la nota que lo nombra. */
+  lineaPedidoId: uuid('linea_pedido_id').references(() => pedidosLineas.id, { onDelete: 'restrict' }),
 }, (t) => ({
   ordenUnico: unique('albaranes_lineas_orden_uq').on(t.albaranId, t.orden),
   origenIdx: index('albaranes_lineas_origen_idx').on(t.lineaPresupuestoId),
+  pedidoIdx: index('albaranes_lineas_pedido_idx').on(t.lineaPedidoId),
   lineaValida: check('albaranes_lineas_check', lineaValida(t, t.lineaPresupuestoId)),
 })).enableRLS()
 

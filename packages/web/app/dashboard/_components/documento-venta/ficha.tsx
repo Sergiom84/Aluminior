@@ -5,12 +5,12 @@ import { referenciaDocumento } from '@aluminior/core/facturacion'
 import { fechaDocumento, importe } from './formato.ts'
 import styles from './documento-venta.module.css'
 
-type Cabecera = Omit<typeof schema.albaranes.$inferSelect, 'presupuestoId'>
-type Linea = Omit<typeof schema.albaranesLineas.$inferSelect, 'albaranId' | 'lineaPresupuestoId'>
+type Cabecera = Omit<typeof schema.albaranes.$inferSelect, 'presupuestoId' | 'pedidoId'>
+type Linea = Omit<typeof schema.albaranesLineas.$inferSelect, 'albaranId' | 'lineaPresupuestoId' | 'lineaPedidoId'>
 
 const COLUMNAS = ['Artículo', 'Descripción', 'Referencia', 'Cdad.', 'Ancho(mm)', 'Alto(mm)', 'Precio', 'Dto', 'Total']
 
-/** Ficha de sólo lectura, común a albarán y factura. */
+/** Ficha de sólo lectura, común a pedido, albarán y factura. */
 export function FichaDocumentoVenta({ titulo, volver, documento: d, lineas, estado, acciones, origen, cobros }: {
   titulo: string; volver: string; documento: Cabecera; lineas: readonly Linea[]
   estado?: string; acciones?: ReactNode; origen: ReactNode; cobros: ReactNode

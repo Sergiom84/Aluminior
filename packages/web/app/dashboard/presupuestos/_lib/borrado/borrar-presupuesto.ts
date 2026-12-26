@@ -9,7 +9,7 @@
  * traza comercial de esa decisión.
  *
  * Tampoco se elimina con cobros a cuenta (`cobros_a_cuenta`, ON DELETE RESTRICT).
- * `albaranes` también lo referencia con RESTRICT, pero crear el albarán ya saca
+ * `pedidos` y `albaranes` también lo referencian con RESTRICT, pero crearlos ya saca
  * el presupuesto de PENDIENTE. Las tablas hijas caen en cascada desde la base: `lineas` y
  * `presupuestos_gastos`, y desde `lineas` todas sus tablas satélite.
  * `operaciones_presupuesto` no tiene clave ajena a propósito: el recibo de un

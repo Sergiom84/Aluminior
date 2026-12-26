@@ -1,3 +1,13 @@
+const cola = (fecha: string, obra: string | null) =>
+  `Fecha: ${fecha.split('-').reverse().join('/')}   Ref/Obra: ${obra ?? ''}`.trimEnd()
+
+/** `Pedido Nº 260001  Fecha: 03/12/2026   Ref/Obra: …`, delante de la del presupuesto. */
+export function notaPedido(origen: {
+  readonly numero: number; readonly fecha: string; readonly obra: string | null
+}): string {
+  return `Pedido Nº ${origen.numero}  ${cola(origen.fecha, origen.obra)}`
+}
+
 /**
  * Texto de la línea de cantidad 0 que nombra el presupuesto de origen, con los
  * mismos espacios que Productor:
@@ -6,6 +16,5 @@
 export function notaPresupuesto(origen: {
   readonly numero: number; readonly revision: number; readonly fecha: string; readonly obra: string | null
 }): string {
-  const [anyo, mes, dia] = origen.fecha.split('-')
-  return `Presupuesto Nº ${origen.numero} Rev. ${origen.revision}  Fecha: ${dia}/${mes}/${anyo}   Ref/Obra: ${origen.obra ?? ''}`.trimEnd()
+  return `Presupuesto Nº ${origen.numero} Rev. ${origen.revision}  ${cola(origen.fecha, origen.obra)}`
 }

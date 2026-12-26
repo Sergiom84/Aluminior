@@ -34,7 +34,8 @@ También están hechos: puertas en `Diseño específico`, PVP manual al editar, 
 ### T3. Implementar facturas
 - **F1 HECHA en local, 23/12/2026:** cinco facturas iguales a Productor desde la interfaz. Resultado, PVP manuales e hipótesis en el [apartado 10 del contrato](paridad/CONTRATO-FACTURAS-2026-12-23.md). No repetir.
 - **F2 HECHA y publicada, 26/12/2026:** cobros a cuenta y vencimiento; la 260226 coincide con Productor. Migración `0042` ya en Supabase. Resultado en el [apartado 11 del contrato](paridad/CONTRATO-FACTURAS-2026-12-23.md). No repetir.
-- **Siguiente: F3**, pedido entre presupuesto y albarán; se acepta con la 260227 y la 260228 (contrato, apartado 8). Presentar a Sergio el esquema antes de escribir la migración. Migración solo en las bases locales.
+- **F3 HECHA en local, 26/12/2026, rama `f3-pedidos`, sin commit ni publicar:** pedido entre presupuesto y albarán; la 260227 y la 260228 coinciden con Productor. Migración `0043` solo en local. Resultado en el [apartado 12 del contrato](paridad/CONTRATO-FACTURAS-2026-12-23.md). No repetir.
+- **Siguiente: F4**, anticipo facturado y línea `CAC`, con la línea añadida en el pedido (99 €); se acepta con la 260225 y la 260232 (contrato, apartado 8). Parte de F3. Presentar a Sergio el esquema antes de escribir la migración. Migración solo en las bases locales.
 - Pruebas mínimas: albarán no facturable dos veces, altas simultáneas sin repetir ni saltar número, factura intacta si cambia el presupuesto o el cliente, y línea sin valorar que impide emitir.
 - La T3 completa, hecha cuando las diez facturas 260224–260233 se reproducen en local desde la interfaz con la misma base, IVA y total.
 
@@ -78,11 +79,12 @@ Consulta antes `docs/paridad/CAUSAS-CERRADAS.md`. Una regla solo entra si explic
 
 ## 5. Entorno y comprobación
 
-- Docker `aluminior_pg_test` en `127.0.0.1:55433`: `aluminior_real_test` se recreó el 25/12 con el catálogo completo y solo tiene la cadena de F2 (presupuesto, albarán y factura 260001, cliente ficticio `QAF2`); los documentos de F1 y del contraste ya no están; `aluminior_test` es para pruebas automáticas. **Los datos están en memoria y se pierden al parar el contenedor.**
+- Docker `aluminior_pg_test` en `127.0.0.1:55433`: `aluminior_real_test` se recreó el 26/12 con el catálogo completo y la `0043`, y solo tiene las dos cadenas de F3 (presupuesto, pedido, albarán y factura 260001 y 260002, cliente ficticio `QAF3`); los documentos de F1, F2 y del contraste ya no están; `aluminior_test` es para pruebas automáticas. **Los datos están en memoria y se pierden al parar el contenedor.**
 - Antes de arrancar la aplicación, mira si ya hay un servidor en el 3002: dos `next dev` a la vez estropean `.next`. La URL de un presupuesto usa su identificador interno, no su número.
 - Aplicación local: configuración `web-local-real` de `.claude/launch.json`, `http://127.0.0.1:3002`.
 - Compacto: Productor guarda el alto de la ventana. En Aluminior se teclea `Largo` + `AltoCajon`, con «Descontar del hueco» marcado.
 - El equipo tiene poca memoria: suites y tipos de uno en uno, con `--pool=threads --maxWorkers=1 --minWorkers=1`.
+- Verificación del 26/12, tras F3: core 1.312/1.312; db 56/56; etl 115 y 1 omitida; web sin base 893/893; web con base 326/326; tipos sin errores; arquitectura sin infracciones. No lanzar a la vez dos bloques web con las mismas pruebas de base: comparten `aluminior_test`.
 - Verificación del 25/12, tras F2: core 1.309/1.309; db 56/56; web sin base 849/849; web con base 356/357, y la restante (herrajes, límite de 5 s) pasa sola; tipos sin errores; arquitectura sin infracciones.
 - Verificación anterior, 23/12, tras F1: core 1.234/1.234; db 56/56; web 1.130/1.135 en la pasada completa, y las 5 restantes (límite de 5 s) pasan al repetir solos `linea-valorada` y `gastos`; tipos de core y web sin errores; arquitectura sin infracciones.
 - Pruebas con base de datos: `TEST_DATABASE_URL` debe decir `localhost`, no `127.0.0.1`; si no, la conexión exige TLS y falla.
@@ -91,4 +93,4 @@ Consulta antes `docs/paridad/CAUSAS-CERRADAS.md`. Una regla solo entra si explic
 
 ## 6. Mensaje para iniciar Codex
 
-> Continúa Aluminior en `C:\Users\laral\Documents\Aluminior`. Lee `AGENTS.md` y `docs/RELEVO-CODEX-2026-12-23.md` completos y sigue ese relevo. T1, T2 y las entregas F1 y F2 de T3 están hechas: lee también `docs/paridad/CONTRATO-FACTURAS-2026-12-23.md` y haz solo la entrega F3 (pedido entre presupuesto y albarán; se acepta con la 260227 y la 260228). Antes de escribir código o migraciones, enséñame el esquema de tablas. T1, F1 y F2 están publicadas en `main`, con las migraciones hasta la 0042 en Supabase; no repitas lo que figura como hecho. Trabaja en una rama nueva desde `main`, sin publicar ni desplegar, y con migraciones solo en local. Comprueba cada resultado al céntimo contra Productor desde la interfaz y dime con claridad qué sale por cálculo, qué lleva PVP manual y qué no has podido verificar.
+> Continúa Aluminior en `C:\Users\laral\Documents\Aluminior`. Lee `AGENTS.md` y `docs/RELEVO-CODEX-2026-12-23.md` completos y sigue ese relevo. T1, T2 y las entregas F1, F2 y F3 de T3 están hechas: lee también `docs/paridad/CONTRATO-FACTURAS-2026-12-23.md` y haz solo la entrega F4 (anticipo facturado y línea `CAC`; se acepta con la 260225 y la 260232). Antes de escribir código o migraciones, enséñame el esquema de tablas. T1, F1 y F2 están publicadas en `main`, con las migraciones hasta la 0042 en Supabase; F3 está en la rama `f3-pedidos`, sin publicar, con la `0043` solo en local: comprueba su estado antes de empezar. No repitas lo que figura como hecho. Trabaja en una rama nueva que incluya F3, sin publicar ni desplegar, y con migraciones solo en local. Comprueba cada resultado al céntimo contra Productor desde la interfaz y dime con claridad qué sale por cálculo, qué lleva PVP manual y qué no has podido verificar.

@@ -3,7 +3,7 @@ import { schema } from '@aluminior/db'
 import { siguienteNumero } from '@aluminior/core/facturacion'
 import type { Tx } from './tipos.ts'
 
-const TABLAS = { albaran: schema.albaranes, factura: schema.facturas } as const
+const TABLAS = { pedido: schema.pedidos, albaran: schema.albaranes, factura: schema.facturas } as const
 
 export interface Reserva { readonly numero: number | null; readonly ultimaFecha: string | null }
 

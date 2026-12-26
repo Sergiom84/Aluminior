@@ -1,6 +1,6 @@
 # Contrato de facturas: origen, numeración y anticipos
 
-23/12/2026 · **Aprobado por Sergio el 23/12/2026**, con el albarán como documento propio. **F1 y F2 hechas y publicadas** (apartados 10 y 11); la siguiente es F3. Tarea T2 del [relevo](../RELEVO-CODEX-2026-12-23.md).
+23/12/2026 · **Aprobado por Sergio el 23/12/2026**, con el albarán como documento propio. **F1 y F2 hechas y publicadas** (apartados 10 y 11); **F3 hecha en local el 26/12/2026, sin commit ni publicar** (apartado 12). La siguiente es F4. Tarea T2 del [relevo](../RELEVO-CODEX-2026-12-23.md).
 
 Fuente: copia de la 0016 del 23/12, en solo lectura: 233 facturas de 2026, 182 albaranes, 13 pedidos, 693 presupuestos, 120 apuntes de cobro a cuenta y 233 vencimientos. Además, el manual de Productor (5.3.2 a 5.3.5). No se ha emitido ni modificado ningún documento.
 
@@ -124,7 +124,7 @@ Los presupuestos de origen de F1 ya están en local (apartado 10); faltan los de
 |---|---|---|
 | F1 (hecha en local) | Albarán desde presupuesto completo y factura desde albarán: numeración, copia de datos y líneas, notas de origen | 260224, 260229, 260230, 260231 y 260233 |
 | F2 | Cobros a cuenta sin factura y vencimiento | 260226 |
-| F3 | Pedido entre presupuesto y albarán | 260227 y 260228 |
+| F3 (hecha en local) | Pedido entre presupuesto y albarán | 260227 y 260228 |
 | F4 | Anticipo facturado y línea `CAC` | 260225 y 260232 |
 | F5 | Factura a mano, listado y PDF | Una factura sin origen; impreso comparado |
 | F6 | Rectificativas y registro legal | Según asesoría; previo a emitir de verdad |
@@ -223,3 +223,65 @@ Las dos con RLS y sin acceso para `anon` ni `authenticated`. La migración crea 
 **Hipótesis, sin observar en Productor:** impedir el borrado de un presupuesto con cobros.
 
 **Fuera de F2:** marcar vencimientos como cobrados, pedido (F3), anticipo facturado (F4) y copiar los cobros al copiar o revisar un presupuesto (Productor lo ofrece como opción `Copiar cobros a cuenta`; Aluminior no los copia).
+
+## 12. F3: pedido entre presupuesto y albarán, 26/12/2026
+
+**Esquema aprobado por Sergio. Hecha en local, rama `f3-pedidos`, sin commit ni publicar; la `0043` no está en Supabase.**
+
+### Resultado: 260227 y 260228, desde la interfaz
+
+| Dato | 260227 Productor | Aluminior | 260228 Productor | Aluminior |
+|---|---:|---:|---:|---:|
+| Base | 612,09 | 612,09 | 2.303,06 | 2.303,06 |
+| IVA 21 % | 128,54 | 128,54 | 483,64 | 483,64 |
+| Total | 740,63 | 740,63 | 2.786,70 | 2.786,70 |
+| Recibido | 740,64 | 740,64 | 0 | 0 |
+| Vencimiento | 10/12/2026, −0,01 | 10/12/2026, −0,01 | 15/12/2026, 2.786,70 | 15/12/2026, 2.786,70 |
+
+Recorrido: presupuesto, pedido, albarán y factura, con las fechas de Productor en los tres últimos y un cliente ficticio (`QAF3`). En la 260227, 370,32 € se apuntaron en el presupuesto (24/11) y 370,32 € en la factura (10/12). La factura de la 260227 y su pedido se reabrieron sin cambios; el pedido se vio también a 375 px.
+
+**De dónde sale cada importe**
+
+| Línea | Importe | Origen |
+|---|---:|---|
+| 260228, tres `C2` `GMC400` (3 × 469,89; 452,29; 441,10) | 2.303,06 | Cálculo, con 6 h de colocación por ventana introducidas. Sin PVP manual |
+| 260227, `COM005` 1.760 × 1.825 | 462,09 | 270,27 por cálculo y **191,82 tecleados** en `Cargo VARIOS`: 150,00 que también se teclearon en Productor y 41,82 de la guía `GM653`, que Productor calcula |
+| 260227, `VARIOS` (motor) | 150,00 | PVP manual, también en Productor |
+
+**Límite hallado:** Aluminior no valora como artículo suelto un perfil por metros (`GM653`, `VS`, 2 × 1.550 mm). La línea queda «sin valorar» e impide crear el pedido; no cuenta como 0 €. No se ha corregido: es valoración, no pedido.
+
+**Diferencias que no son de importe:** la numeración es la local; la fecha del presupuesto en la nota de origen es la del día del ensayo, porque la interfaz no permite elegirla; y la descripción de `COM005` es la del catálogo, no el texto escrito en Productor.
+
+### Evidencia (copia del 23/12, solo lectura)
+
+- 13 pedidos (260001–260013), cada uno de un solo presupuesto; 5 pasaron a albarán. En 12 de 13 las líneas son iguales a las del presupuesto; el 260001 lleva además una línea de 99 €.
+- Cobros: 4 copiados del presupuesto, 6 originales en el pedido y 2 copiados de pedido a albarán. En el 260012 se cobraron 370,31 € después de pasarlo a albarán y ese apunte no llegó a la factura.
+- Las fechas de los pedidos no siguen el orden de sus números. En dos casos el presupuesto no tenía cliente y el pedido sí.
+- El manual solo confirma los botones «De Presup.» y «De Pedido» y que se puede pasar una parte.
+
+### Tablas, migración `0043_pedidos`
+
+- `pedidos` y `pedidos_lineas`: mismas columnas que `albaranes` y sus líneas, con `presupuesto_id` único. RLS y sin acceso para `anon` ni `authenticated`.
+- `albaranes.pedido_id`: opcional y único; la base exige que pedido y albarán sean del mismo presupuesto. `albaranes_lineas.linea_pedido_id` guarda la línea de origen.
+- `cobros_a_cuenta.pedido_id`: sigue habiendo exactamente un documento por apunte, ahora entre cuatro.
+
+### Decisiones aprobadas por Sergio
+
+- El pedido es opcional y de solo lectura. Si existe, el albarán solo puede salir de él.
+- No se exige orden de fechas entre pedidos; el albarán no puede ser anterior a su pedido.
+- Los cobros del pedido se cierran al pasar a albarán. Es una desviación de Productor, para que ningún cobro se quede fuera de la factura.
+- El albarán lleva siempre la nota del pedido y la del presupuesto. En la 260229 y la 260230 Productor no puso la del pedido; no se sabe por qué. Solo afecta al texto.
+- Añadir líneas al pedido (los 99 € de la 260232) queda para F4.
+
+### Pruebas
+
+- Core 1.312/1.312; db 56/56; etl 115, con 1 omitida; web 893/893 sin base y 326/326 con base. Tipos sin errores y arquitectura con 0 infracciones.
+- Controles negativos, con el código restaurado después: no copiar los cobros al pedido, ignorar el pedido en el albarán directo, no comprobar la fecha y quitar el bloqueo del pedido hacen fallar 1, 4, 1 y 1 pruebas.
+- Los bloques web comparten por defecto `aluminior_test`, aunque no se indique `TEST_DATABASE_URL`: no lanzar a la vez dos que incluyan las mismas pruebas con base, porque se pisan los números.
+
+### Sin verificar
+
+- No se ha comparado la pantalla de pedidos con Productor. Los textos «Pasar a pedido» y «Crear pedido» son nuestros.
+- Qué significa el destino «VARIOS» de los pedidos 260010 y 260012.
+- Paso parcial de un pedido: el manual lo permite, no aparece en los datos de 2026 y no está hecho.
+- La 260229 y la 260230 se hicieron en F1 sin pasar por pedido; no se han repetido.
