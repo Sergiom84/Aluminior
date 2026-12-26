@@ -5,27 +5,10 @@
 import { inArray } from 'drizzle-orm'
 import { schema } from '@aluminior/db'
 import { pendientesDePrecio, type ResultadoCerramientoV1 } from '@aluminior/core/estructuras'
-import { unidadesPosibles, type UnidadPrecioManual } from '@aluminior/core/precios'
-import type { FilaValorable } from '@aluminior/core/precios'
+import { unidadesPosibles } from '@aluminior/core/precios'
 import type { ClienteEscritura } from '../cliente-db.ts'
+import type { LineaPendientePrecio } from './tipos.ts'
 
-export interface PiezaPendientePrecio {
-  articulo: string
-  descripcion: string
-  acabado: string
-  /** Unidad del artículo en el catálogo: la única que admite guardar en la tarifa. */
-  unidadCatalogo: string
-  unidades: UnidadPrecioManual[]
-  filas: FilaValorable[]
-}
-
-export interface LineaPendientePrecio {
-  lineaId: string
-  articuloLinea: string
-  /** La línea tiene precio: sus piezas sin PVP se valoraron a 0 €, como en Productor. */
-  aCero: boolean
-  piezas: PiezaPendientePrecio[]
-}
 
 export async function leerPendientesPrecio(
   cliente: ClienteEscritura,

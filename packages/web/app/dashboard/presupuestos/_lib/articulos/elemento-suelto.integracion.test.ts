@@ -18,8 +18,8 @@ afterAll(() => db.$client.end({ timeout: 5 }))
 async function caso(verificar: (tx: Tx, presupuestoId: string) => Promise<void>) {
   try {
     await db.transaction(async tx => {
-      await tx.insert(schema.familias).values(['052', '053', '054'].map(codigo => ({ codigo, descripcion: codigo }))).onConflictDoNothing()
-      const fichas = [['COM009', 'M2', '052', '1.500'], ['PSM001', 'M2', '053', '1.250'], ['MOCOMP', 'UD', '054', '0']] as const
+      await tx.insert(schema.familias).values(['001', '052', '053', '054'].map(codigo => ({ codigo, descripcion: codigo }))).onConflictDoNothing()
+      const fichas = [['COM009', 'M2', '052', '1.500'], ['PSM001', 'M2', '053', '1.250'], ['MOCOMP', 'UD', '054', '0'], ['VARIOS', 'UD', '001', '0']] as const
       for (const [codigo, tipoMetraje, familiaCodigo, metrajeMinimo] of fichas) {
         const ficha = { descripcion: codigo, tipoMetraje, familiaCodigo, metrajeMinimo, metrajeMultiploAncho: '5', metrajeMultiploLargo: '5' }
         await tx.insert(schema.articulos).values({ codigo, ...ficha }).onConflictDoUpdate({ target: schema.articulos.codigo, set: ficha })
@@ -73,7 +73,7 @@ describe('elemento suelto', () => {
     const l = await anyadir(tx, id, { codigo: 'COM009', anchoMm: '1049', altoMm: '1729.5' })
     await tx.update(schema.lineas).set({ precioUnitario: null, total: null, valoracionCompleta: false,
       avisoValoracion: 'Metraje no disponible' }).where(eq(schema.lineas.id, l.id))
-    const entrada = { presupuestoId: id, lineaId: l.id, cantidad: '1', revalorar: 'si', cargoVarios: '0' }
+    const entrada = { presupuestoId: id, lineaId: l.id, cantidad: '1', revalorar: 'si' }
     expect(await actualizarArticulo(tx, entrada)).toMatchObject({ ok: true })
     const filas = await tx.select().from(schema.lineas).where(eq(schema.lineas.presupuestoId, id))
     expect(filas).toHaveLength(1)

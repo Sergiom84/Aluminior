@@ -41,7 +41,8 @@ describe('J01 — artículo dimensional sin medidas', () => {
   it.each(['ML', 'M2'])('%s no cobra el precio por metraje como si fuera por unidad', async (tipo) => {
     expect(await valorarArticulo(db, { codigo: `__J01_ART_${tipo}`, tarifa: 9101, acabadoCodigo: 'BLA' }))
       .toEqual({ ok: true, descripcion: `J01 ${tipo}`, precioUnitario: null,
-        aviso: `Importe incompleto: el artículo ${tipo} necesita medidas para calcular el metraje.`, acabadoAplicado: null })
+        aviso: `Importe incompleto: el artículo ${tipo} necesita medidas para calcular el metraje.`, acabadoAplicado: null,
+        falta: { motivo: `sin regla de cálculo por ${tipo === 'ML' ? 'metro' : 'm²'}`, pieza: null, tarifable: false } })
   })
   it('tarifa ausente no toma precio de otra', async () => {
     expect(await valorarArticulo(db, { codigo: codigos[0], tarifa: 9103, acabadoCodigo: 'BLA' }))
@@ -95,7 +96,7 @@ describe('J01 — mosquitera M2 de familia 053', () => {
       expect(await valorar(tx)).toEqual({
         ok: true, descripcion: 'Mosquitera M2 sintética', precioUnitario: null,
         aviso: 'Importe incompleto: el artículo M2 necesita medidas para calcular el metraje.',
-        acabadoAplicado: null,
+        acabadoAplicado: null, falta: { motivo: 'faltan medidas', pieza: null, tarifable: false },
       })
     })
   })

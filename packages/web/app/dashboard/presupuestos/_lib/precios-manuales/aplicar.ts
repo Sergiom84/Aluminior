@@ -6,14 +6,15 @@
  *   `de_usuario`) en la unidad del artículo; nunca sustituye un PVP existente.
  *
  * Después la línea se revalora con sus mismos datos, como si el operador la
- * hubiera reabierto y aceptado.
+ * hubiera reabierto y aceptado. Los artículos sueltos siguen `aplicar-articulo.ts`.
  */
-import { eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { schema } from '@aluminior/db'
 import type { UnionVisual } from '@aluminior/core/estructuras'
 import { fusionarPreciosManuales, preciosManualesValidos, type PrecioManual } from '@aluminior/core/precios'
 import type { ResultadoEdicionCerramiento } from '../cerramientos/editar-cerramiento.ts'
 import { revalorarLinea } from '../cerramientos/revalorar-linea.ts'
+import { aplicarPreciosArticulo } from './aplicar-articulo.ts'
 import type { ClienteEscritura } from '../cliente-db.ts'
 
 export type DestinoPrecio = 'OBRA' | 'TARIFA'
@@ -30,6 +31,9 @@ const fallo = (mensaje: string): ResultadoEdicionCerramiento => ({ ok: false, er
 
 export async function aplicarPreciosLinea(db: ClienteEscritura, entrada: EntradaPreciosLinea): Promise<ResultadoEdicionCerramiento> {
   if (!entrada.precios.length || !preciosManualesValidos(entrada.precios)) return fallo('Precios no válidos')
+  const [linea] = await db.select({ tipo: schema.lineas.tipo }).from(schema.lineas).where(and(
+    eq(schema.lineas.id, entrada.lineaId), eq(schema.lineas.presupuestoId, entrada.presupuestoId))).limit(1)
+  if (linea?.tipo === 'ARTICULO') return aplicarPreciosArticulo(db, entrada)
   const [presupuesto] = await db.select({ tarifa: schema.presupuestos.tarifa }).from(schema.presupuestos)
     .where(eq(schema.presupuestos.id, entrada.presupuestoId)).limit(1)
   if (!presupuesto) return fallo('La línea no pertenece al presupuesto o no es un cerramiento')

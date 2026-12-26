@@ -5,6 +5,7 @@ import { useCallback, useRef } from 'react'
 import { avisosLegibles } from './avisos-legibles.ts'
 import { useEdicionLineaActiva } from './edicion-linea-activa.tsx'
 import { EditarArticulo } from './editar-articulo'
+import type { CargoPantalla } from './cargos-adicionales/filas-cargos.ts'
 import { ELEMENTOS_SUELTOS_CON_CARGO } from '../../_lib/articulos/elemento-suelto'
 import { BotonBorrarLinea } from './boton-borrar-linea.tsx'
 import { MiniaturaCerramiento } from './miniatura-cerramiento.tsx'
@@ -47,8 +48,9 @@ export interface PiezaDetalle {
 
 export function LineaPresupuesto({
   linea: l, presupuestoId, despiece, edicion, series, acabados, resultado, manoObra, editable, catalogoUniones,
-  cotasCatalogo, complementosCatalogo, precioColocacionDefecto = '30.00',
+  cotasCatalogo, complementosCatalogo, precioColocacionDefecto = '30.00', cargos = [],
 }: {
+  cargos?: CargoPantalla[]
   editable: boolean
   linea: LineaDetalle
   resultado: ResultadoCerramientoV1 | null
@@ -151,9 +153,10 @@ export function LineaPresupuesto({
       {editando && esArticuloEditable && <tr><td colSpan={12} className={`${styles.editorCell} p-3`}>
         <EditarArticulo presupuestoId={presupuestoId} lineaId={l.id} cantidad={l.cantidad}
           referencia={l.referencia} onCancelar={cerrarEditor}
+          cargos={l.articuloCodigo && ELEMENTOS_SUELTOS_CON_CARGO.includes(l.articuloCodigo) && !l.pvpManual ? { iniciales: cargos, acabados, precioGuardado: l.precioUnitario,
+            elemento: { codigo: l.articuloCodigo, acabadoCodigo: l.acabadoArticuloCodigo, anchoMm: l.anchoMm, altoMm: l.altoMm } } : undefined}
           pendientePrecio={!l.valoracionCompleta && l.precioUnitario === null && l.total === null}
-          revalorable={!l.valoracionCompleta && l.precioUnitario === null && l.total === null &&
-            Boolean(l.articuloCodigo && ELEMENTOS_SUELTOS_CON_CARGO.includes(l.articuloCodigo))} />
+          revalorable={!l.valoracionCompleta && l.precioUnitario === null && l.total === null && l.articuloCodigo !== null} />
       </td></tr>}
       {despiece.length > 0 && (
         <tr className="border-b" style={{ borderColor: 'var(--al-border)' }}>

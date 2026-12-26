@@ -10,6 +10,7 @@ import { esResultadoCerramiento, type ResultadoCerramientoV1 } from '@aluminior/
 import { and, asc, eq, inArray } from 'drizzle-orm'
 import { schema } from '@aluminior/db'
 import type { ClienteEscritura } from '../cliente-db.ts'
+import { leerCargos, type CargoGuardado } from '../cargos-adicionales/index.ts'
 import type { CodigosLinea, LineaOrigen, TipoLinea } from './plan-copia.ts'
 
 export interface LineaConSatelites {
@@ -21,6 +22,7 @@ export interface LineaConSatelites {
   readonly acristalamiento: readonly (typeof schema.lineasAcristalamiento.$inferSelect)[]
   readonly opcionesHerraje: readonly (typeof schema.lineasOpcionesHerraje.$inferSelect)[]
   readonly manoObra: readonly (typeof schema.lineasManoObra.$inferSelect)[]
+  readonly cargos: readonly CargoGuardado[]
 }
 
 export interface DocumentoOrigen {
@@ -138,6 +140,7 @@ export async function leerDocumentoOrigen(
   const acrisPorLinea = porLinea(acristalamiento)
   const opcionesPorLinea = porLinea(opciones)
   const manoObraPorLinea = porLinea(manoObra)
+  const cargosPorLinea = porLinea(await leerCargos(cliente, ids))
 
   const resultadosPorLinea = new Map(resultados.map(fila => {
     if (!esResultadoCerramiento(fila.resultado) || fila.version !== fila.resultado.version)
@@ -159,6 +162,7 @@ export async function leerDocumentoOrigen(
       acristalamiento: ranuras,
       opcionesHerraje: opcionesPorLinea.get(linea.id) ?? [],
       manoObra: manoObraPorLinea.get(linea.id) ?? [],
+      cargos: cargosPorLinea.get(linea.id) ?? [],
     }
   })
 

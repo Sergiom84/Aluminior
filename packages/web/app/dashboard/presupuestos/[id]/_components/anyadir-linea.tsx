@@ -172,7 +172,7 @@ export function AnyadirLinea({
 
       <fieldset disabled={tipo !== 'ARTICULO'} hidden={tipo !== 'ARTICULO'}
         style={tipo !== 'ARTICULO' ? { display: 'none' } : { border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-        <CamposArticulo key={edicion} err={tipo === 'ARTICULO' ? err : {}} acabados={acabados} />
+        <CamposArticulo key={edicion} err={tipo === 'ARTICULO' ? err : {}} acabados={acabados} presupuestoId={presupuestoId} />
       </fieldset>
 
       <div className={`${styles.formActions} mt-4`}>

@@ -248,7 +248,7 @@ Recorrido: presupuesto, pedido, albarán y factura, con las fechas de Productor 
 | 260227, `COM005` 1.760 × 1.825 | 462,09 | 270,27 por cálculo y **191,82 tecleados** en `Cargo VARIOS`: 150,00 que también se teclearon en Productor y 41,82 de la guía `GM653`, que Productor calcula |
 | 260227, `VARIOS` (motor) | 150,00 | PVP manual, también en Productor |
 
-**Límite hallado:** Aluminior no valora como artículo suelto un perfil por metros (`GM653`, `VS`, 2 × 1.550 mm). La línea queda «sin valorar» e impide crear el pedido; no cuenta como 0 €. No se ha corregido: es valoración, no pedido. Comprobado después: en Productor esa guía es un cargo adicional de la persiana, no un artículo suelto; se resuelve en la tarea T10 del [relevo](../RELEVO-CODEX-2026-12-23.md).
+**Límite hallado:** Aluminior no valora como artículo suelto un perfil por metros (`GM653`, `VS`, 2 × 1.550 mm). La línea queda «sin valorar» e impide crear el pedido; no cuenta como 0 €. No se ha corregido: es valoración, no pedido. Comprobado después: en Productor esa guía es un cargo adicional de la persiana, no un artículo suelto; resuelto en local el 26/12/2026 en la tarea T10 del [relevo](../RELEVO-CODEX-2026-12-23.md): la persiana da 462,09 € con la guía por cálculo.
 
 **Diferencias que no son de importe:** la numeración es la local; la fecha del presupuesto en la nota de origen es la del día del ensayo, porque la interfaz no permite elegirla; y la descripción de `COM005` es la del catálogo, no el texto escrito en Productor.
 

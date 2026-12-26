@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { compararDecimal, signoDecimal, type Decimal } from '@aluminior/core/precios'
+import { campoCargos } from '../cargos-adicionales/esquema.ts'
 
 /**
  * Validación de entrada del alta de línea.
@@ -126,6 +127,8 @@ export const esquemaLinea = z.object({
   cargoVarios: decimalTecleado('Cargo VARIOS', {
     maximo: String(MAXIMO_NUMERIC_10_2), porDefecto: '0',
   }).optional().transform((v) => (!v || signoDecimal(v) === 0 ? null : v)).optional(),
+  /** Tabla `Cargos Adic.` de la persiana o mosquitera suelta, en JSON. */
+  cargosAdicionales: campoCargos.optional(),
   anchoMm: z.coerce.number().min(0).max(MAXIMO_INT4).optional(),
   altoMm: z.coerce.number().min(0).max(MAXIMO_INT4).optional(),
   acabadoCodigo: z.string().trim().optional().transform((v) => v || null),
@@ -157,6 +160,8 @@ export const esquemaAltaLinea = esquemaLinea.extend({
   const varios = d.tipo === 'ARTICULO' && d.codigo === 'VARIOS'
   if (d.conceptoVarios && !varios)
     ctx.addIssue({ code: 'custom', path: ['conceptoVarios'], message: 'El concepto libre solo se admite en VARIOS' })
+  if (d.precioUnitarioManual && (d.cargoVarios || d.cargosAdicionales?.length))
+    ctx.addIssue({ code: 'custom', path: ['precioUnitarioManual'], message: 'El PVP manual sustituye a los cargos: quita uno de los dos' })
   if (d.cantidad !== 0) return
   if (!varios || !d.conceptoVarios || d.precioUnitarioManual || d.cargoVarios || d.anchoMm || d.altoMm)
     ctx.addIssue({ code: 'custom', path: ['cantidad'], message: varios

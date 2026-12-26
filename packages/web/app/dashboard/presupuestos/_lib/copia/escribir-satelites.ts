@@ -54,6 +54,11 @@ export async function escribirSatelites(
       entrada.opcionesHerraje.map(({ lineaId: _linea, ...opcion }) => ({ ...opcion, lineaId })),
     )
   }
+  if (entrada.cargos.length) {
+    await cliente.insert(schema.lineasCargos).values(
+      entrada.cargos.map(({ id: _id, lineaId: _linea, ...cargo }) => ({ ...cargo, lineaId })),
+    )
+  }
   if (entrada.manoObra.length) {
     await cliente.insert(schema.lineasManoObra).values(
       entrada.manoObra.map(({ id: _id, lineaId: _linea, ...concepto }) => ({ ...concepto, lineaId })),

@@ -6,6 +6,7 @@ import {
 } from '@aluminior/core/precios'
 import { leerPrecioTablaArticulo } from '../precios-tabla/index.ts'
 import { minutosElementoSuelto } from './elemento-suelto.ts'
+import { acabadoTarifable, sinRegla, textoSinPrecio, textoSinRegla, type Falta } from './falta-precio.ts'
 import type { ClienteEscritura as Db } from '../cliente-db.ts'
 
 export interface FilaPrecioArticulo {
@@ -112,6 +113,8 @@ export type ValoracionArticulo =
       acabadoAplicado: string | null
       /** Mosquitera o persiana suelta: su precio lleva la comisión del presupuesto. */
       conComision?: true
+      /** Presente solo si no hay precio: qué falta y si un PVP lo resuelve. */
+      falta?: Falta
     }
 
 /** Lee todas las candidatas de la tarifa y delega la decisión a una regla pura. */
@@ -152,6 +155,7 @@ export async function valorarArticulo(
         ? `Importe incompleto: el artículo ${articulo.tipoMetraje} necesita medidas para calcular el metraje.`
         : `Importe incompleto: la valoración del artículo ${articulo.tipoMetraje} por metraje no está disponible.`,
       acabadoAplicado: null,
+      falta: sinRegla(superficieAdmitida ? 'faltan medidas' : textoSinRegla(articulo.tipoMetraje)),
     }
   }
 
@@ -174,6 +178,7 @@ export async function valorarArticulo(
       aviso: compatible ? null : `Importe incompleto: ${articulo.tipoMetraje === 'UD'
         ? resultado.motivo : 'la unidad de medida del artículo no admite esta valoración por tabla'}.`,
       acabadoAplicado: compatible ? entrada.acabadoCodigo : null,
+      ...(compatible ? {} : { falta: sinRegla('sin precio en su tabla de medidas') }),
     }
   }
 
@@ -188,21 +193,25 @@ export async function valorarArticulo(
     ))
 
   const resuelta = resolverPrecioArticulo(filas, entrada.acabadoCodigo, entrada.tarifa)
+  const metraje = superficieAdmitida ? metrajeSuperficie(entrada.anchoMm!, entrada.altoMm!, {
+    multiploAnchoCm: Number(articulo.metrajeMultiploAncho ?? 0),
+    multiploLargoCm: Number(articulo.metrajeMultiploLargo ?? 0),
+    minimo: articulo.metrajeMinimo,
+  }) : '1'
   if (resuelta.precio === null) {
+    const acabado = acabadoTarifable(filas, entrada.acabadoCodigo)
     return {
       ok: true,
       descripcion: articulo.descripcion,
       precioUnitario: null,
       aviso: resuelta.aviso,
       acabadoAplicado: null,
+      falta: acabado === null ? sinRegla('sin un precio único para su acabado') : {
+        motivo: textoSinPrecio(acabado), tarifable: true,
+        pieza: { articulo: entrada.codigo, descripcion: articulo.descripcion, acabado, tipoMetraje: articulo.tipoMetraje, metraje } },
     }
   }
   if (superficieAdmitida) {
-    const metraje = metrajeSuperficie(entrada.anchoMm!, entrada.altoMm!, {
-      multiploAnchoCm: Number(articulo.metrajeMultiploAncho ?? 0),
-      multiploLargoCm: Number(articulo.metrajeMultiploLargo ?? 0),
-      minimo: articulo.metrajeMinimo,
-    })
     const material = multiplicarDecimal(metraje, resuelta.precio, 2)
     const montaje = minutosMontaje ? await importeMontaje(db, minutosMontaje, entrada.tarifa) : '0'
     return {
@@ -213,6 +222,7 @@ export async function valorarArticulo(
         ? `Importe incompleto: la mano de obra ${ARTICULO_MANO_OBRA_COMPACTO} no tiene precio en la tarifa ${entrada.tarifa}.` : null,
       acabadoAplicado: montaje === null ? null : resuelta.acabadoAplicado,
       conComision: true,
+      ...(montaje === null ? { falta: sinRegla('sin precio de montaje') } : {}),
     }
   }
   return {

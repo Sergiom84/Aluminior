@@ -2,8 +2,10 @@ import { z } from 'zod'
 import { eq } from 'drizzle-orm'
 import { crearDb, schema } from '@aluminior/db'
 import { esquemaLinea } from './esquema-linea.ts'
-import { valorarArticulo } from '../articulos/valorar-articulo.ts'
-import { precioLineaArticulo } from '../articulos/elemento-suelto.ts'
+import { precioSuelto } from '../articulos/precio-suelto.ts'
+import { ELEMENTOS_SUELTOS_CON_CARGO } from '../articulos/elemento-suelto.ts'
+import type { CargoEntrada, FilaCargo } from '../cargos-adicionales/index.ts'
+import { cabeceraAdmitePrecio } from '../precios-manuales/articulo-suelto.ts'
 import { valorarEstructura } from '../estructuras/index.ts'
 import { guardarLinea, type OpcionHerrajeElegida, type PiezaDespiece,
   type RanuraAcristalamiento, type ValoresLinea } from './guardar-linea.ts'
@@ -12,8 +14,16 @@ import { altaCerramientoValorado } from '../cerramientos/alta-valorada.ts'
 import { comisionDeLineas } from '../gastos/index.ts'
 
 export type EntradaAltaLinea = z.infer<typeof esquemaLinea>
-export type ResultadoAltaLinea = { ok: true; id: string; mensaje?: string; incompleta?: boolean } |
+/** `pidePrecio`: la ficha abrirá el diálogo de precio, así que el aviso central sobra. */
+export type ResultadoAltaLinea = { ok: true; id: string; mensaje?: string; incompleta?: boolean; pidePrecio?: boolean } |
   { ok: false; errores: Record<string, string[]>; mensaje?: string }
+
+/** El `Cargo VARIOS` del catálogo de mosquiteras es un cargo más, con su precio tecleado. */
+function cargosDeAlta(d: EntradaAltaLinea): CargoEntrada[] {
+  const varios: CargoEntrada[] = d.cargoVarios ? [{ articuloCodigo: 'VARIOS', acabadoCodigo: null, cantidad: '1',
+    anchoMm: null, largoMm: null, precio: d.cargoVarios, respetarPrecio: true }] : []
+  return [...varios, ...(d.cargosAdicionales ?? [])]
+}
 
 export async function altaLinea(db: ReturnType<typeof crearDb>, d: EntradaAltaLinea,
   opcionesElegidas: string[] = [], catalogoUniones?: readonly UnionVisual[],
@@ -38,21 +48,17 @@ export async function altaLinea(db: ReturnType<typeof crearDb>, d: EntradaAltaLi
     let comisionPorc: string | null = null
     let comisionable = false
     let pvpManual = false
+    let cargos: FilaCargo[] = []
     if (d.tipo === 'ARTICULO') {
       // Los campos opcionales vacíos llegan como 0 por la coerción del esquema.
       // Una medida cero no identifica una pieza: se conserva como ausencia.
       anchoLinea = anchoLinea === 0 ? null : anchoLinea
       altoLinea = altoLinea === 0 ? null : altoLinea
-      const valoracion = await valorarArticulo(db, {
-        codigo: d.codigo,
-        tarifa: presupuesto.tarifa,
-        acabadoCodigo: d.acabadoCodigo,
-        anchoMm: anchoLinea,
-        altoMm: altoLinea,
-      })
-      if (!valoracion.ok) {
-        return { ok: false, errores: { codigo: [valoracion.error] } }
-      }
+      if (d.cargosAdicionales?.length && !ELEMENTOS_SUELTOS_CON_CARGO.includes(d.codigo))
+        return { ok: false, errores: { cargosAdicionales: ['Los cargos adicionales solo se admiten en persianas y mosquiteras sueltas'] } }
+      const valoracion = await precioSuelto(db, { presupuestoId: d.presupuestoId, tarifa: presupuesto.tarifa, codigo: d.codigo,
+        acabadoCodigo: d.acabadoCodigo, anchoMm: anchoLinea, altoMm: altoLinea, cargos: cargosDeAlta(d) })
+      if (!valoracion.ok) return { ok: false, errores: { [valoracion.campo]: [valoracion.error] } }
       descripcion = d.codigo === 'VARIOS' && d.conceptoVarios ? d.conceptoVarios : valoracion.descripcion
       if (d.codigo === 'VARIOS' && d.cantidad === 0 && d.conceptoVarios) {
         precioUnitario = 0
@@ -62,12 +68,12 @@ export async function altaLinea(db: ReturnType<typeof crearDb>, d: EntradaAltaLi
         aviso = null
         pvpManual = true
       } else {
-        if (valoracion.conComision) {
-          comisionPorc = await comisionDeLineas(db, d.presupuestoId)
+        if (valoracion.comisionPorc !== undefined) {
+          comisionPorc = valoracion.comisionPorc
           comisionable = true
         }
-        precioUnitario = valoracion.precioUnitario === null ? null : Number(precioLineaArticulo({
-          precio: valoracion.precioUnitario, cargo: d.cargoVarios ?? null, comision: comisionPorc }))
+        cargos = valoracion.filas
+        precioUnitario = valoracion.precio === null ? null : Number(valoracion.precio)
         aviso = valoracion.aviso
       }
     } else {
@@ -142,7 +148,8 @@ export async function altaLinea(db: ReturnType<typeof crearDb>, d: EntradaAltaLi
               opcionesHerraje,
             },
           }
-        : { tipo: 'ARTICULO', valores, ...(comisionable ? { comisionPorc } : {}) })
+        : { tipo: 'ARTICULO', valores, cargos, ...(comisionable ? { comisionPorc } : {}) })
 
-    return { ok: true, id: d.presupuestoId, mensaje: aviso ?? undefined, ...(precioUnitario === null ? { incompleta: true } : {}) }
+    return { ok: true, id: d.presupuestoId, mensaje: aviso ?? undefined, ...(precioUnitario === null ? { incompleta: true,
+      ...(d.tipo === 'ARTICULO' && cabeceraAdmitePrecio(presupuesto) ? { pidePrecio: true } : {}) } : {}) }
 }

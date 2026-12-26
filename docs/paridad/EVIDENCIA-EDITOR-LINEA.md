@@ -127,15 +127,22 @@ guías y el catálogo de tapajuntas, registros y premarcos.
 
 **En Aluminior**
 
-- Nada en db ni web. core (nuevo): `precios/cargos-adicionales.ts` —
-  `metrajeCargo`, `valorarCargo`, `totalCargos`, `precioCargoTrasRecalculo`.
+- Desde el 26/12/2026, tabla `Cargos Adic.` en persianas y mosquiteras sueltas,
+  en alta y edición, guardada en `lineas_cargos`. Regla en core,
+  `precios/cargos-adicionales.ts`. En ventanas y conjuntos sigue desactivada.
+
+**Resuelto con datos (copia del 23/12/2026)**
+
+- `Total Cargos` se suma al precio por unidad de la línea, no al total: en `nDoc`
+  938, dos `PSM001` con un cargo de 40,00 dan 159,07 por unidad y 318,14.
+- El precio de un cargo por metros es el de la tarifa para el acabado del cargo,
+  que puede no ser el de la persiana: `COM005` en `UNI` con guía `GM653` en `VS`.
 
 **Hipótesis**
 
 - Metraje M2, mínimos y múltiplos en cargos (sin muestra): se devuelve
   incompleto.
-- Cómo suma `Total Cargos` al precio de la línea y qué hacen `Tipo C.`,
-  `Manufactura`, `Forzar cargo aparte` y `Es cantidad total`.
+- Qué hacen `Tipo C.`, `Manufactura`, `Forzar cargo aparte` y `Es cantidad total`.
 - Semántica de ancho/alto frente a `Largo/Ancho` del CSV.
 
 ## 3. `Acristalamiento`

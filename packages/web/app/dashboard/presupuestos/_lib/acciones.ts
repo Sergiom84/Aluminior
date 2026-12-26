@@ -28,7 +28,7 @@ import { opcionesHerrajeDe as opcionesDeHerrajeOfrecidas, type GrupoOpcionesHerr
 import { asegurarCatalogoDiseno, necesitaCatalogoDiseno } from './catalogo-diseno/index.ts'
 
 export type Estado =
-  | { ok: true; id: string; mensaje?: string; incompleta?: boolean }
+  | { ok: true; id: string; mensaje?: string; incompleta?: boolean; pidePrecio?: boolean }
   | { ok: false; errores: Record<string, string[]>; mensaje?: string }
   | null
 
