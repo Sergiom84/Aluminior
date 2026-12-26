@@ -289,4 +289,5 @@ un bloque, así que cambian los anchos de pieza y un compacto puesto en una piez
 - Los cargos no tienen coste: el coste de materiales de la línea no los incluye y las hojas marcan «Coste
   incompleto» en su artículo.
 - Visto, anterior a este cambio y sin tocar: un conjunto con unión `U` no tiene hojas de producción («Material
-  incompleto: union-1»), porque esa unión no tiene piezas. Es la T12 del [relevo](../RELEVO-CODEX-2026-12-23.md).
+  incompleto: union-1»), porque esa unión no tiene piezas. Corregido después en local: T12 del
+  [relevo](../RELEVO-CODEX-2026-12-23.md).

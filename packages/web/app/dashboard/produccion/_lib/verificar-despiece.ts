@@ -1,5 +1,5 @@
-import { contornoCerramiento, despieceDeCargos, esResultadoCerramiento, ID_TAPAJUNTAS_CONJUNTO,
-  medidasCerramiento } from '@aluminior/core/estructuras'
+import { contornoCerramiento, despieceDeCargos, esOrigenSinMaterial, esResultadoCerramiento,
+  ID_TAPAJUNTAS_CONJUNTO, medidasCerramiento } from '@aluminior/core/estructuras'
 import { compararDecimal } from '@aluminior/core/precios'
 import type { DatosProduccion, IncidenciaProduccion, PiezaProduccionValidada } from './tipos.ts'
 import { etiquetaLineaProduccion } from './identidad-linea'
@@ -29,6 +29,7 @@ export function verificarDespiece(datos: DatosProduccion) {
       o: r.origenes.find(o => o.origen.tipo === 'MODULO' && o.origen.id === c.moduloId)! }))
     const esperado = [...r.origenes.flatMap(o => o.piezas.map(p => ({ o, p, cargo: null as number | null }))), ...cargos]
     for (const o of r.origenes) {
+      if (esOrigenSinMaterial(o)) continue
       if (!o.piezas.length || !o.reglaMaterial || o.diagnosticos.some(d => d.bloqueante && d.ambito === 'FABRICACION'))
         anotar(`Material incompleto: ${o.origen.id}`)
     }
