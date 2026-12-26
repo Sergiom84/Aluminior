@@ -18,3 +18,33 @@
 .resumen div { display: flex; gap: .5rem; }
 .resumen dt { color: var(--al-text-muted); }
 .resumen dd { margin: 0; }
+
+/* Cabecera de la ficha de móvil; en la tabla, la descripción va bajo el artículo. */
+.tabla .ficha { display: none; }
+
+/* A lo ancho del móvil no cabe la tabla: cada cargo es una ficha con todos sus campos. */
+@media (max-width: 620px) {
+  .marco { overflow-x: visible; }
+  .tabla, .tabla tbody { display: block; min-width: 0; }
+  .tabla thead, .tabla .detalle { display: none; }
+  .tabla tr {
+    display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: .5rem; align-items: end;
+    padding: .625rem; margin-bottom: .5rem; border: 1px solid var(--al-border-strong); border-radius: .375rem;
+    background: var(--al-surface);
+  }
+  .tabla td { display: block; min-width: 0; padding: 0; border: 0; text-align: left; }
+  .tabla [data-etiqueta]::before { content: attr(data-etiqueta); display: block; font-family: var(--al-font); font-size: .75rem; color: var(--al-text-muted); }
+  .tabla input:not([type='checkbox']), .tabla select { min-width: 0; max-width: none; font-size: 1rem; }
+  .tabla .ficha { display: block; grid-area: 1 / 1 / 2 / 9; align-self: center; color: var(--al-text-muted); overflow-wrap: anywhere; }
+  .tabla .quitar { grid-area: 1 / 9 / 2 / 13; text-align: right; }
+  .tabla .articulo { grid-column: span 5; min-width: 0; align-self: start; }
+  .tabla .acabado { grid-column: span 7; align-self: start; }
+  .tabla .medida { grid-column: span 4; }
+  .tabla .precio { grid-area: 4 / 1 / 5 / 6; }
+  .tabla .respetar { grid-area: 4 / 6 / 5 / 13; display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: .5rem; min-height: 2.5rem; }
+  .tabla td.metraje { grid-area: 5 / 1 / 6 / 7; text-align: left; }
+  .tabla .total { grid-area: 5 / 7 / 6 / 13; font-weight: 600; text-align: right; }
+  .tabla td.metraje::before, .tabla td.total::before { display: inline; margin-right: .5rem; font-weight: 400; }
+  .tabla .metraje, .tabla .total { padding-top: .5rem; border-top: 1px solid var(--al-border); margin-right: -.5rem; }
+  .tabla .total { margin-right: 0; }
+}

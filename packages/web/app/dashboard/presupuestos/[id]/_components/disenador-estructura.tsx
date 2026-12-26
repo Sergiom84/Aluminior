@@ -3,25 +3,19 @@
 import React from 'react'
 import { useEffect, useRef, useState } from 'react'
 import {
-  admiteTipoUnion, ajustarCajonesColumna, altoColumnaCompactoMm, tieneTuboLateral, cambiarEstructuraModuloCerramiento, cambiarInvisibleModulo, crearConfiguracionCerramiento, crearConfiguracionSinDibujo, esModuloInvisible,
+  ajustarCajonesColumna, crearConfiguracionCerramiento, crearConfiguracionSinDibujo,
   eliminarElementoCerramiento, esConfiguracionCerramiento, insertarModuloEnAnclaje,
-  cargosDelConjunto, medidasCerramiento, moduloDesdePlantilla, plantillaDiseno, PLANTILLAS_DISENO, posicionesCerramiento,
-  unionConfigurada, seriesContiguasUnion, UNIONES_VISUALES, type UnionVisual,
+  cargosDelConjunto, medidasCerramiento, moduloDesdePlantilla, plantillaDiseno, PLANTILLAS_DISENO,
+  unionConfigurada, UNIONES_VISUALES,
   anclajeInferior, anclajeLateral, medidasPrimeraVentana, primerHueco, type AnclajeLibre, type ConfiguracionCerramiento,
-  type CotasCatalogoPorEstructura, type EstructuraSinDibujo, type MaterialesGenerales, type PlantillaDiseno,
+  type EstructuraSinDibujo, type PlantillaDiseno,
 } from '@aluminior/core/estructuras'
 import { LienzoCerramiento, type ParteSeleccionada } from './lienzo-cerramiento.tsx'
 import { useBorradoresCerramiento } from './use-borradores-cerramiento.ts'
-import { EditorUnion } from './editor-union.tsx'
-import { CatalogoInferior } from './disenador/catalogo-inferior.tsx'
-import { ListaElementos, entradasCerramiento, type Entrada } from './disenador/lista-elementos.tsx'
-import { PanelElemento } from './disenador/panel-elemento.tsx'
-import type { CatalogoComplementosDisenador } from './disenador/complementos-elemento.tsx'
-import type { AcabadoCatalogo } from './disenador/acabados-elemento.tsx'
+import { ListaElementos, type Entrada } from './disenador/lista-elementos.tsx'
 import { BarraDisenador, type VistaDisenador } from './disenador/barra-disenador.tsx'
-import { PanelCargos } from './disenador/panel-cargos.tsx'
-import { PanelTapajuntas } from './disenador/panel-tapajuntas.tsx'
-import { OpcionesCerramiento, siguienteUnionId, type PropsOpcionesCerramiento } from './disenador/opciones-cerramiento.tsx'
+import { PanelInferior, type CatalogosDisenador } from './disenador/panel-inferior.tsx'
+import { siguienteUnionId } from './disenador/opciones-cerramiento.tsx'
 import { useInsercionVentanas } from './disenador/use-insercion-ventanas.ts'
 import { LienzoVacio, LienzoConExtremos } from './disenador/lienzo-insercion.tsx'
 import { useMoverElemento } from './disenador/use-mover-elemento.ts'
@@ -51,7 +45,7 @@ export function DisenadorEstructura({
   catalogoUniones = UNIONES_VISUALES, cotasCatalogo = {}, complementosCatalogo, opcionesCatalogo, onElementoOpcionesChange,
   generales = { serieCodigo: null, vidrioCodigo: null }, acabados = [], onConfiguracionChange,
   onDimensionesChange, onValidezChange,
-}: {
+}: Partial<CatalogosDisenador> & {
   /** Da la tarifa con la que se consultan los cargos adicionales. */
   presupuestoId?: string
   codigo: string
@@ -63,20 +57,7 @@ export function DisenadorEstructura({
   onDimensionesChange: (anchoMm: number, altoMm: number) => void
   /** `motivo` explica por qué no se puede guardar todavía. */
   onValidezChange?: (valida: boolean, motivo: string | null) => void
-  series?: readonly string[]
-  /** Series que sirven a cada estructura; el elemento ofrece las de la suya. */
-  seriesPorEstructura?: Readonly<Record<string, readonly string[]>>
-  /** Panel de la familia Mosquiteras del catálogo, solo al dar de alta una línea. */
-  panelMosquiteras?: React.ReactNode
-  catalogoUniones?: readonly UnionVisual[]
-  cotasCatalogo?: CotasCatalogoPorEstructura
-  complementosCatalogo?: CatalogoComplementosDisenador
-  opcionesCatalogo?: PropsOpcionesCerramiento
   onElementoOpcionesChange?: (elemento: { serie: string; estructura: string } | null) => void
-  /** Materiales generales de la línea, para mostrar lo que heredan los elementos. */
-  generales?: MaterialesGenerales
-  /** Acabados del catálogo para el acabado propio de módulos y uniones. */
-  acabados?: readonly AcabadoCatalogo[]
 }) {
   const historial = useHistorialCerramiento(() => {
     if (configuracionInicial) return configuracionInicial
@@ -112,10 +93,8 @@ export function DisenadorEstructura({
   const insertando = arrastrada ?? preparada
   const historialLibre = !edicion.pendientes && !insertando
 
-  useEffect(() => {
-    const motivo = motivoSinGuardar(configuracion, edicion.borradores, catalogoUniones)
-    onValidezChange?.(motivo === null, motivo)
-  }, [configuracion, catalogoUniones, edicion.borradores, onValidezChange])
+  const motivo = motivoSinGuardar(configuracion, edicion.borradores, catalogoUniones)
+  useEffect(() => { onValidezChange?.(motivo === null, motivo) }, [motivo, onValidezChange])
   useEffect(() => {
     if (!configuracion) return
     const medidas = medidasCerramiento(configuracion)
@@ -289,61 +268,15 @@ export function DisenadorEstructura({
           onSeleccionar={seleccionarEntrada} />
       </aside>
 
-      <div className="al-designer-inferior">
-        {edicion.pendientes && <p role="status">Hay cambios pendientes de actualizar.</p>}
-        {vista === 'catalogo' || !configuracion
-          ? <CatalogoInferior preparada={preparada} onPreparar={setPreparada} onArrastre={setArrastrada}
-              onColocar={colocarLateral} onColocarSinDibujo={colocarSinDibujo} panelMosquiteras={panelMosquiteras} />
-          : vista === 'propiedades' && (modulo
-            ? <PanelElemento modulo={modulo} borrador={edicion.borradores.modulos[modulo.id] ?? {}}
-                cotasCatalogo={cotasCatalogo[modulo.estructuraCodigo] ?? []}
-                complementosCatalogo={complementosCatalogo} altoColumnaMm={altoColumnaCompactoMm(configuracion, modulo.id)}
-                tuboLateral={tieneTuboLateral(configuracion, modulo.id)}
-                generales={generales} series={seriesPorEstructura?.[modulo.estructuraCodigo] ?? series} acabados={acabados}
-                onActualizarTodos={configuracion.modulos.length > 1
-                  ? () => { setAviso(null); edicion.aplicarATodosLosElementos(modulo.id) }
-                  : null}
-                indice={entradasCerramiento(configuracion).find((e) => e.id === modulo.id)!.indice}
-                rect={posicionesCerramiento(configuracion).modulos.get(modulo.id)!}
-                pendiente={Boolean(edicion.borradores.modulos[modulo.id])} bloqueado={edicion.pendientes}
-                preparada={preparada} eliminable={configuracion.modulos.length > 1}
-                onChange={(cambios) => edicion.editarModulo(modulo.id, cambios)}
-                onQuitarComplemento={(campo) => edicion.quitarComplemento(modulo.id, campo)}
-                onActualizar={() => { setAviso(null); edicion.aplicar('modulos', modulo.id) }}
-                onDescartar={() => { setAviso(null); edicion.descartar('modulos', modulo.id) }}
-                onSustituir={() => preparada && setConfiguracion(
-                  cambiarEstructuraModuloCerramiento(configuracion, modulo.id, preparada))}
-                onEliminar={eliminacion.abrir} moviendo={mover.moviendo === modulo.id} movible={mover.movible(modulo.id)}
-                invisible={esModuloInvisible(modulo)}
-                materialesPropios={configuracion.modulos.length > 1 || Boolean(modulo.materiales)}
-                onInvisible={() => setConfiguracion(cambiarInvisibleModulo(configuracion, modulo.id, !esModuloInvisible(modulo)))}
-                onDisenoPropio={() => { setAviso(null); setEditandoDisenoId(modulo.id) }}
-                onMover={() => mover.moviendo === modulo.id ? mover.cancelar() : mover.iniciar(modulo.id)} />
-            : union && <div className="al-designer-union-editor">
-                <EditorUnion catalogoUniones={catalogoUniones} series={seriesContiguasUnion(configuracion, union, generales)} acabados={acabados}
-                  conTipo={admiteTipoUnion(configuracion, union.id)}
-                  union={{ ...union, ...edicion.borradores.uniones[union.id] }}
-                  indice={entradasCerramiento(configuracion).find((e) => e.id === union.id)!.indice}
-                  pendiente={Boolean(edicion.borradores.uniones[union.id])}
-                  onSiguienteUnion={configuracion.uniones.length > 1 ? seleccionarSiguienteUnion : null}
-                  onChange={(cambios) => edicion.editarUnion(union.id, cambios)}
-                  onActualizar={() => edicion.aplicar('uniones', union.id)}
-                  onActualizarTodas={configuracion.uniones.length > 1 ? () => edicion.aplicarATodasLasUniones(union.id) : null}
-                  onDescartar={() => edicion.descartar('uniones', union.id)} />
-              </div>)}
-        {configuracion && modulo && vista === 'cargos' && (
-          <PanelCargos key={modulo.id} presupuestoId={presupuestoId} configuracion={configuracion} modulo={modulo} acabados={acabados}
-            onEditar={historial.editar} onCompletar={historial.completar} />
-        )}
-        {configuracion && vista === 'tapajuntas' && (
-          <PanelTapajuntas configuracion={configuracion} modelos={complementosCatalogo?.tapajuntas ?? []}
-            onCambiar={setConfiguracion} />
-        )}
-        {configuracion && moduloOpciones && (
-          <OpcionesCerramiento vista={vista} serie={serieOpciones}
-            estructuraCodigo={estructuraOpciones} {...opcionesCatalogo} />
-        )}
-      </div>
+      <PanelInferior presupuestoId={presupuestoId} motivo={edicion.pendientes ? motivo : null} configuracion={configuracion}
+        vista={vista} modulo={modulo} union={union} edicion={edicion} historial={historial} mover={mover}
+        catalogos={{ series, seriesPorEstructura, panelMosquiteras, catalogoUniones, cotasCatalogo, complementosCatalogo,
+          opcionesCatalogo, generales, acabados }}
+        opciones={moduloOpciones && { serie: serieOpciones, estructura: estructuraOpciones }}
+        preparada={preparada} onPreparar={setPreparada} onArrastre={setArrastrada}
+        onColocar={colocarLateral} onColocarSinDibujo={colocarSinDibujo} onConfiguracion={setConfiguracion}
+        onLimpiarAviso={() => setAviso(null)} onEliminar={eliminacion.abrir} onDisenoPropio={setEditandoDisenoId}
+        onSiguienteUnion={seleccionarSiguienteUnion} />
       {eliminacion.dialogo}
       {textoAviso && <AvisoCentral titulo="Revisa el cerramiento" mensajes={[textoAviso]}
         onCerrar={() => { setAviso(null); edicion.limpiarError() }} />}

@@ -209,3 +209,34 @@ cantidades mayores de 1 donde redondear por pieza y por línea den céntimos dis
 
 **Propuesta:** 1) sueltos por metro y m², hecho; 2) cargos por m², con mínimo o múltiplo, hecho;
 3) `Cargos Adic.` en ventanas y conjuntos, hecho; 4) céntimo de B6, anotado y sin imitar. En B7, mantener «sin valorar».
+
+## 9. Segundo ensayo: cargos en conjuntos (T11, punto 1) — PREPARADO, SIN EJECUTAR
+
+Preparado el 26/12/2026. **No empezar sin el paso de Sergio.** Valen los límites de §1, el manejo de §2 y la
+extracción de §5. Sergio abre Productor en la 0017 y teclea la contraseña. A las 20:18 del 26/12, Productor
+estaba cerrado y `EMP0017\aluminio.mdb` era la base repuesta (270 MB), sin `aluminio.ldb`.
+
+**Presupuesto nuevo**, obra `T11 CONJUNTO`: tarifa 1, forma de pago `01`, sin cliente real, comisión, descuento y
+despunte a 0. No tocar 260509, 260510 ni 260511.
+
+**Base de cada línea:** dos `C2` de 1.200 × 1.200, una al lado de la otra, unión `U`, serie `GMC400`, vidrio `VCG4`,
+acabado `L`, 1 ud. Es el conjunto del 260005 de Aluminior, que lleva la unión en `Interior`: anotar cuál propone
+Productor y usar `Interior`. Elemento 0 con `GM653`, `L`, 2 ud., alto 1.550; elemento 1 con `PAN16`, `L`, 1 ud., 800 × 2.000.
+
+| Caso | Qué se hace, una línea por caso | Aluminior hoy | Qué se anota |
+|---|---|---|---|
+| D0 | Conjunto sin cargos (control) | 419,86 € (2 × 209,93) | Precio y medidas de cada pieza |
+| D1 | Conjunto con los dos cargos | 555,29 € | `Total Cargos` de cada elemento, si hay total del conjunto, precio y total |
+| D2 | D1 y `Actualizar a todos` desde el elemento 0 | No copia los cargos: 555,29 € | Cargos de cada elemento después |
+| D3 | D1 y cambiar el elemento 1 de `C2` a `C3` | Conserva `PAN16` | Si `PAN16` sigue y con qué total |
+| D4 | D1 y dejar el elemento 1 como hueco | Suma también el cargo del hueco | Si `PAN16` sigue y si suma |
+| D5 | D1 con PVP manual 500,00 | 500,00 €: final, conserva los cargos sin sumarlos | Precio, `Total Cargos` y total |
+| D6 | D1: descripción, vista previa del impreso y lista de material | El cargo no sale en ninguno | Dónde sale y con qué texto |
+
+- Si D0 no da 419,86 €, parar: la diferencia no es de los cargos.
+- D2 a D5 cambian una sola cosa sobre D1. Si Productor no permite una acción, anotar el aviso literal y seguir.
+- En D6, solo mirar en pantalla. No emitir ni pasar a pedido; si la lista de material exige grabar un pedido, saltarla y decirlo.
+- Al acabar: grabar, cerrar, reabrir y comparar. Después, copia de la base a `output/ensayo-t11-0017/` y lectura de
+  `VCargosAd` con `nLinEstr`, que dice de qué elemento cuelga cada cargo.
+
+**Se cierra** con la tabla de resultados aquí y cada decisión propia de la segunda parte confirmada o corregida.

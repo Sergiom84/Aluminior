@@ -11,7 +11,8 @@ export const conFicha = <T extends CargoPantalla>(fila: T, ficha: Extract<FichaC
   ...fila, descripcion: ficha.descripcion, tipoMetraje: ficha.tipoMetraje, regla: ficha.regla,
   precio: fila.respetarPrecio ? fila.precio : ficha.precio === null ? '' : String(Number(ficha.precio)) })
 
-/** Tabla de `Cargos Adic.`, común a los artículos sueltos y a los elementos de un cerramiento. No guarda estado. */
+/** Tabla de `Cargos Adic.`, común a los artículos sueltos y a los elementos de un cerramiento. No guarda estado.
+ * En pantallas estrechas cada fila es una ficha (`cargos.module.css`), con el nombre de cada columna en `data-etiqueta`. */
 export function FilasCargo({ filas, acabados, onCambiar, onConsultar, onQuitar }: {
   filas: readonly FilaCargos[]
   acabados: readonly { codigo: string; descripcion: string }[]
@@ -29,11 +30,12 @@ export function FilasCargo({ filas, acabados, onCambiar, onConsultar, onQuitar }
       <tbody>{filas.map((f, indice) => {
         const calculo = calcularFila(f)
         const nombre = (campo: string) => `${campo}, cargo ${indice + 1}`
-        const cifra = (campo: 'cantidad' | 'anchoMm' | 'largoMm', etiqueta: string) => <td>
+        const cifra = (campo: 'cantidad' | 'anchoMm' | 'largoMm', etiqueta: string) => <td data-etiqueta={etiqueta} className={estilos.medida}>
           <input type="number" min={0} step="0.01" className="cifra" aria-label={nombre(etiqueta)} value={f[campo]}
             onChange={e => onCambiar(f.clave, { [campo]: e.target.value })} /></td>
         return <tr key={f.clave}>
-          <td className={estilos.articulo}>
+          <td className={estilos.ficha}>Cargo {indice + 1}{f.descripcion && ` · ${f.descripcion}`}</td>
+          <td data-etiqueta="Artículo" className={estilos.articulo}>
             <input data-cargo={f.clave} aria-label={nombre('Artículo')} value={f.articuloCodigo} maxLength={40}
               aria-invalid={f.aviso ? true : undefined} autoComplete="off" spellCheck={false}
               onChange={e => onCambiar(f.clave, { articuloCodigo: e.target.value.toUpperCase(), tipoMetraje: '', descripcion: '' })}
@@ -42,7 +44,7 @@ export function FilasCargo({ filas, acabados, onCambiar, onConsultar, onQuitar }
             {f.descripcion && <span className={estilos.detalle}>{f.descripcion}</span>}
             {f.aviso && <span role="alert" className={estilos.aviso}>{f.aviso}</span>}
           </td>
-          <td><select aria-label={nombre('Acabado')} value={f.acabadoCodigo} onChange={e => {
+          <td data-etiqueta="Acabado" className={estilos.acabado}><select aria-label={nombre('Acabado')} value={f.acabadoCodigo} onChange={e => {
             onCambiar(f.clave, { acabadoCodigo: e.target.value })
             onConsultar({ ...f, acabadoCodigo: e.target.value })
           }}>
@@ -50,17 +52,17 @@ export function FilasCargo({ filas, acabados, onCambiar, onConsultar, onQuitar }
             {acabados.map(a => <option key={a.codigo} value={a.codigo}>{a.codigo} · {a.descripcion}</option>)}
           </select></td>
           {cifra('cantidad', 'Cdad.')}{cifra('anchoMm', 'Ancho (mm)')}{cifra('largoMm', 'Alto (mm)')}
-          <td className={`cifra ${estilos.num}`}>{calculo.metraje === null ? '—'
+          <td data-etiqueta="Metraje" className={`cifra ${estilos.num} ${estilos.metraje}`}>{calculo.metraje === null ? '—'
             : `${Number(calculo.metraje).toLocaleString('es-ES', { minimumFractionDigits: 3 })} ${UNIDAD[f.tipoMetraje] ?? ''}`}</td>
-          <td><input type="number" min={0} step="0.0001" className="cifra" aria-label={nombre('Precio')} value={f.precio}
+          <td data-etiqueta="Precio" className={estilos.precio}><input type="number" min={0} step="0.0001" className="cifra" aria-label={nombre('Precio')} value={f.precio}
             onChange={e => onCambiar(f.clave, { precio: e.target.value, respetarPrecio: e.target.value !== '' })} /></td>
-          <td className={estilos.num}><input type="checkbox" aria-label={nombre('Respetar PVP')} checked={f.respetarPrecio}
+          <td data-etiqueta="Respetar PVP" className={`${estilos.num} ${estilos.respetar}`}><input type="checkbox" aria-label={nombre('Respetar PVP')} checked={f.respetarPrecio}
             onChange={e => {
               onCambiar(f.clave, { respetarPrecio: e.target.checked })
               if (!e.target.checked) onConsultar({ ...f, respetarPrecio: false })
             }} /></td>
-          <td className={`cifra ${estilos.num}`}>{f.tipoMetraje ? importe(calculo.total) : '—'}</td>
-          <td><button type="button" className="al-command" aria-label={`Quitar cargo ${indice + 1}`}
+          <td data-etiqueta="Total" className={`cifra ${estilos.num} ${estilos.total}`}>{f.tipoMetraje ? importe(calculo.total) : '—'}</td>
+          <td className={estilos.quitar}><button type="button" className="al-command" aria-label={`Quitar cargo ${indice + 1}`}
             onClick={() => onQuitar(f.clave)}>Quitar</button></td>
         </tr>
       })}</tbody>

@@ -25,5 +25,13 @@ describe('tabla de cargos adicionales', () => {
     expect(html).toContain('sin valorar')
     expect(html).not.toContain('0,00')
   })
+  it('cada campo lleva su nombre para la ficha de móvil, sin perder ninguno', () => {
+    const html = pintar([{ ...guia, descripcion: 'GUIA COMPACTO' }, guia])
+    const primera = html.slice(html.indexOf('<tbody>'), html.indexOf('</tr>', html.indexOf('<tbody>')))
+    expect([...primera.matchAll(/data-etiqueta="([^"]*)"/g)].map(m => m[1])).toEqual(
+      ['Artículo', 'Acabado', 'Cdad.', 'Ancho (mm)', 'Alto (mm)', 'Metraje', 'Precio', 'Respetar PVP', 'Total'])
+    expect(primera).toMatch(/<td class="[^"]*">Cargo 1 · GUIA COMPACTO<\/td>/)
+    expect(html).toMatch(/>Cargo 2<\/td>/)
+  })
   it('enseña el error del servidor', () => expect(pintar([guia], ['Cargo 1. Falta el precio'])).toContain('role="alert"'))
 })
