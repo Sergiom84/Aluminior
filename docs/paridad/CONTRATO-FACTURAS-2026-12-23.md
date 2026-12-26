@@ -1,6 +1,6 @@
 # Contrato de facturas: origen, numeración y anticipos
 
-23/12/2026 · **Aprobado por Sergio el 23/12/2026**, con el albarán como documento propio. **F1 y F2 hechas y publicadas** (apartados 10 y 11); **F3 hecha en local el 26/12/2026, sin commit ni publicar** (apartado 12). La siguiente es F4. Tarea T2 del [relevo](../RELEVO-CODEX-2026-12-23.md).
+23/12/2026 · **Aprobado por Sergio el 23/12/2026**, con el albarán como documento propio. **F1 y F2 hechas y publicadas** (apartados 10 y 11); **F3 hecha en local el 26/12/2026, con commit local (`e6f468b`) y sin publicar** (apartado 12). La siguiente es F4. Tarea T2 del [relevo](../RELEVO-CODEX-2026-12-23.md).
 
 Fuente: copia de la 0016 del 23/12, en solo lectura: 233 facturas de 2026, 182 albaranes, 13 pedidos, 693 presupuestos, 120 apuntes de cobro a cuenta y 233 vencimientos. Además, el manual de Productor (5.3.2 a 5.3.5). No se ha emitido ni modificado ningún documento.
 
@@ -226,7 +226,7 @@ Las dos con RLS y sin acceso para `anon` ni `authenticated`. La migración crea 
 
 ## 12. F3: pedido entre presupuesto y albarán, 26/12/2026
 
-**Esquema aprobado por Sergio. Hecha en local, rama `f3-pedidos`, sin commit ni publicar; la `0043` no está en Supabase.**
+**Esquema aprobado por Sergio. Hecha en local, rama `f3-pedidos`, commit `e6f468b`, sin publicar; la `0043` no está en Supabase.**
 
 ### Resultado: 260227 y 260228, desde la interfaz
 
@@ -248,7 +248,7 @@ Recorrido: presupuesto, pedido, albarán y factura, con las fechas de Productor 
 | 260227, `COM005` 1.760 × 1.825 | 462,09 | 270,27 por cálculo y **191,82 tecleados** en `Cargo VARIOS`: 150,00 que también se teclearon en Productor y 41,82 de la guía `GM653`, que Productor calcula |
 | 260227, `VARIOS` (motor) | 150,00 | PVP manual, también en Productor |
 
-**Límite hallado:** Aluminior no valora como artículo suelto un perfil por metros (`GM653`, `VS`, 2 × 1.550 mm). La línea queda «sin valorar» e impide crear el pedido; no cuenta como 0 €. No se ha corregido: es valoración, no pedido.
+**Límite hallado:** Aluminior no valora como artículo suelto un perfil por metros (`GM653`, `VS`, 2 × 1.550 mm). La línea queda «sin valorar» e impide crear el pedido; no cuenta como 0 €. No se ha corregido: es valoración, no pedido. Comprobado después: en Productor esa guía es un cargo adicional de la persiana, no un artículo suelto; se resuelve en la tarea T10 del [relevo](../RELEVO-CODEX-2026-12-23.md).
 
 **Diferencias que no son de importe:** la numeración es la local; la fecha del presupuesto en la nota de origen es la del día del ensayo, porque la interfaz no permite elegirla; y la descripción de `COM005` es la del catálogo, no el texto escrito en Productor.
 

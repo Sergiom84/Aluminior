@@ -34,7 +34,7 @@ También están hechos: puertas en `Diseño específico`, PVP manual al editar, 
 ### T3. Implementar facturas
 - **F1 HECHA en local, 23/12/2026:** cinco facturas iguales a Productor desde la interfaz. Resultado, PVP manuales e hipótesis en el [apartado 10 del contrato](paridad/CONTRATO-FACTURAS-2026-12-23.md). No repetir.
 - **F2 HECHA y publicada, 26/12/2026:** cobros a cuenta y vencimiento; la 260226 coincide con Productor. Migración `0042` ya en Supabase. Resultado en el [apartado 11 del contrato](paridad/CONTRATO-FACTURAS-2026-12-23.md). No repetir.
-- **F3 HECHA en local, 26/12/2026, rama `f3-pedidos`, sin commit ni publicar:** pedido entre presupuesto y albarán; la 260227 y la 260228 coinciden con Productor. Migración `0043` solo en local. Resultado en el [apartado 12 del contrato](paridad/CONTRATO-FACTURAS-2026-12-23.md). No repetir.
+- **F3 HECHA en local, 26/12/2026, rama `f3-pedidos`, commit `e6f468b`, sin publicar:** pedido entre presupuesto y albarán; la 260227 y la 260228 coinciden con Productor. Migración `0043` solo en local. Resultado en el [apartado 12 del contrato](paridad/CONTRATO-FACTURAS-2026-12-23.md). No repetir.
 - **Siguiente: F4**, anticipo facturado y línea `CAC`, con la línea añadida en el pedido (99 €); se acepta con la 260225 y la 260232 (contrato, apartado 8). Parte de F3. Presentar a Sergio el esquema antes de escribir la migración. Migración solo en las bases locales.
 - Pruebas mínimas: albarán no facturable dos veces, altas simultáneas sin repetir ni saltar número, factura intacta si cambia el presupuesto o el cliente, y línea sin valorar que impide emitir.
 - La T3 completa, hecha cuando las diez facturas 260224–260233 se reproducen en local desde la interfaz con la misma base, IVA y total.
@@ -71,6 +71,15 @@ Consulta antes `docs/paridad/CAUSAS-CERRADAS.md`. Una regla solo entra si explic
 - Último respaldo: `export_datos/respaldos/supabase-antes-0042-20261226` (datos de `public` y registro de migraciones; restaurado en local sin diferencias). En este PC no hay `pg_dump` 17, el que pide el servidor.
 - Para migrar en local, dar siempre la URL local explícita: el valor por defecto es producción.
 
+### T10. Cargos adicionales y artículos por metro o m² — PENDIENTE, añadida el 26/12/2026
+- **Por qué:** en la 260227 hubo que teclear 41,82 € que Productor calcula. Allí la guía `GM653` es un cargo adicional de la persiana `COM005`. En Aluminior el botón `Cargos Adic.` está desactivado y solo se admite un importe `VARIOS`.
+- **Evidencia (copia del 23/12, solo lectura):** 258 cargos en 254 líneas. 254 son `VARIOS` por unidad y 4 van por metros: `GM653` en `nDoc` 1292, 1410 y 1422, y `GM40X40` en 938. En los 258, importe = metraje × precio; en los 4 por metros, metraje = cantidad × largo y el precio es el de la tarifa 1 para el acabado del cargo, que puede no ser el de la persiana.
+- **Ya existe:** la regla en `packages/core/src/precios/cargos-adicionales.ts` y la tabla `lineas_cargos`. La usa solo una prueba: faltan lectura de tarifa, guardado y pantalla. En principio no hace falta migración; comprobarlo.
+- **Primera parte:** cargos en persianas y mosquiteras sueltas. Se acepta si la `COM005` de la 260227 da 462,09 € con `VARIOS` 150,00 y `GM653` `VS` 2 × 1.550 mm, sin teclear 41,82, y si 938 da 224,80 €. En 1292 (250,00 €) `COM009` lleva la tarifa anterior a 92,48. En 1410 la suma por unidad es 388,15 € y la línea guarda 1.164,00 €: aclarar la cantidad y el precio antes de usarla. Las líneas ya guardadas con importe `VARIOS` no deben cambiar.
+- **Segunda parte:** los mismos cargos en ventanas y conjuntos, si los datos muestran casos. Un cargo por m² no tiene ningún caso: queda sin valorar.
+- **Tercera parte, artículos sueltos:** 11 líneas por metros y 7 por m² entre 4.198. Trece llevan PVP manual. Sin él y sin valorar en Aluminior solo hay tres, por m²: dos `PAN16` (2 × 0,8 × 2,0 m × 63,00 = 201,60 €) y un `V420AGS4` con múltiplos de 6 cm (1,56 × 85,37 = 133,18 €). No hay ningún caso por metros sin PVP manual: esa regla sería por analogía con los cargos y requiere aprobación.
+- Las demás diferencias de cálculo y su orden están en [desviaciones](paridad/DESVIACIONES-PRODUCTOR-2026-12-24.md); la siguiente es el reparto del despunte de cabecera.
+
 ## 4. Preguntas para el titular
 
 1. ¿Cuándo escribe el PVP a mano: para redondear, por acuerdo con el cliente o porque Productor no calcula bien esa ventana?
@@ -91,6 +100,8 @@ Consulta antes `docs/paridad/CAUSAS-CERRADAS.md`. Una regla solo entra si explic
 - Cada entrega: prueba con control negativo, `npm run typecheck`, `npm run check:architecture`, recorrido en la interfaz con reapertura y actualización de estado, roadmap y este relevo.
 - July desde este equipo: `powershell -File C:\Users\laral\Documents\Memor-IA\apps\july\scripts\july.ps1 <orden>`. El MCP no conecta porque está configurado con `pwsh`, que no está instalado.
 
-## 6. Mensaje para iniciar Codex
+## 6. Mensaje para iniciar otra conversación
 
-> Continúa Aluminior en `C:\Users\laral\Documents\Aluminior`. Lee `AGENTS.md` y `docs/RELEVO-CODEX-2026-12-23.md` completos y sigue ese relevo. T1, T2 y las entregas F1, F2 y F3 de T3 están hechas: lee también `docs/paridad/CONTRATO-FACTURAS-2026-12-23.md` y haz solo la entrega F4 (anticipo facturado y línea `CAC`; se acepta con la 260225 y la 260232). Antes de escribir código o migraciones, enséñame el esquema de tablas. T1, F1 y F2 están publicadas en `main`, con las migraciones hasta la 0042 en Supabase; F3 está en la rama `f3-pedidos`, sin publicar, con la `0043` solo en local: comprueba su estado antes de empezar. No repitas lo que figura como hecho. Trabaja en una rama nueva que incluya F3, sin publicar ni desplegar, y con migraciones solo en local. Comprueba cada resultado al céntimo contra Productor desde la interfaz y dime con claridad qué sale por cálculo, qué lleva PVP manual y qué no has podido verificar.
+> Continúa Aluminior en `C:\Users\laral\Documents\Aluminior`. Lee `AGENTS.md`, `docs/CONTEXTO-OPERATIVO.md`, `docs/RELEVO-CODEX-2026-12-23.md` y `docs/paridad/DESVIACIONES-PRODUCTOR-2026-12-24.md`. F1, F2 y F3 de facturas están hechas; F3 está en la rama `f3-pedidos`, sin publicar, con la migración `0043` solo en local. No las repitas. Haz solo la primera parte de la T10: que la pestaña `Cargos Adic.` calcule como Productor los cargos de persianas y mosquiteras sueltas, reutilizando `cargos-adicionales.ts` y la tabla `lineas_cargos`. Antes de escribir código, enséñame cómo quedará la pantalla y si hace falta migración, y espera mi visto bueno. Trabaja en una rama nueva creada desde `f3-pedidos`. Se acepta cuando la persiana de la 260227 da 462,09 € sin teclear los 41,82 €, el caso 938 da 224,80 € y ningún importe que ya cuadraba cambia. Límites: sin commit, push, Supabase ni Render hasta que yo lo pida; la empresa 0016, solo mirar y en copia; las pruebas en Productor, en la 0017. Dime qué sale por cálculo, qué lleva PVP manual y qué no has podido verificar.
+
+Para seguir con facturas en su lugar: F4 (T3), con el mismo método y los mismos límites.
