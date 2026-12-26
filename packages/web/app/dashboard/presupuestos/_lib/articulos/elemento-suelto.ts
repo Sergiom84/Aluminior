@@ -10,10 +10,17 @@ import { precioConComision, sumarDecimal } from '@aluminior/core/precios'
 export const FAMILIAS_ELEMENTO_SUELTO = ['052', '053'] as const
 
 /**
- * Minutos de `MOCOMP` de cada persiana suelta contrastada: las motorizadas llevan 15
- * (11 de 11 líneas); COM017, ninguno (22 de 22). Otro código queda sin precio.
+ * Minutos de `MOCOMP` de una persiana suelta. Los cajones llevan 15, sin excepción, en las 76
+ * líneas sueltas de EMP0013 a EMP0016: COM009 (41), COM005 (18), COM001 (14), COM013 (2) y
+ * COM007 (1). COM017 es solo el paño: ninguno. Los 5 minutos de algunas líneas son de compactos
+ * dentro de un grupo. Un código que no esté aquí queda sin precio.
  */
-const MINUTOS_PERSIANA: Readonly<Record<string, number>> = { COM005: 15, COM009: 15, COM017: 0 }
+const CAJONES_CONTRASTADOS = ['COM001', 'COM005', 'COM007', 'COM009', 'COM013'] as const
+/** Sin ventas sueltas: 15 minutos por analogía, aprobado por Sergio el 26/12/2026. */
+const CAJONES_POR_ANALOGIA = ['COM002', 'COM003', 'COM004', 'COM006', 'COM008', 'COM010', 'COM011', 'COM012',
+  'COM014', 'COM015', 'COM016'] as const
+const MINUTOS_PERSIANA: Readonly<Record<string, number>> = {
+  ...Object.fromEntries([...CAJONES_CONTRASTADOS, ...CAJONES_POR_ANALOGIA].map(codigo => [codigo, 15])), COM017: 0 }
 
 export const PERSIANAS_SUELTAS: readonly string[] = Object.keys(MINUTOS_PERSIANA)
 /** Modelos M2 que admiten un cargo VARIOS en la entrada de artículos. */

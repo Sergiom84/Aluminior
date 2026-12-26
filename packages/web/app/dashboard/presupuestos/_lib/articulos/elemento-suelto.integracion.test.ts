@@ -19,7 +19,7 @@ async function caso(verificar: (tx: Tx, presupuestoId: string) => Promise<void>)
   try {
     await db.transaction(async tx => {
       await tx.insert(schema.familias).values(['001', '052', '053', '054'].map(codigo => ({ codigo, descripcion: codigo }))).onConflictDoNothing()
-      const fichas = [['COM009', 'M2', '052', '1.500'], ['PSM001', 'M2', '053', '1.250'], ['MOCOMP', 'UD', '054', '0'], ['VARIOS', 'UD', '001', '0']] as const
+      const fichas = [['COM009', 'M2', '052', '1.500'], ['COM001', 'M2', '052', '1.500'], ['PSM001', 'M2', '053', '1.250'], ['MOCOMP', 'UD', '054', '0'], ['VARIOS', 'UD', '001', '0']] as const
       for (const [codigo, tipoMetraje, familiaCodigo, metrajeMinimo] of fichas) {
         const ficha = { descripcion: codigo, tipoMetraje, familiaCodigo, metrajeMinimo, metrajeMultiploAncho: '5', metrajeMultiploLargo: '5' }
         await tx.insert(schema.articulos).values({ codigo, ...ficha }).onConflictDoUpdate({ target: schema.articulos.codigo, set: ficha })
@@ -29,6 +29,7 @@ async function caso(verificar: (tx: Tx, presupuestoId: string) => Promise<void>)
       }
       await tx.insert(schema.articulosPvp).values([
         { articuloCodigo: 'COM009', acabadoCodigo: 'L', tarifa: TARIFA, precio: '78.91' },
+        { articuloCodigo: 'COM001', acabadoCodigo: 'L', tarifa: TARIFA, precio: '74.65' },
         { articuloCodigo: 'PSM001', acabadoCodigo: 'L', tarifa: TARIFA, precio: '56.76' },
         { articuloCodigo: 'MOCOMP', acabadoCodigo: 'UNI', tarifa: TARIFA, precio: '0.5' },
       ])
@@ -53,6 +54,14 @@ describe('elemento suelto', () => {
     const l = await anyadir(tx, id, { codigo: 'COM009', anchoMm: '1600', altoMm: '1200', cargoVarios: '100' })
     expect(Number(l.precioUnitario)).toBe(259.01)
     expect(l.valoracionCompleta).toBe(true)
+  }))
+
+  it('COM001 lleva el mismo montaje (EMP0015: presupuesto 39)', () => caso(async (tx, id) => {
+    const l = await anyadir(tx, id, { codigo: 'COM001', anchoMm: '1160', altoMm: '1490' })
+    expect(l).toMatchObject({ total: '141.87', valoracionCompleta: true })
+    await anyadir(tx, id, { codigo: 'COM001', anchoMm: '970', altoMm: '1490', cantidad: '2' })
+    const filas = await tx.select().from(schema.lineas).where(eq(schema.lineas.presupuestoId, id))
+    expect(filas.map(f => f.precioUnitario).sort()).toEqual(['119.4800', '141.8700'])
   }))
 
   it('la persiana sin precio de montaje queda incompleta, no más barata', () => caso(async (tx, id) => {

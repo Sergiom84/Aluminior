@@ -20,7 +20,7 @@ async function caso(verificar: (tx: Tx, presupuestoId: string) => Promise<void>)
     await db.transaction(async tx => {
       await tx.insert(schema.familias).values(['001', '050', '052', '053', '054'].map(codigo => ({ codigo, descripcion: codigo }))).onConflictDoNothing()
       const fichas = [['COM005', 'M2', '052', '1.500', '5'], ['PSM001', 'M2', '053', '1.250', '0'], ['MOCOMP', 'UD', '054', '0', '0'],
-        ['COM001', 'M2', '052', '1.500', '5'], ['PSG100', 'ML', '001', '0', '0'], ['PAN16', 'M2', '050', '0.500', '0'], ['__QA_UD', 'UD', '001', '0', '0']] as const
+        ['__QA_PERSIANA_052', 'M2', '052', '1.500', '5'], ['PSG100', 'ML', '001', '0', '0'], ['PAN16', 'M2', '050', '0.500', '0'], ['__QA_UD', 'UD', '001', '0', '0']] as const
       for (const [codigo, tipoMetraje, familiaCodigo, metrajeMinimo, multiplo] of fichas) {
         const ficha = { descripcion: codigo, tipoMetraje, familiaCodigo, metrajeMinimo, metrajeMultiploAncho: multiplo, metrajeMultiploLargo: multiplo }
         await tx.insert(schema.articulos).values({ codigo, ...ficha }).onConflictDoUpdate({ target: schema.articulos.codigo, set: ficha })
@@ -97,11 +97,11 @@ describe('artículo suelto sin precio', () => {
 
   it('sin regla no ofrece la tarifa ni la acepta', () => caso(async (tx, id) => {
     // Persiana sin montaje contrastado: su m² no es todo el precio.
-    const l = await anyadir(tx, id, { codigo: 'COM001', acabadoCodigo: 'L', anchoMm: '800', altoMm: '2000', cantidad: '2' })
+    const l = await anyadir(tx, id, { codigo: '__QA_PERSIANA_052', acabadoCodigo: 'L', anchoMm: '800', altoMm: '2000', cantidad: '2' })
     expect(await pendientes(tx, id)).toMatchObject([{ piezas: [], suelto: { motivo: 'sin regla de cálculo por m²', pvpManual: true } }])
-    expect(await poner(tx, id, l.id, 'TARIFA', ['COM001', 'L', 'M2', 63])).toMatchObject({ ok: false })
-    expect(await pvp(tx, 'COM001')).toHaveLength(0)
-    expect(await poner(tx, id, l.id, 'OBRA', ['COM001', 'L', 'UD', 100.8])).toMatchObject({ ok: true })
+    expect(await poner(tx, id, l.id, 'TARIFA', ['__QA_PERSIANA_052', 'L', 'M2', 63])).toMatchObject({ ok: false })
+    expect(await pvp(tx, '__QA_PERSIANA_052')).toHaveLength(0)
+    expect(await poner(tx, id, l.id, 'OBRA', ['__QA_PERSIANA_052', 'L', 'UD', 100.8])).toMatchObject({ ok: true })
     expect((await lineasDe(tx, id))[0]).toMatchObject({ total: '201.60', pvpManual: true })
   }))
 })

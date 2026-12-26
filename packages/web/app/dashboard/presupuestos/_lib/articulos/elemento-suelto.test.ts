@@ -12,9 +12,16 @@ describe('elemento suelto', () => {
     expect(minutosElementoSuelto('PSM001', '053')).toBe(0)
     expect(minutosElementoSuelto('COM017', '052')).toBe(0)
     expect(minutosElementoSuelto('COM009', '052')).toBe(15)
-    expect(minutosElementoSuelto('COM001', '052')).toBeNull()
+    expect(minutosElementoSuelto('COM018', '052')).toBeNull()
     expect(minutosElementoSuelto('COM009', '001')).toBeNull()
     expect(minutosElementoSuelto('PSM001', null)).toBeNull()
+  })
+  it('los dieciséis cajones llevan 15 minutos y admiten cargos', () => {
+    for (let n = 1; n <= 16; n++) {
+      const codigo = `COM${String(n).padStart(3, '0')}`
+      expect(minutosElementoSuelto(codigo, '052')).toBe(15)
+      expect(ELEMENTOS_SUELTOS_CON_CARGO).toContain(codigo)
+    }
   })
   it('la comisión se aplica al precio con su cargo (EMP0016: 260394 y 260513)', () => {
     expect(precioLineaArticulo({ precio: '142.4300', cargo: '50.00', comision: '3.00' })).toBe('198.20')
