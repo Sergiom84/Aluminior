@@ -34,7 +34,7 @@ También están hechos: puertas en `Diseño específico`, PVP manual al editar, 
 ### T3. Implementar facturas
 - **F1 HECHA en local, 23/12/2026:** cinco facturas iguales a Productor desde la interfaz. Resultado, PVP manuales e hipótesis en el [apartado 10 del contrato](paridad/CONTRATO-FACTURAS-2026-12-23.md). No repetir.
 - **F2 HECHA y publicada, 26/12/2026:** cobros a cuenta y vencimiento; la 260226 coincide con Productor. Migración `0042` ya en Supabase. Resultado en el [apartado 11 del contrato](paridad/CONTRATO-FACTURAS-2026-12-23.md). No repetir.
-- **F3 HECHA en local, 26/12/2026, rama `f3-pedidos`, commit `e6f468b`, sin publicar:** pedido entre presupuesto y albarán; la 260227 y la 260228 coinciden con Productor. Migración `0043` solo en local. Resultado en el [apartado 12 del contrato](paridad/CONTRATO-FACTURAS-2026-12-23.md). No repetir.
+- **F3 HECHA, 26/12/2026, commit `e6f468b`; en `main` con el PR #6:** pedido entre presupuesto y albarán; la 260227 y la 260228 coinciden con Productor. Migración `0043` aplicada en Supabase el 26/12. Resultado en el [apartado 12 del contrato](paridad/CONTRATO-FACTURAS-2026-12-23.md). No repetir.
 - **Siguiente: F4**, anticipo facturado y línea `CAC`, con la línea añadida en el pedido (99 €); se acepta con la 260225 y la 260232 (contrato, apartado 8). Parte de F3. Presentar a Sergio el esquema antes de escribir la migración. Migración solo en las bases locales.
 - Pruebas mínimas: albarán no facturable dos veces, altas simultáneas sin repetir ni saltar número, factura intacta si cambia el presupuesto o el cliente, y línea sin valorar que impide emitir.
 - La T3 completa, hecha cuando las diez facturas 260224–260233 se reproducen en local desde la interfaz con la misma base, IVA y total.
@@ -65,20 +65,22 @@ Consulta antes `docs/paridad/CAUSAS-CERRADAS.md`. Una regla solo entra si explic
 - Los `Diseño específico` de puertas guardados antes conservan marco de ventana y un precio menor. Preparar una consulta de solo lectura que los localice en producción; ejecutarla solo con permiso de Sergio. Se corrigen con `Restablecer catálogo` y rehaciendo el diseño, sin cambiar importes por detrás.
 
 ### T9. Migraciones y publicación — HECHA, 26/12/2026
-- Supabase tiene las 43 migraciones del repositorio (0000–0042) y `main` está publicado. No repetir.
+- Supabase tiene las 44 migraciones del repositorio (0000–0043). No repetir.
 - «Facturar» es visible en producción. Las facturas de Aluminior son solo ensayo (contrato, apartado 7) y no se pueden borrar; no hay interruptor para ocultarla.
 - **Para la próxima migración, con permiso expreso de Sergio:** comparar el registro remoto con `_journal.json` en solo lectura, respaldar y comprobar el respaldo, `npm run db:migrate` (usa el `.env`, Supabase), comprobar, y después subir a `main`.
-- **Publicación de F3, T10 y T11: preparada el 26/12/2026, sin ejecutar.** La T11, la T12 y la T13 están subidas, con el PR [#6](https://github.com/Sergiom84/Aluminior/pull/6) abierto sin fusionar. Pasos, cada uno con permiso de Sergio:
+- **Publicación de F3 y T10 a T13, 26/12/2026: PR [#6](https://github.com/Sergiom84/Aluminior/pull/6).** Orden seguido, que vale para la próxima, cada paso con permiso de Sergio:
   1. Subida de la rama — HECHA.
   2. Leer en Supabase el registro de migraciones: se esperan 43 (hasta `0042`); el repositorio tiene 44.
   3. Respaldar y comprobar el respaldo restaurándolo en local.
   4. `npm run db:migrate`. La `0043_pedidos` crea `pedidos` y `pedidos_lineas` con RLS, añade columnas a `albaranes`, `albaranes_lineas` y `cobros_a_cuenta`, y sustituye el `check` de documento de los cobros por uno que admite pedido.
   5. Comprobar 44 migraciones, y después avanzar `main` (sin commits propios pendientes a 26/12) y subirlo.
   6. Comprobar el despliegue mirando, sin crear documentos.
-- Último respaldo: `export_datos/respaldos/supabase-antes-0042-20261226` (datos de `public` y registro de migraciones; restaurado en local sin diferencias). En este PC no hay `pg_dump` 17, el que pide el servidor.
+- **Pasos 1 a 5 — HECHOS el 26/12/2026; no repetir `db:migrate` ni la fusión.** El PR #6 se fusionó con esta nota dentro; el paso 6 es mirar el despliegue en Render. Antes: 43 entradas hasta `0042`. Después: 44 hasta `0043_pedidos`, con los mismos hashes que el repositorio, y `pedidos` y `pedidos_lineas` con RLS y sin permisos para `anon` ni `authenticated`. CI del PR #6 en verde en `a639eec`.
+- **Antes de la próxima migración, mirar `pg_stat_activity`:** el primer `db:migrate` agotó los 2 minutos porque dos sesiones de un respaldo colgado seguían en transacción y bloqueaban `albaranes`. No aplicó nada; al cerrarlas pasó a la primera. El script de respaldo corta ahora solo las sesiones paradas.
+- Último respaldo: `export_datos/respaldos/supabase-antes-0043-20261226` (75 tablas y 473.989 filas de `public` y registro de migraciones; restaurado en local sin diferencias, con control negativo). Se repite con `export_datos/respaldos/respaldo-supabase.mjs <respaldar|restaurar> <raíz> <carpeta>`, solo en el portátil. En este PC no hay `pg_dump` 17, el que pide el servidor, y `COPY` por `postgres.js` se queda colgado contra Supabase.
 - Para migrar en local, dar siempre la URL local explícita: el valor por defecto es producción.
 
-### T10. Cargos adicionales y artículos por metro o m² — HECHA en local, las cuatro partes; sin publicar. Rama `t10-cargos-adicionales`
+### T10. Cargos adicionales y artículos por metro o m² — HECHA, las cuatro partes; en `main` con el PR #6
 - **Por qué:** en la 260227 hubo que teclear 41,82 € que Productor calcula. Allí la guía `GM653` es un cargo adicional de la persiana `COM005`. Hasta el 26/12 Aluminior solo admitía un importe `VARIOS`, y ninguno en ventanas y conjuntos.
 - **Evidencia (copia del 23/12, solo lectura):** 258 cargos en 254 líneas. 254 son `VARIOS` por unidad y 4 van por metros: `GM653` en `nDoc` 1292, 1410 y 1422, y `GM40X40` en 938. En los 258, importe = metraje × precio; en los 4 por metros, metraje = cantidad × largo y el precio es el de la tarifa 1 para el acabado del cargo, que puede no ser el de la persiana.
 - **Dónde está:** regla en `packages/core/src/precios/cargos-adicionales.ts` (sin cambios); lectura de tarifa, guardado y copia en `_lib/cargos-adicionales/`; cálculo único para alta, edición y vista previa en `_lib/articulos/precio-suelto.ts`; tabla en `[id]/_components/cargos-adicionales/`. No ha hecho falta migración.
@@ -134,14 +136,14 @@ No bloquean la publicación de F3 y T10. No repetir ningún punto.
 
 El céntimo de B6 no es tarea: decidido no imitarlo.
 
-### T12. Hojas de producción con unión `U` o elemento invisible — HECHA, 26/12/2026, en el PR #6 sin fusionar; no repetir
-`produccion/_lib/verificar-despiece.ts` bloqueaba todo origen sin piezas («Material incompleto»). La unión `U` (`SIN UNION`) y el elemento invisible no las tienen por definición: los dos dejaban el documento sin hojas. Ahora los deja pasar `esOrigenSinMaterial` (`core/src/estructuras/resultado-cerramiento/sin-material.ts`), que exige la regla declarada, importe cero y ninguna pieza ni diagnóstico; un origen sin piezas que no la cumpla sigue bloqueando. Prueba: `produccion/_lib/sin-material-produccion.test.ts`. Sin migración ni cambios en importes o líneas guardadas. `main` sigue con el fallo hasta publicar.
+### T12. Hojas de producción con unión `U` o elemento invisible — HECHA, 26/12/2026, en `main` con el PR #6; no repetir
+`produccion/_lib/verificar-despiece.ts` bloqueaba todo origen sin piezas («Material incompleto»). La unión `U` (`SIN UNION`) y el elemento invisible no las tienen por definición: los dos dejaban el documento sin hojas. Ahora los deja pasar `esOrigenSinMaterial` (`core/src/estructuras/resultado-cerramiento/sin-material.ts`), que exige la regla declarada, importe cero y ninguna pieza ni diagnóstico; un origen sin piezas que no la cumpla sigue bloqueando. Prueba: `produccion/_lib/sin-material-produccion.test.ts`. Sin migración ni cambios en importes o líneas guardadas.
 - **Visto en la interfaz (base local):** 260007, dos `C2` de 1.200 × 1.200 con `U SIN UNION`, emite hojas de corte y de producción. Su copia 260010, con el segundo elemento convertido en hueco y guardada (345,36 €), también; el cargo `PAN16` de ese hueco sigue en las hojas, igual que se cobra.
 - **Verificación:** core 1.327/1.327; web sin base 896/896 y con base 431/431; `npm run typecheck` sin errores; arquitectura sin infracciones. Controles negativos: sin la regla caen 3 pruebas; saltando todo origen sin piezas caen 4.
 - **Límites:** no contrastado con Productor. `db` y `etl` no se repitieron: no cambian.
 
 ### T13. Hojas de producción de un conjunto con tapajuntas general — HECHA, 26/12/2026; no repetir
-El origen `tapajuntas-conjunto` no es módulo ni unión y `verificar-despiece.ts` caía con `reading 'grosorMm'`: el conjunto se quedaba sin hojas. Sus medidas de referencia son ahora las de `contornoCerramiento`, las mismas con las que se valora y se corta (no la caja de `medidasCerramiento`, que cuenta los elementos invisibles). Prueba: `produccion/_lib/tapajuntas-conjunto-produccion.test.ts`. `main` sigue con el fallo hasta publicar.
+El origen `tapajuntas-conjunto` no es módulo ni unión y `verificar-despiece.ts` caía con `reading 'grosorMm'`: el conjunto se quedaba sin hojas. Sus medidas de referencia son ahora las de `contornoCerramiento`, las mismas con las que se valora y se corta (no la caja de `medidasCerramiento`, que cuenta los elementos invisibles). Prueba: `produccion/_lib/tapajuntas-conjunto-produccion.test.ts`.
 - **Visto en la interfaz (260009, `PRUEBA T13 TAPAJUNTAS`, base local):** dos `C2` de 1.200 × 1.200 en `GMC400`, tubo `GMU038` y tapajuntas general `GMT001`; 457,38 €, 71 piezas y el aviso de la junta `V1000`. Las hojas salen: el tapajuntas mide 2.400 × 1.200, con `GM280` en 2 × 1.260 y 2 × 2.460.
 - **Verificación:** web sin base 889/889 y con base 431/431; `npm run typecheck` sin errores; arquitectura sin infracciones; dos controles negativos (sin el arreglo y con la caja en vez del contorno), detectados.
 - **Sin tocar:** las hojas nombran el origen «modulo tapajuntas-conjunto», y para todos los orígenes avisan «sin medidas de hueco» y «Ángulos de corte pendientes de confirmar».
@@ -174,10 +176,8 @@ El origen `tapajuntas-conjunto` no es módulo ni unión y `verificar-despiece.ts
 
 ## 6. Mensaje para iniciar otra conversación
 
-La rama `t10-cargos-adicionales` está en GitHub desde el 26/12/2026, sin fusionar en `main` ni desplegar.
-Incluye F3 y necesita la `0043` en Supabase antes de llegar a producción. `output/`, la base local y
-Productor solo están en el portátil. La T11, la T12 y la T13 están subidas, con el PR #6 abierto sin fusionar.
+F3 y T10 a T13 se publicaron el 26/12/2026 con el PR #6; la `0043` está en Supabase. `output/`, la base
+local y Productor solo están en el portátil.
 
-> Continúa Aluminior en `C:\Users\laral\Documents\Aluminior`, rama `t10-cargos-adicionales`, sin cambiar de rama ni crear un worktree. Lee `AGENTS.md`, `docs/CONTEXTO-OPERATIVO.md` y la T10 y la T11 de `docs/RELEVO-CODEX-2026-12-23.md`. Las cuatro partes de la T10, la T11 entera, la T12 y la T13 están hechas en local: no las repitas; si hay cambios sin commit, no los descartes. Siguiente: publicar F3, T10 y T11 con los pasos preparados en la T9 (migración `0043` antes que el código); no publiques nada sin mi permiso. Después, F4. Límites: sin tocar `main`, Supabase ni Render; commit y push, solo cuando yo lo pida. Estoy en el iPhone: respuestas cortas.
+> Continúa Aluminior en `C:\Users\laral\Documents\Aluminior`. Lee `AGENTS.md`, `docs/CONTEXTO-OPERATIVO.md` y la T3 y la T9 de `docs/RELEVO-CODEX-2026-12-23.md`. F3 y T10 a T13 están publicadas con el PR #6: no las repitas; si hay cambios sin commit, no los descartes. Siguiente: F4, en una rama nueva desde `main`; presenta el esquema antes de escribir la migración. Límites: sin tocar `main`, Supabase ni Render; commit y push, solo cuando yo lo pida. Estoy en el iPhone: respuestas cortas.
 
-Para seguir con facturas en su lugar: F4 (T3), con el mismo método y los mismos límites.
