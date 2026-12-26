@@ -3,6 +3,7 @@ import {
   type ConfiguracionCerramiento, type UnionVisual,
 } from '@aluminior/core/estructuras'
 import type { ClienteEscritura } from '../cliente-db.ts'
+import { limpiarCargos } from './cargos-elementos.ts'
 import { validarConfiguracionCerramiento } from './validacion.ts'
 import { persistirCerramiento } from './persistir-cerramiento.ts'
 
@@ -68,7 +69,9 @@ export function prepararAltaCerramiento(datos: DatosAltaCerramiento): ResultadoA
   if (!validacion.ok) {
     return { ok: false, errores: { configuracionCerramiento: [validacion.mensaje] } }
   }
-  const configuracion = conAcabadoAccesorios(validacion.configuracion, datos.acabadoAccesoriosCodigo)
+  const cargos = limpiarCargos(validacion.configuracion)
+  if (!cargos.ok) return { ok: false, errores: { configuracionCerramiento: cargos.errores } }
+  const configuracion = conAcabadoAccesorios(cargos.configuracion, datos.acabadoAccesoriosCodigo)
   const faltas = faltasParaAceptar(configuracion, {
     serieCodigo: datos.serieCodigo, vidrioCodigo: datos.vidrioCodigo, acabadoCodigo: datos.acabadoCodigo,
   })

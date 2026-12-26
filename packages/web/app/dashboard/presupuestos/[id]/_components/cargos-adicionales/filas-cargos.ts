@@ -1,12 +1,9 @@
 /** Estado de la tabla `Cargos Adic.` en pantalla. Puro: el precio definitivo lo pone el servidor. */
-import { totalCargos, valorarCargo, type CargoAdicional, type ReglaMetraje } from '@aluminior/core/precios'
+import type { CargoModulo } from '@aluminior/core/estructuras'
+import { totalCargos, valorarCargo, type CargoAdicional } from '@aluminior/core/precios'
 
-export interface CargoPantalla {
-  articuloCodigo: string; descripcion: string; tipoMetraje: string; acabadoCodigo: string
-  cantidad: string; anchoMm: string; largoMm: string; precio: string; respetarPrecio: boolean
-  /** Mínimo, múltiplos y recargos de la ficha. No viaja al servidor: allí se vuelve a leer. */
-  regla?: ReglaMetraje | null
-}
+/** La misma fila en un artículo suelto y en el elemento de un cerramiento. */
+export type CargoPantalla = CargoModulo
 export interface FilaCargos extends CargoPantalla { clave: number; aviso: string | null }
 
 export const cargoVacio = (): CargoPantalla => ({ articuloCodigo: '', descripcion: '', tipoMetraje: '', acabadoCodigo: '',

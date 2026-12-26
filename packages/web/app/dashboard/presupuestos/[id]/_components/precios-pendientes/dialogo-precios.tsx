@@ -42,12 +42,13 @@ export function medir(pieza: PiezaPendientePrecio, unidad: string, precio: numbe
 export function DialogoPrecios({ presupuestoId, tarifa, linea, onCerrar }: {
   presupuestoId: string; tarifa: number; linea: LineaPendientePrecio; onCerrar: () => void
 }) {
-  const [destino, setDestino] = useState<Destino>(linea.piezas.length ? 'TARIFA' : 'OBRA')
+  const admiteTarifa = piezasPara(linea, 'TARIFA').length > 0
+  const [destino, setDestino] = useState<Destino>(admiteTarifa ? 'TARIFA' : 'OBRA')
   const [unidades, setUnidades] = useState<Record<string, string>>({})
   const [precios, setPrecios] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
   const [guardando, iniciar] = useTransition()
-  const clave = (p: PiezaPendientePrecio) => `${p.articulo}|${p.acabado}|${p.unidadCatalogo}`
+  const clave = (p: PiezaPendientePrecio) => `${p.articulo}|${p.acabado}|${p.unidadCatalogo}|${p.detalle ?? ''}`
 
   const filas = piezasPara(linea, destino).map((pieza) => {
     const unidad = unidadDe(pieza, destino, unidades[clave(pieza)])
@@ -75,9 +76,9 @@ export function DialogoPrecios({ presupuestoId, tarifa, linea, onCerrar }: {
       <form className="al-precios-dialogo" onSubmit={(e) => { e.preventDefault(); guardar() }}>
         <fieldset className="al-precios-destino">
           <legend>Guardar el precio</legend>
-          {linea.piezas.length > 0 && <label><input type="radio" name="destino" checked={destino === 'TARIFA'} data-foco-inicial
+          {admiteTarifa && <label><input type="radio" name="destino" checked={destino === 'TARIFA'} data-foco-inicial
             onChange={() => setDestino('TARIFA')} /> En la tarifa {tarifa}</label>}
-          <label><input type="radio" name="destino" checked={destino === 'OBRA'} data-foco-inicial={linea.piezas.length ? undefined : true}
+          <label><input type="radio" name="destino" checked={destino === 'OBRA'} data-foco-inicial={admiteTarifa ? undefined : true}
             onChange={() => setDestino('OBRA')} /> Solo en este presupuesto</label>
         </fieldset>
         <div className="al-precios-tabla" role="region" aria-label="Piezas sin precio" tabIndex={0}>

@@ -8,9 +8,11 @@ export interface PiezaPendientePrecio {
   unidadCatalogo: string
   unidades: UnidadPrecioManual[]
   filas: FilaValorable[]
-  /** Artículos sueltos: a qué se aplica el precio. */
+  /** Artículos sueltos y cargos: a qué se aplica el precio. */
   detalle?: string
-  /** Artículos sueltos: metraje ya calculado por unidad de línea, uno por pieza, y cantidad de la línea. */
+  /** Un PVP en la tarifa no lo resolvería: solo admite precio en este presupuesto. */
+  soloObra?: true
+  /** Artículos y cargos: metraje ya calculado por unidad de línea, uno por pieza, y cantidad de la línea. */
   medida?: { metrajes: number[]; cantidad: number }
 }
 
@@ -27,4 +29,4 @@ export interface LineaPendientePrecio {
 
 /** Piezas que se valoran con cada destino. */
 export const piezasPara = (linea: LineaPendientePrecio, destino: 'TARIFA' | 'OBRA') =>
-  destino === 'OBRA' && linea.suelto ? linea.suelto.obra : linea.piezas
+  destino === 'OBRA' ? linea.suelto?.obra ?? linea.piezas : linea.piezas.filter(p => !p.soloObra)

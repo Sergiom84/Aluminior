@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { MAXIMO_CARGOS } from '@aluminior/core/estructuras'
 import { compararDecimal } from '@aluminior/core/precios'
 
 /** Un cargo tal como lo teclea el operador. Los números viajan como texto, con punto decimal. */
@@ -13,8 +14,6 @@ export interface CargoEntrada {
   precio: string | null
   respetarPrecio: boolean
 }
-
-const MAXIMO_CARGOS = 50
 
 function decimal(etiqueta: string, decimales: number, maximo: string) {
   const forma = new RegExp(`^\\d+(\\.\\d{1,${decimales}})?$`)
@@ -36,18 +35,19 @@ const esquemaCargo = z.object({
 }).strict().refine(c => !c.respetarPrecio || c.precio !== null,
   { message: 'Respetar PVP necesita un precio', path: ['precio'] })
 
-const lista = z.array(esquemaCargo).max(MAXIMO_CARGOS, `Máximo ${MAXIMO_CARGOS} cargos por línea`)
+export const listaCargos = z.array(esquemaCargo).max(MAXIMO_CARGOS, `Máximo ${MAXIMO_CARGOS} cargos por línea`)
+
+/** Un mensaje por fallo, con el número de fila que ve el operador. */
+export const mensajesCargos = (error: z.ZodError) => error.issues.map(fallo =>
+  `${typeof fallo.path[0] === 'number' ? `Cargo ${fallo.path[0] + 1}. ` : ''}${fallo.message}`)
 
 /** Campo oculto del formulario. Ausente = no se han tocado los cargos; `[]` = quitarlos todos. */
 export const campoCargos = z.string().optional().transform((texto, ctx): CargoEntrada[] | undefined => {
   if (texto === undefined || texto === '') return undefined
   let datos: unknown
   try { datos = JSON.parse(texto) } catch { datos = null }
-  const leido = lista.safeParse(datos)
+  const leido = listaCargos.safeParse(datos)
   if (leido.success) return leido.data
-  for (const fallo of leido.error.issues) {
-    const fila = typeof fallo.path[0] === 'number' ? `Cargo ${fallo.path[0] + 1}. ` : ''
-    ctx.addIssue({ code: 'custom', message: `${fila}${fallo.message}` })
-  }
+  for (const message of mensajesCargos(leido.error)) ctx.addIssue({ code: 'custom', message })
   return z.NEVER
 })

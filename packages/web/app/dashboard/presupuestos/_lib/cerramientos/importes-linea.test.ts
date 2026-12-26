@@ -39,6 +39,18 @@ describe('adaptación de estados MO a total de línea', () => {
       precioUnitario: '9.00', total: '27.00', valoracionCompleta: true })
     expect(importesLineaCerramiento(r(), '3', { estado: 'SIN_HORAS' }, null).total).toBe('30.00')
   })
+  it('los cargos se suman por unidad, se multiplican por la cantidad y llevan comisión (ensayo T10, C2 y C5)', () => {
+    const ventana = { ...r(), ventaMateriales: { completo: true, importe: '209.93' } }
+    expect(importesLineaCerramiento(ventana, '1', { estado: 'SIN_HORAS' }, null, '34.63')).toEqual({
+      precioUnitario: '244.56', total: '244.56', valoracionCompleta: true })
+    expect(importesLineaCerramiento(ventana, '2', { estado: 'SIN_HORAS' }, null, '34.63').total).toBe('489.12')
+    expect(importesLineaCerramiento(r(), '3', { estado: 'SIN_HORAS' }, '-10', '5.00')).toEqual({
+      precioUnitario: '13.50', total: '40.50', valoracionCompleta: true })
+  })
+  it('un cargo sin valorar deja la línea sin precio, no con el de la ventana sola', () => {
+    expect(importesLineaCerramiento(r(), '3', { estado: 'SIN_HORAS' }, null, null)).toEqual({
+      precioUnitario: null, total: null, valoracionCompleta: false })
+  })
   it('PREPARADA vacía no se confunde con SIN_HORAS', () => {
     expect(importesLineaCerramiento(r(), '3', { estado: 'PREPARADA', filas: [], valorable: true, notas: [] }).total).toBeNull()
   })

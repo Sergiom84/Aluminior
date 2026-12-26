@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   admiteTipoUnion, ajustarCajonesColumna, altoColumnaCompactoMm, tieneTuboLateral, cambiarEstructuraModuloCerramiento, cambiarInvisibleModulo, crearConfiguracionCerramiento, crearConfiguracionSinDibujo, esModuloInvisible,
   eliminarElementoCerramiento, esConfiguracionCerramiento, insertarModuloEnAnclaje,
-  medidasCerramiento, moduloDesdePlantilla, plantillaDiseno, PLANTILLAS_DISENO, posicionesCerramiento,
+  cargosDelConjunto, medidasCerramiento, moduloDesdePlantilla, plantillaDiseno, PLANTILLAS_DISENO, posicionesCerramiento,
   unionConfigurada, seriesContiguasUnion, UNIONES_VISUALES, type UnionVisual,
   anclajeInferior, anclajeLateral, medidasPrimeraVentana, primerHueco, type AnclajeLibre, type ConfiguracionCerramiento,
   type CotasCatalogoPorEstructura, type EstructuraSinDibujo, type MaterialesGenerales, type PlantillaDiseno,
@@ -19,6 +19,7 @@ import { PanelElemento } from './disenador/panel-elemento.tsx'
 import type { CatalogoComplementosDisenador } from './disenador/complementos-elemento.tsx'
 import type { AcabadoCatalogo } from './disenador/acabados-elemento.tsx'
 import { BarraDisenador, type VistaDisenador } from './disenador/barra-disenador.tsx'
+import { PanelCargos } from './disenador/panel-cargos.tsx'
 import { PanelTapajuntas } from './disenador/panel-tapajuntas.tsx'
 import { OpcionesCerramiento, siguienteUnionId, type PropsOpcionesCerramiento } from './disenador/opciones-cerramiento.tsx'
 import { useInsercionVentanas } from './disenador/use-insercion-ventanas.ts'
@@ -46,11 +47,13 @@ function seleccionModulo(configuracion: ConfiguracionCerramiento, id: string): P
  * uniones y opciones de herraje y acristalamiento.
  */
 export function DisenadorEstructura({
-  codigo, anchoMm, altoMm, configuracionInicial, vacio = false, series = [], seriesPorEstructura, panelMosquiteras,
+  presupuestoId = '', codigo, anchoMm, altoMm, configuracionInicial, vacio = false, series = [], seriesPorEstructura, panelMosquiteras,
   catalogoUniones = UNIONES_VISUALES, cotasCatalogo = {}, complementosCatalogo, opcionesCatalogo, onElementoOpcionesChange,
   generales = { serieCodigo: null, vidrioCodigo: null }, acabados = [], onConfiguracionChange,
   onDimensionesChange, onValidezChange,
 }: {
+  /** Da la tarifa con la que se consultan los cargos adicionales. */
+  presupuestoId?: string
   codigo: string
   anchoMm: number
   altoMm: number
@@ -186,7 +189,11 @@ export function DisenadorEstructura({
     terminarInsercion()
   }
 
-  const seleccionar = (parte: ParteSeleccionada) => { setSeleccion(parte); setVista('propiedades') }
+  // Con `Cargos Adic.` a la vista, tocar otro elemento enseña los suyos; una unión no los tiene.
+  const seleccionar = (parte: ParteSeleccionada) => {
+    setSeleccion(parte)
+    setVista(vista === 'cargos' && parte.parte !== 'union' ? 'cargos' : 'propiedades')
+  }
   const seleccionarEntrada = (entrada: Entrada) => seleccionar(entrada.tipo === 'modulo'
     ? seleccionModulo(configuracion!, entrada.id)
     : { moduloId: entrada.id, elemento: entrada.id, parte: 'union' })
@@ -241,11 +248,12 @@ export function DisenadorEstructura({
       <BarraDisenador elementos={configuracion?.modulos.length ?? 0} vista={vista}
         hayTapajuntas={Boolean(complementosCatalogo?.tapajuntas.length || configuracion?.tapajuntas)}
         onVista={(siguiente) => {
-          if (siguiente === 'propiedades' && seleccion?.parte === 'union' && configuracion) {
+          if ((siguiente === 'propiedades' || siguiente === 'cargos') && seleccion?.parte === 'union' && configuracion) {
             setSeleccion(seleccionModulo(configuracion, configuracion.modulos[0].id))
           }
           setVista(siguiente)
         }}
+        cargos={configuracion ? cargosDelConjunto(configuracion).length : 0}
         uniones={configuracion?.uniones.length ?? 0}
         unionesSinConfigurar={configuracion?.uniones.filter((u) => !unionConfigurada(u)).length ?? 0}
         unionActiva={seleccion?.parte === 'union'}
@@ -323,6 +331,10 @@ export function DisenadorEstructura({
                   onActualizarTodas={configuracion.uniones.length > 1 ? () => edicion.aplicarATodasLasUniones(union.id) : null}
                   onDescartar={() => edicion.descartar('uniones', union.id)} />
               </div>)}
+        {configuracion && modulo && vista === 'cargos' && (
+          <PanelCargos key={modulo.id} presupuestoId={presupuestoId} configuracion={configuracion} modulo={modulo} acabados={acabados}
+            onEditar={historial.editar} onCompletar={historial.completar} />
+        )}
         {configuracion && vista === 'tapajuntas' && (
           <PanelTapajuntas configuracion={configuracion} modelos={complementosCatalogo?.tapajuntas ?? []}
             onCambiar={setConfiguracion} />

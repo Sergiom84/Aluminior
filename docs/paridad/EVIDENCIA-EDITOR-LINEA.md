@@ -129,7 +129,8 @@ guías y el catálogo de tapajuntas, registros y premarcos.
 
 - Desde el 26/12/2026, tabla `Cargos Adic.` en persianas y mosquiteras sueltas,
   en alta y edición, guardada en `lineas_cargos`. Regla en core,
-  `precios/cargos-adicionales.ts`. En ventanas y conjuntos sigue desactivada.
+  `precios/cargos-adicionales.ts`. En ventanas y conjuntos, desde el mismo
+  día, los cargos son de cada elemento y se guardan en la configuración del cerramiento.
 
 **Resuelto con datos (copia del 23/12/2026)**
 
@@ -256,7 +257,7 @@ CHM 5.3.1.3.2.3: observaciones para la hoja de producción. Nada en Aluminior.
 - `Acristalamiento` muestra las cinco posiciones; **limitación**: sólo la
   opción 1 existe en la base, sin descripción de tabla, y no se persiste la
   elección.
-- `Cargos Adic.` visible y deshabilitada: necesita `lineas_cargos`.
+- `Cargos Adic.`: activa desde el 26/12/2026; véase el apartado 2.
 - Migración `0021_editor_linea` aplicada en Supabase (19/09), tablas vacías;
   mapeos de carga sin conectar: `packages/etl/src/propuestas/editor-linea.ts`.
 - El selector de variante `.1/.2` de la pestaña Estructura se rotula `Cristal`

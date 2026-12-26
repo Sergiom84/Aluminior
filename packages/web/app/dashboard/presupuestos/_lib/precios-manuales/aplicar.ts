@@ -1,7 +1,8 @@
 /**
  * El operador pone precio a piezas sin PVP de una línea de cerramiento.
  *
- * - `OBRA`: el precio se guarda en la configuración de la línea y solo vale ahí.
+ * - `OBRA`: el precio se guarda en la configuración de la línea y solo vale ahí; en un
+ *   cargo adicional, además, queda con `Respetar PVP`.
  * - `TARIFA`: se da de alta en `articulos_pvp` (tarifa del documento, marcado
  *   `de_usuario`) en la unidad del artículo; nunca sustituye un PVP existente.
  *
@@ -15,6 +16,7 @@ import { fusionarPreciosManuales, preciosManualesValidos, type PrecioManual } fr
 import type { ResultadoEdicionCerramiento } from '../cerramientos/editar-cerramiento.ts'
 import { revalorarLinea } from '../cerramientos/revalorar-linea.ts'
 import { aplicarPreciosArticulo } from './aplicar-articulo.ts'
+import { ponerPreciosCargos } from './cargos-cerramiento.ts'
 import type { ClienteEscritura } from '../cliente-db.ts'
 
 export type DestinoPrecio = 'OBRA' | 'TARIFA'
@@ -59,6 +61,6 @@ export async function aplicarPreciosLinea(db: ClienteEscritura, entrada: Entrada
     lineaId: entrada.lineaId,
     catalogoUniones: entrada.catalogoUniones,
     ...(entrada.destino === 'OBRA' ? { cambiar: (actual) => ({
-      ...actual, preciosManuales: fusionarPreciosManuales(actual.preciosManuales, entrada.precios) }) } : {}),
+      ...ponerPreciosCargos(actual, entrada.precios), preciosManuales: fusionarPreciosManuales(actual.preciosManuales, entrada.precios) }) } : {}),
   })
 }

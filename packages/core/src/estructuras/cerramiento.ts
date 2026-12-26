@@ -23,6 +23,7 @@ import {
 } from './cotas-cerramiento.ts'
 import type { MaterialesModulo, MaterialesUnion } from './materiales-cerramiento.ts'
 import type { CompactoModulo, MosquiteraModulo, TapajuntasModulo } from './compacto-cerramiento.ts'
+import type { CargoModulo } from './cargos-modulo.ts'
 import type { TapajuntasConjunto } from './tapajuntas-conjunto.ts'
 import type { DisenoPropioModulo } from './diseno-propio-cerramiento.ts'
 import type { TipoUnion } from './tipo-union.ts'
@@ -49,6 +50,8 @@ export interface ModuloCerramiento {
   tapajuntas?: TapajuntasModulo
   /** Solo en v3: mosquitera de catálogo (familia 101) montada en la ventana. */
   mosquitera?: MosquiteraModulo
+  /** Solo en v3: `Cargos Adic.` del elemento; ausente, ninguno. */
+  cargos?: readonly CargoModulo[]
   /** Familia 112. El alto del módulo incluye el tubo. */
   tuboSuperior?: 'GMTUB60X60'
   /** Solo en v3: espacio que no se instala (viga, pared); precio 0 y sin despiece (DS3). */

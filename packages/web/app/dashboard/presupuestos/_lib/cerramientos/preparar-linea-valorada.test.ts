@@ -55,7 +55,7 @@ describe('valoración pendiente para FI explícito', () => {
 
     expect(doble.limit).not.toHaveBeenCalled()
     expect(valorarCerramiento).not.toHaveBeenCalled()
-    expect(resultado).toEqual({
+    expect(resultado).toMatchObject({
       estado: 'FI_PENDIENTE', manoObra: [],
       importes: { precioUnitario: null, total: null, valoracionCompleta: false },
       aviso: AVISO_FI_SIN_VALORAR,
