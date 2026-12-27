@@ -1,7 +1,7 @@
 import { eq, sql } from 'drizzle-orm'
 import { schema } from '@aluminior/db'
 import { siguienteNumero } from '@aluminior/core/facturacion'
-import type { Tx } from './tipos.ts'
+import { fechaVisible, rechazo, type Tx } from './tipos.ts'
 
 const TABLAS = { pedido: schema.pedidos, albaran: schema.albaranes, factura: schema.facturas } as const
 
@@ -24,4 +24,14 @@ export async function reservarNumero(
   }).from(tabla).where(eq(tabla.serie, serie))
   return { numero: siguienteNumero(fecha, fila?.maximo == null ? null : Number(fila.maximo)),
     ultimaFecha: fila?.ultimaFecha ?? null }
+}
+
+/** En las facturas el número y la fecha avanzan juntos dentro de la serie. */
+export async function reservarNumeroFactura(tx: Tx, serie: string, fecha: string) {
+  const { numero, ultimaFecha } = await reservarNumero(tx, 'factura', serie, fecha)
+  if (ultimaFecha && fecha < ultimaFecha) {
+    return rechazo(`La última factura de la serie es del ${fechaVisible(ultimaFecha)}; la fecha no puede ser anterior`)
+  }
+  if (numero === null) return rechazo('No quedan números de factura en el ejercicio')
+  return { ok: true as const, numero }
 }

@@ -1,11 +1,15 @@
 /**
- * Pedidos, albaranes y facturas de venta (T3, entregas F1 y F3).
+ * Pedidos, albaranes y facturas de venta (T3, entregas F1, F3 y F4).
  *
  * Contrato: docs/paridad/CONTRATO-FACTURAS-2026-12-23.md. Cada documento COPIA
  * cliente, textos, medidas e importes del anterior: cambiar después el
  * presupuesto o la ficha del cliente no altera lo emitido. El dibujo y el
  * despiece no se copian; se leen de la línea del presupuesto, que deja de ser
- * editable al tener albarán.
+ * editable al tener albarán. La línea añadida en el pedido no tiene dibujo: se
+ * escribe a mano y por eso lleva `pvp_manual`.
+ *
+ * Una factura sale de un albarán o factura un cobro a cuenta (anticipo), nunca
+ * de los dos. El anticipo se resta después con una línea `CAC` de cantidad −1.
  *
  * `precio_unitario` y `total` son obligatorios a propósito: una línea sin
  * valorar no puede entrar, ni convertirse en 0 €.
@@ -20,6 +24,8 @@ import { lineas } from './lineas.ts'
 
 export const TIPOS_LINEA_DOCUMENTO = ['NOTA', 'ARTICULO', 'ESTRUCTURA', 'CERRAMIENTO'] as const
 export type TipoLineaDocumento = (typeof TIPOS_LINEA_DOCUMENTO)[number]
+/** Sólo en facturas: el anticipo (cantidad 1) y su descuento posterior (−1). */
+export type TipoLineaFactura = TipoLineaDocumento | 'ANTICIPO'
 
 const columnasDocumento = () => ({
   id: uuid('id').primaryKey().defaultRandom(),
@@ -78,10 +84,11 @@ const importesValidos = (
   t: Columnas<'subtotal' | 'descuentoImporte' | 'baseImponible' | 'cuotaIva' | 'total'>,
 ): SQL => sql`
   ${t.baseImponible} = ${t.subtotal} - ${t.descuentoImporte} AND ${t.total} = ${t.baseImponible} + ${t.cuotaIva}`
-const lineaValida = (t: Columnas<'tipo' | 'cantidad' | 'total'>, origen: AnyPgColumn): SQL => sql`
+/** `aMano`: cuándo se admite una línea sin línea de origen, además de la nota. */
+const lineaValida = (t: Columnas<'tipo' | 'cantidad' | 'total'>, origen: AnyPgColumn, aMano: SQL): SQL => sql`
   ${t.tipo} IN ('NOTA', 'ARTICULO', 'ESTRUCTURA', 'CERRAMIENTO')
   AND (${t.tipo} <> 'NOTA' OR (${t.cantidad} = 0 AND ${t.total} = 0))
-  AND (${t.tipo} = 'NOTA' OR ${origen} IS NOT NULL)`
+  AND (${t.tipo} = 'NOTA' OR ${origen} IS NOT NULL OR (${aMano}))`
 
 /** Paso opcional entre presupuesto y albarán. Un presupuesto tiene como mucho un pedido. */
 export const pedidos = pgTable('pedidos', {
@@ -100,12 +107,13 @@ export const pedidos = pgTable('pedidos', {
 export const pedidosLineas = pgTable('pedidos_lineas', {
   ...columnasLinea(),
   pedidoId: uuid('pedido_id').notNull().references(() => pedidos.id, { onDelete: 'cascade' }),
-  /** Null sólo en la nota que nombra el presupuesto. */
+  /** Null en la nota que nombra el presupuesto y en la línea añadida en el pedido. */
   lineaPresupuestoId: uuid('linea_presupuesto_id').references(() => lineas.id, { onDelete: 'restrict' }),
 }, (t) => ({
   ordenUnico: unique('pedidos_lineas_orden_uq').on(t.pedidoId, t.orden),
   origenIdx: index('pedidos_lineas_origen_idx').on(t.lineaPresupuestoId),
-  lineaValida: check('pedidos_lineas_check', lineaValida(t, t.lineaPresupuestoId)),
+  lineaValida: check('pedidos_lineas_check',
+    lineaValida(t, t.lineaPresupuestoId, sql`${t.tipo} = 'ARTICULO' AND ${t.pvpManual}`)),
 })).enableRLS()
 
 /** Un presupuesto tiene como mucho un albarán, que lo copia completo, directamente o por su pedido. */
@@ -130,7 +138,7 @@ export const albaranes = pgTable('albaranes', {
 export const albaranesLineas = pgTable('albaranes_lineas', {
   ...columnasLinea(),
   albaranId: uuid('albaran_id').notNull().references(() => albaranes.id, { onDelete: 'cascade' }),
-  /** Null sólo en la nota que nombra el documento de origen. */
+  /** Null en la nota que nombra el documento de origen y en la línea añadida en el pedido. */
   lineaPresupuestoId: uuid('linea_presupuesto_id').references(() => lineas.id, { onDelete: 'restrict' }),
   /** Línea del pedido que se copió; null si no hubo pedido y en la nota que lo nombra. */
   lineaPedidoId: uuid('linea_pedido_id').references(() => pedidosLineas.id, { onDelete: 'restrict' }),
@@ -138,28 +146,49 @@ export const albaranesLineas = pgTable('albaranes_lineas', {
   ordenUnico: unique('albaranes_lineas_orden_uq').on(t.albaranId, t.orden),
   origenIdx: index('albaranes_lineas_origen_idx').on(t.lineaPresupuestoId),
   pedidoIdx: index('albaranes_lineas_pedido_idx').on(t.lineaPedidoId),
-  lineaValida: check('albaranes_lineas_check', lineaValida(t, t.lineaPresupuestoId)),
+  lineaValida: check('albaranes_lineas_check', lineaValida(t, t.lineaPresupuestoId,
+    sql`${t.tipo} = 'ARTICULO' AND ${t.pvpManual} AND ${t.lineaPedidoId} IS NOT NULL`)),
 })).enableRLS()
 
-/** Un albarán va a una sola factura. No hay borradores: existir es estar emitida. */
+/**
+ * Un albarán va a una sola factura, y un cobro a cuenta se factura una sola vez.
+ * No hay borradores: existir es estar emitida.
+ */
 export const facturas = pgTable('facturas', {
   ...columnasDocumento(),
-  albaranId: uuid('albaran_id').notNull().references(() => albaranes.id, { onDelete: 'restrict' }),
+  albaranId: uuid('albaran_id').references(() => albaranes.id, { onDelete: 'restrict' }),
+  /**
+   * Apunte original que factura esta factura de anticipo. Su clave ajena está sólo en la
+   * migración 0044: declararla aquí crearía un ciclo con `cobros.ts`.
+   */
+  cobroAnticipoId: uuid('cobro_anticipo_id'),
   clienteCodigo: text('cliente_codigo').notNull().references(() => clientes.codigo, { onDelete: 'restrict' }),
 }, (t) => ({
   identidad: unique('facturas_identidad_uq').on(t.serie, t.numero),
   origenUnico: unique('facturas_albaran_uq').on(t.albaranId),
+  anticipoUnico: unique('facturas_cobro_anticipo_uq').on(t.cobroAnticipoId),
   clienteIdx: index('facturas_cliente_idx').on(t.clienteCodigo),
+  unOrigen: check('facturas_origen_check', sql`num_nonnulls(${t.albaranId}, ${t.cobroAnticipoId}) = 1`),
   numeroValido: check('facturas_numero_check', numeroValido(t)),
   importesValidos: check('facturas_importes_check', importesValidos(t)),
 })).enableRLS()
 
 export const facturasLineas = pgTable('facturas_lineas', {
   ...columnasLinea(),
+  tipo: text('tipo').$type<TipoLineaFactura>().notNull(),
   facturaId: uuid('factura_id').notNull().references(() => facturas.id, { onDelete: 'cascade' }),
   lineaAlbaranId: uuid('linea_albaran_id').references(() => albaranesLineas.id, { onDelete: 'restrict' }),
+  /** Factura del anticipo que se resta. Sólo en la línea `CAC` de cantidad −1. */
+  anticipoFacturaId: uuid('anticipo_factura_id').references((): AnyPgColumn => facturas.id, { onDelete: 'restrict' }),
 }, (t) => ({
   ordenUnico: unique('facturas_lineas_orden_uq').on(t.facturaId, t.orden),
+  anticipoUnico: unique('facturas_lineas_anticipo_uq').on(t.anticipoFacturaId),
   origenIdx: index('facturas_lineas_origen_idx').on(t.lineaAlbaranId),
-  lineaValida: check('facturas_lineas_check', lineaValida(t, t.lineaAlbaranId)),
+  lineaValida: check('facturas_lineas_check', sql`
+    ${t.tipo} IN ('NOTA', 'ARTICULO', 'ESTRUCTURA', 'CERRAMIENTO', 'ANTICIPO')
+    AND (${t.tipo} <> 'NOTA' OR (${t.cantidad} = 0 AND ${t.total} = 0))
+    AND (${t.tipo} IN ('NOTA', 'ANTICIPO') OR ${t.lineaAlbaranId} IS NOT NULL)
+    AND (${t.tipo} = 'ANTICIPO' OR ${t.anticipoFacturaId} IS NULL)
+    AND (${t.tipo} <> 'ANTICIPO' OR (${t.codigo} IS NOT DISTINCT FROM 'CAC' AND ${t.lineaAlbaranId} IS NULL
+      AND ${t.cantidad} IN (1, -1) AND (${t.cantidad} = -1) = (${t.anticipoFacturaId} IS NOT NULL)))`),
 })).enableRLS()

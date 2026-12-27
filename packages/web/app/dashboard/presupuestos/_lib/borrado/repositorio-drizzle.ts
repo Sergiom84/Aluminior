@@ -22,6 +22,10 @@ export function repositorioBorradoDrizzle(cliente: ClienteEscritura): Repositori
         serie: fila.serie, estado: fila.estado, conCobros: fila.conCobros } : null
     },
     async borrar(presupuestoId) {
+      // Las copias de este pasan a colgar de su origen: F4 sigue la cadena.
+      await cliente.update(schema.presupuestos)
+        .set({ copiadoDeId: sql`(SELECT copiado_de_id FROM presupuestos WHERE id = ${presupuestoId})` })
+        .where(eq(schema.presupuestos.copiadoDeId, presupuestoId))
       const borradas = await cliente.delete(schema.presupuestos)
         .where(eq(schema.presupuestos.id, presupuestoId))
         .returning({ id: schema.presupuestos.id })

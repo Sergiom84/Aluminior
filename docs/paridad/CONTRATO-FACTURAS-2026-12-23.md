@@ -1,6 +1,6 @@
 # Contrato de facturas: origen, numeración y anticipos
 
-23/12/2026 · **Aprobado por Sergio el 23/12/2026**, con el albarán como documento propio. **F1 y F2 hechas y publicadas** (apartados 10 y 11); **F3 hecha en local el 26/12/2026, con commit local (`e6f468b`) y sin publicar** (apartado 12). La siguiente es F4. Tarea T2 del [relevo](../RELEVO-CODEX-2026-12-23.md).
+23/12/2026 · **Aprobado por Sergio el 23/12/2026**, con el albarán como documento propio. **F1, F2 y F3 hechas y publicadas** (apartados 10 a 12; F3 con el PR #6 el 26/12/2026). F4 hecha en local el 27/12/2026, sin publicar (apartado 13). Tarea T2 del [relevo](../RELEVO-CODEX-2026-12-23.md).
 
 Fuente: copia de la 0016 del 23/12, en solo lectura: 233 facturas de 2026, 182 albaranes, 13 pedidos, 693 presupuestos, 120 apuntes de cobro a cuenta y 233 vencimientos. Además, el manual de Productor (5.3.2 a 5.3.5). No se ha emitido ni modificado ningún documento.
 
@@ -125,7 +125,7 @@ Los presupuestos de origen de F1 ya están en local (apartado 10); faltan los de
 | F1 (hecha en local) | Albarán desde presupuesto completo y factura desde albarán: numeración, copia de datos y líneas, notas de origen | 260224, 260229, 260230, 260231 y 260233 |
 | F2 | Cobros a cuenta sin factura y vencimiento | 260226 |
 | F3 (hecha en local) | Pedido entre presupuesto y albarán | 260227 y 260228 |
-| F4 | Anticipo facturado y línea `CAC` | 260225 y 260232 |
+| F4 (hecha en local) | Anticipo facturado y línea `CAC` | 260225 y 260232 |
 | F5 | Factura a mano, listado y PDF | Una factura sin origen; impreso comparado |
 | F6 | Rectificativas y registro legal | Según asesoría; previo a emitir de verdad |
 
@@ -226,7 +226,7 @@ Las dos con RLS y sin acceso para `anon` ni `authenticated`. La migración crea 
 
 ## 12. F3: pedido entre presupuesto y albarán, 26/12/2026
 
-**Esquema aprobado por Sergio. Hecha en local, rama `f3-pedidos`, commit `e6f468b`, sin publicar; la `0043` no está en Supabase.**
+**Esquema aprobado por Sergio. Hecha (`e6f468b`) y publicada el 26/12/2026 con el PR #6; la `0043` está en Supabase.**
 
 ### Resultado: 260227 y 260228, desde la interfaz
 
@@ -285,3 +285,80 @@ Recorrido: presupuesto, pedido, albarán y factura, con las fechas de Productor 
 - Qué significa el destino «VARIOS» de los pedidos 260010 y 260012.
 - Paso parcial de un pedido: el manual lo permite, no aparece en los datos de 2026 y no está hecho.
 - La 260229 y la 260230 se hicieron en F1 sin pasar por pedido; no se han repetido.
+
+## 13. F4: anticipo facturado, 27/12/2026
+
+**Esquema y sus tres reglas aprobados por Sergio el 27/12/2026. Hecha en local, rama `f4-anticipos`, con commit en la rama, sin publicar. La `0044` está solo en las bases locales.**
+
+### Resultado: 260225 y 260232, desde la interfaz
+
+| Dato | 260225 Productor | Aluminior | 260232 Productor | Aluminior |
+|---|---:|---:|---:|---:|
+| Base | 801,53 | 801,53 | 900,52 | 900,52 |
+| IVA 21 % | 168,32 | 168,32 | 189,11 | 189,11 |
+| Total | 969,85 | 969,85 | 1.089,63 | 1.089,63 |
+| Recibido | 0 | 0 | 969,85 | 969,85 |
+| Vencimiento | 969,85 | 969,85 | 1.089,63 | 1.089,63 |
+
+Recorrido: presupuesto 260011 (`VARIOS` 1.603,05 con PVP manual, como en Productor), cobro de 969,85, factura de anticipo 260003, pedido 260003 con la línea de 99,00 (total 2.059,48, igual que Productor), albarán 260003 y factura 260004; cliente ficticio `QAF3`. Listado y factura final reabiertos; 375 px sin desbordamiento.
+
+**Diferencias que no son de importe:** numeración local; fechas del 27/12/2026, porque la serie local ya tenía una factura del 14/12; y la descripción de la primera línea es la del artículo `VARIOS`, no el texto escrito en Productor.
+
+### Evidencia (copia del 23/12, solo lectura)
+
+- La 260225 tiene una sola línea, `CAC` de cantidad 1, sin notas: `COBRO A CUENTA SEGÚN Presupuesto, Nº 260632,FECHA 26/11/2026, OBRA CRISTALES`.
+- La 260232 lleva las dos notas, dos líneas `VARIOS` con PVP manual (1.603,05 y 99,00) y la `CAC` de cantidad −1: `COBRO A CUENTA SEGÚN Factura de Venta, Nº 260225,FECHA 03/12/2026, OBRA CRISTALES`.
+- El apunte facturado y sus tres copias señalan a la 260225.
+
+### Migración `0044_anticipos`, sin tablas nuevas
+
+- `facturas.albaran_id` opcional y `facturas.cobro_anticipo_id` único; la base exige exactamente uno de los dos.
+- `facturas_lineas`: tipo `ANTICIPO` (código `CAC`, cantidad 1 o −1) y `anticipo_factura_id`, obligatorio en la de −1 y único.
+- `pedidos_lineas` y `albaranes_lineas`: admiten la línea añadida en el pedido (artículo con PVP manual, sin línea de presupuesto).
+
+### Comportamiento aprobado
+
+- `Facturar anticipo` está en cada cobro original de presupuesto, pedido o albarán. Base = cobro / (1 + IVA), redondeada.
+- La factura del albarán inserta una línea `CAC` −1 por cada anticipo.
+- El vencimiento no vuelve a restar el cobro ya facturado.
+- Un cobro facturado no se elimina, y uno que ya está en una factura no se factura como anticipo.
+- La línea añadida al pedido (`Añadir línea`) se escribe a mano, recalcula los totales y solo se admite antes del albarán.
+
+### Añadido al implementar, sin observar en Productor
+
+- Tampoco se deja si el anticipo supera la base del documento o si la factura sería de otro cliente. Se comprueba ya al facturar el anticipo y al crear el pedido o el albarán, para no dejar un albarán que luego no se pueda facturar.
+- Un presupuesto rechazado o anulado no factura anticipos.
+- La línea añadida lleva el código `VARIOS`, como la de la 260232.
+- En un cobro de pedido o albarán el texto de la `CAC` dice `Pedido` o `Albarán`. Los textos `Facturar anticipo`, `Añadir línea` y `Guardar línea` son nuestros.
+
+### Reglas sin observar en Productor
+
+- La línea `CAC` −1 se inserta sola (apartado 6).
+- Se rechaza el anticipo con descuento general o si el IVA no coincide: no hay ningún caso.
+- Con algunos importes, base más IVA queda a un céntimo del cobro (100,00 da 99,99). No hay caso que diga qué hace Productor.
+
+### Revisiones y copias (decidido por Sergio el 27/12/2026, sin observar en Productor)
+
+Al revisar o copiar un presupuesto no pasan sus cobros, así que facturar la revisión cobraba dos veces el anticipo. Ahora se impide:
+
+- Si un presupuesto tiene un anticipo facturado, sus revisiones y las copias que salen de él (también las copias de sus revisiones) no pasan a pedido, albarán, factura ni factura de anticipo. El mensaje dice desde qué presupuesto y revisión seguir.
+- El orden contrario: no se factura el anticipo si otra revisión del mismo número ya tiene pedido o albarán.
+- El anticipo de una copia no bloquea al presupuesto del que salió.
+- Una revisión se reconoce por número y serie. `Copiar como nuevo` necesita la migración `0045_presupuesto_copia` (`presupuestos.copiado_de_id`), solo en las bases locales. Las copias hechas antes no quedan enlazadas; en producción no hay anticipos facturados.
+- Al borrar una copia intermedia, las suyas pasan a colgar de su origen.
+
+Consecuencias: una copia usada para **otro trabajo** tampoco se puede facturar si el original tiene anticipo (hay que hacer un presupuesto nuevo). El presupuesto del anticipo se sigue modificando como siempre mientras esté pendiente, sin pedido ni albarán; después solo se añaden líneas en el pedido.
+
+Pruebas: ocho controles negativos, los ocho detectados. No se ha probado en el navegador; el rechazo sale por el mismo mensaje que los demás.
+
+### Pruebas
+
+- Core, db, ETL (con sus bases propias, sin fijar `TEST_DATABASE_URL`) y web (156 archivos sin base y 66 con base) correctas. Tipos sin errores y arquitectura con 0 infracciones.
+- Siete controles negativos, los siete detectados, con el código restaurado después: no bloquear los apuntes al facturar, volver a restar el cobro facturado, no restar el anticipo, no comprobarlo en pedido y albarán, eliminar un cobro facturado, añadir línea con albarán y facturar un cobro que ya está en factura.
+
+### Límites
+
+- Copiar o revisar un presupuesto no copia sus cobros (F2). Con anticipo facturado, la revisión o copia no se puede facturar (arriba).
+- La línea añadida al pedido no se puede quitar ni editar.
+- No hay rectificativas (F6): una factura de anticipo emitida por error no se puede deshacer.
+- No se ha comparado ninguna pantalla con Productor.

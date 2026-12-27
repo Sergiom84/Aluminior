@@ -8,6 +8,7 @@ import { EmitirDocumento } from '../../_components/documento-venta/emitir-docume
 import { FichaDocumentoVenta } from '../../_components/documento-venta/ficha.tsx'
 import { Shell } from '../../_components/shell.tsx'
 import { crearAlbaranDePedidoAction } from '../../albaranes/_lib/acciones.ts'
+import { AnadirLinea } from '../_components/anadir-linea.tsx'
 import { fechaLocalMadrid } from '../../presupuestos/_lib/fecha-local.ts'
 import { referenciaPresupuesto } from '../../presupuestos/_lib/identidad-documento.ts'
 
@@ -26,8 +27,9 @@ export default async function DetallePedido({ params }: { params: Promise<{ id: 
       acciones={albaran
         ? <Link href={`/dashboard/albaranes/${albaran.id}`} className="al-command">
           Albarán {referenciaDocumento(albaran.serie, albaran.numero)}</Link>
-        : <EmitirDocumento etiqueta="Pasar a albarán" confirmar="Crear albarán" rutaDestino="/dashboard/albaranes"
-          fechaInicial={hoy < cabecera.fecha ? cabecera.fecha : hoy} fechaMinima={cabecera.fecha}
-          accion={crearAlbaranDePedidoAction.bind(null, cabecera.id)} />} />
+        : <><AnadirLinea pedidoId={cabecera.id} />
+          <EmitirDocumento etiqueta="Pasar a albarán" confirmar="Crear albarán" rutaDestino="/dashboard/albaranes"
+            fechaInicial={hoy < cabecera.fecha ? cabecera.fecha : hoy} fechaMinima={cabecera.fecha}
+            accion={crearAlbaranDePedidoAction.bind(null, cabecera.id)} /></>} />
   </Shell>
 }

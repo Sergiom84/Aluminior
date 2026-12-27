@@ -1,6 +1,8 @@
 import { asc, eq } from 'drizzle-orm'
 import { schema } from '@aluminior/db'
-import { notaPresupuesto, prepararCopiaPresupuesto } from '@aluminior/core/facturacion'
+import { motivoAnticipoIncompatible, notaPresupuesto, prepararCopiaPresupuesto } from '@aluminior/core/facturacion'
+import { motivoAnticipoAjeno } from './anticipo-familia.ts'
+import { anticiposDe } from './cadena-cobros.ts'
 import { codigoCerramiento } from './codigo-linea.ts'
 import { copiaCliente, rechazo, type Tx } from './tipos.ts'
 
@@ -41,12 +43,18 @@ function leerLineas(tx: Tx, presupuestoId: string) {
 export async function copiarPresupuesto(
   tx: Tx, p: Presupuesto, destino: 'pedido' | 'albarán', clienteCodigo: string | null = null,
 ) {
+  const ajeno = await motivoAnticipoAjeno(tx, p.id)
+  if (ajeno) return rechazo(ajeno)
   const filas = (await leerLineas(tx, p.id)).map(({ linea, configuracion, estructura }) => ({ ...linea,
     codigo: linea.articuloCodigo ?? estructura ?? (linea.tipo === 'CERRAMIENTO' ? codigoCerramiento(configuracion) : null) }))
   const copia = prepararCopiaPresupuesto(p, filas, destino)
   if (!copia.ok) return copia
   const destinatario = await leerDestinatario(tx, p, clienteCodigo)
   if (!destinatario) return rechazo('El cliente no existe')
+  // Se avisa aquí: un albarán que no cuadre con su anticipo ya no se podría facturar.
+  const motivo = motivoAnticipoIncompatible(await anticiposDe(tx, { tipo: 'presupuesto', id: p.id }),
+    { ...copia.importes, clienteCodigo: 'clienteCodigo' in destinatario ? destinatario.clienteCodigo : null })
+  if (motivo) return rechazo(motivo)
   return { ok: true as const,
     cabecera: { presupuestoId: p.id, serie: p.serie, ...destinatario, obra: p.obraTexto, tarifa: p.tarifa,
       formaPago: p.formaPago, ...copia.importes },
