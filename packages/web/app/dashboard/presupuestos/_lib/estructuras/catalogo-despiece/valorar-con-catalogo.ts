@@ -120,12 +120,17 @@ export async function valorarConCatalogo(
     const t = catalogo.tarifa(c, acabado)
     return [c, { codigo: c, tipoMetraje: t?.tipoMetraje ?? '?', precio: t?.pvp ?? null, metrajeMinimo: null, metrajeMultiploLargo: null }]
   }))
-  const costes = costePorArticuloDe(await leerCostesArticulos(cliente, codigos), entrada.acabadoCodigo)
-  for (const c of codigos) if (incidenciaPrecioEnTabla(c, catalogo.articulo(c)?.precioEnTabla)) costes.set(c, null)
+  const filasCoste = await leerCostesArticulos(cliente, codigos)
+  // Cada pieza se costea en su propio acabado, el mismo con el que se vende.
+  const porAcabado = new Map([...new Set(resultado.filas.map(f => f.acabado))]
+    .map(a => [a, costePorArticuloDe(filasCoste, a)]))
+  const costePorPieza = resultado.filas.map(f =>
+    incidenciaPrecioEnTabla(f.articulo, catalogo.articulo(f.articulo)?.precioEnTabla)
+      ? null : porAcabado.get(f.acabado)!.get(f.articulo) ?? null)
   const piezas: PiezaDespiece[] = prepararPiezasDespiece({
     piezas: resultado.filas.map(f => ({ articuloCodigo: f.articulo, cantidad: f.cantidad, largoMm: f.largoMm, formula: null,
       tipoCorte: null, anguloIzquierdo: null, anguloDerecho: null, funcion: f.funcion, incidencia: null })),
-    mapa, costePorArticulo: costes, metrajes: resultado.filas.map(f => f.metraje),
+    mapa, costePorArticulo: new Map(), costePorPieza, metrajes: resultado.filas.map(f => f.metraje),
   }).map((p, i) => ({ ...p, acabadoCodigo: resultado.filas[i]!.acabado,
     anchoCorteMm: resultado.filas[i]!.anchoMm === null ? null : String(resultado.filas[i]!.anchoMm) }))
 

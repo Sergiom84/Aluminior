@@ -692,7 +692,11 @@ Observado el 26/12/2026 en la 0017 ([ensayo T11](ENSAYO-T10-PRODUCTOR-0017.md) �
 Observado el 27/12/2026 en la 0017 (presupuesto 260516).
 
 - La descripción escribe el nombre de ventas de la serie (`SERIE 400 EUR`, `S-350 EUR`), no el código.
-- El compacto lleva detrás `; Accionamiento: Recogedor`. Con motor, sin ver.
+- El compacto lleva detrás `; Accionamiento:` y el texto de la opción marcada: `Recogedor`, o con motor
+  `MOTOR + PULSADOR (Termica 4,40m2) (Seguridad 1,70m2) ILMO 10/17` (0017, `260517`).
+- Una línea nueva hereda de la anterior acabado, `Accesorios`, compacto y guías; cambiar `Acabado` no cambia
+  `Accesorios`.
+- Diseñador: el fijo (0) se arrastra desde el escaparate pasando por puntos intermedios, con esperas de 5 a 8 s.
 - En la ficha de línea, `Accesorios` venía en `L`; en el diseñador, `Aca. Acc.` en `UNI`, y el `GRUPO` queda con
   acabado `UNI`. El importe coincidió con Aluminior en los dos casos.
 - En la ficha de línea los códigos solo se confirman con `Tab`.
