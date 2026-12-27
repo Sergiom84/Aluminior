@@ -746,7 +746,7 @@ pantalla: toma el de la línea.
 Observado el 27/12/2026 (0017, `C2` `GMC400`): el desplegable nombra el herraje («(GM) 400 EUR 2H»)
 y la rejilla mezcla, por número, las opciones de ese herraje (1, 2, 12) y las de la serie (13, 15,
 980). Categorías: `*** TODAS`, `ACC ACCESORIOS`, `CER CIERRES`. Aluminior hace lo mismo desde el
-27/12/2026 (local).
+27/12/2026.
 
 ## Pendiente de explicar
 

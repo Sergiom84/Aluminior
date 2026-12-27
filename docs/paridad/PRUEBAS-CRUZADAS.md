@@ -42,15 +42,14 @@ anterior y Aluminior propone «Según acabado» (causa del Q6 de la ronda 2).
 - Sin datos de clientes ni contraseñas en el documento ni en el repositorio.
 - No cambiar precios en producción sin decisión de Sergio.
 
-## Ronda 4, propuesta
+## Ronda 4, escrita el 27/12/2026
 
-La ronda 3 está comparada (ver ESTADO-ACTUAL); no repetir sus casos salvo los corregidos.
-
-1. Tras publicar, en líneas nuevas: mosquitera con compacto, tapajuntas del
-   conjunto, `Opc.Herraje` de `C2` `GMC400` y el PDF con cantidad mayor que 1.
-2. Sin probar: compacto y guías heredados de la línea anterior, edición de una
-   línea guardada y copia de presupuesto.
-3. Tarifas: `COM009` y `PSM001` a `PSM003` difieren entre producción y Productor.
+Sergio pide casos cuanto más raros mejor. Las entradas están en el documento
+compartido: medidas extremas y miniatura, conjunto en L con tapajuntas, dos
+acabados en un conjunto, tres elementos con compacto, travesaño a mano,
+decimales con horas, edición de una línea, artículo suelto, descuento, PDF y
+copia. La comparación está pendiente. Las tarifas de `COM009` y `PSM001` a
+`PSM003` siguen distintas entre producción y Productor.
 
 ## Mensajes para copiar
 
@@ -85,4 +84,4 @@ A Claude, con el dato observado:
 
 Para retirar una publicación entera: revertir su fusión con
 `git revert -m 1 <commit de la fusión>` y subirlo a `main`; Render vuelve a
-desplegar. La ronda 2 es la fusión `03959c3` (PR #10).
+desplegar. La ronda 2 es la fusión `03959c3` (PR #10) y la ronda 3 la `e54d4f0` (PR #11).
