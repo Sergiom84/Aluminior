@@ -7,9 +7,13 @@ import type { LineaPdf } from './tipos'
 import { TextoPdf } from './texto'
 import { avisosLegibles } from '../_components/avisos-legibles.ts'
 
-/** La descripción puede cruzar página; dibujo y sus dos conceptos de MO permanecen identificados. */
+/**
+ * Una línea no se parte entre páginas, como en el impreso de Productor. Sólo una
+ * descripción que no cabe con su dibujo puede cruzar.
+ */
 export function FilaPdf({ l }: { l: LineaPdf }) {
-  return <View>
+  const entera = l.descripcion.length <= 800 && l.descripcion.split('\n').length <= 20
+  return <View wrap={!entera}>
     <View style={styles.row} minPresenceAhead={24}>
       <Text style={[styles.td, styles.cNum]}>{l.orden}</Text>
       <View style={styles.cDesc}>
@@ -33,8 +37,6 @@ export function FilaPdf({ l }: { l: LineaPdf }) {
       <View style={styles.cPrecio}>
         <Text style={styles.td}>{l.valoracionCompleta && l.precioUnitario !== null
           ? eur.format(Number(l.precioUnitario)) : 'Sin valorar'}</Text>
-        {l.cerramiento?.estadoSnapshot === 'con-snapshot' &&
-          <Text style={{ fontSize: 6.5, textAlign: 'right' }}>Material / ud.</Text>}
       </View>
       <Text style={[styles.td, styles.cImporte]}>
         {l.valoracionCompleta && l.total !== null ? eur.format(Number(l.total)) : 'Sin valorar'}
@@ -45,7 +47,7 @@ export function FilaPdf({ l }: { l: LineaPdf }) {
       <DibujoCerramientoPdf configuracion={l.cerramiento.configuracion} />
       {l.cerramiento.manoObra.map(m => <Text key={m.concepto} style={{ fontSize: 8, marginTop: 3 }}>
         {m.concepto === 'COLOCACION' ? 'Colocación' : 'Fabricación'} {m.horas === null ? '—' : fmtNumero(m.horas)} h
-        {l.cerramiento?.estadoSnapshot === 'con-snapshot' ? ' total línea: ' : ': '}
+        {l.cerramiento?.estadoSnapshot === 'con-snapshot' ? ' / ud.: ' : ': '}
         {m.valoracionCompleta && m.importe !== null ? eur.format(Number(m.importe)) : 'Sin valorar'}
       </Text>)}
     </View>}

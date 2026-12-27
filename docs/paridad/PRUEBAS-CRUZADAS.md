@@ -42,15 +42,15 @@ anterior y Aluminior propone «Según acabado» (causa del Q6 de la ronda 2).
 - Sin datos de clientes ni contraseñas en el documento ni en el repositorio.
 - No cambiar precios en producción sin decisión de Sergio.
 
-## Ronda 3, propuesta
+## Ronda 4, propuesta
 
-1. Comprobar en producción lo publicado en la ronda 2: línea nueva con motor
-   (la descripción lo escribe) y Q6 (bronce con compacto) sin «piezas sin coste».
-2. Herraje `GMC400`: opciones 1 y 2, que no salen en Aluminior.
-3. Casos sin probar: mosquitera en ventana con compacto, tapajuntas del conjunto,
-   acabado `VS`, cantidad mayor que 1 con horas de fabricación y colocación,
-   cabecera con descuento y el impreso en PDF.
-4. Tarifas: `COM009` y `PSM001` a `PSM003` difieren entre producción y Productor.
+La ronda 3 está comparada (ver ESTADO-ACTUAL); no repetir sus casos salvo los corregidos.
+
+1. Tras publicar, en líneas nuevas: mosquitera con compacto, tapajuntas del
+   conjunto, `Opc.Herraje` de `C2` `GMC400` y el PDF con cantidad mayor que 1.
+2. Sin probar: compacto y guías heredados de la línea anterior, edición de una
+   línea guardada y copia de presupuesto.
+3. Tarifas: `COM009` y `PSM001` a `PSM003` difieren entre producción y Productor.
 
 ## Mensajes para copiar
 

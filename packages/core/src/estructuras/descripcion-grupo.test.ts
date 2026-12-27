@@ -211,3 +211,28 @@ describe('serie y accionamiento, como los escribe Productor (0017, 27/12/2026)',
     expect(conCompacto(['G10O99'])).not.toContain('Accionamiento')
   })
 })
+
+describe('mosquitera y tapajuntas del conjunto, como el 260518 de la 0017 (27/12/2026)', () => {
+  const nombres = () => datos({
+    estructuras: new Map([
+      ['QA-1', 'QA ventana'], ['COM005', 'QA cajon'], ['QA-MOS', 'QA mosquitera'], ['QA-TAP', 'QA solapa 30'],
+    ]),
+  })
+
+  it('escribe la mosquitera delante del compacto, en la misma línea', () => {
+    const texto = descripcionGrupo(config([modulo({
+      id: 'm1', estructuraCodigo: 'QA-1',
+      compacto: { estructuraCodigo: 'COM005', altoCajonMm: 155 },
+      mosquitera: { estructuraCodigo: 'QA-MOS' },
+    })]), nombres())
+    expect(texto.split('\n')[1]).toBe('QA mosquitera ; QA cajon ; Accionamiento: Recogedor')
+  })
+
+  it('el tapajuntas del conjunto es un bloque con su nombre, sin añadidos', () => {
+    const texto = descripcionGrupo({
+      ...config([modulo({ id: 'm1', estructuraCodigo: 'QA-1' })]),
+      tapajuntas: { estructuraCodigo: 'QA-TAP' },
+    }, nombres())
+    expect(texto.split('\n\n')[1]).toBe('QA solapa 30')
+  })
+})

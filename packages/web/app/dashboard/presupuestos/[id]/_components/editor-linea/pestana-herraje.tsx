@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   CATEGORIA_HERRAJE_TODAS, alternarOpcionHerraje, categoriasOpcionesHerraje, estadoOpcionesHerraje,
-  filtrarPorCategoriaHerraje, seleccionInicialHerraje, type OpcionHerrajeCatalogo,
+  filtrarPorCategoriaHerraje, herrajesDeRejilla, seleccionInicialHerraje, type OpcionHerrajeCatalogo,
 } from '@aluminior/core/estructuras'
 import { opcionesHerrajeDe, type GrupoOpcionesHerraje } from '../../../_lib/acciones.ts'
 import { claveCatalogoHerraje, type EstadoCargaCatalogo } from './disponibilidad-catalogos.ts'
@@ -43,7 +43,7 @@ export function PestanaHerraje({ serie, estructuraCodigo, onEstadoChange }: {
       const lista = leidos ?? []
       setGrupos(lista)
       setMarcas(Object.fromEntries(lista.map((g) => [g.conjuntoCodigo, seleccionInicialHerraje(catalogoDe(g))])))
-      setConjunto(lista[0]?.conjuntoCodigo ?? '')
+      setConjunto(herrajesDeRejilla(lista.map((g) => g.conjuntoCodigo), serie)[0]?.codigo ?? '')
       setCategoria(CATEGORIA_HERRAJE_TODAS)
     }).catch(() => {
       if (vigente) { setGrupos([]); setError(true) }
@@ -51,14 +51,21 @@ export function PestanaHerraje({ serie, estructuraCodigo, onEstadoChange }: {
     return () => { vigente = false }
   }, [serie, estructuraCodigo, intento])
 
-  const grupo = grupos.find((g) => g.conjuntoCodigo === conjunto) ?? null
-  const catalogo = useMemo(() => (grupo ? catalogoDe(grupo) : []), [grupo])
-  const marcadas = marcas[conjunto] ?? new Set<string>()
-  const excluyentes = new Set(grupo?.categorias?.filter(c => c.excluyentes).map(c => c.codigo) ?? [])
-  const estados = filtrarPorCategoriaHerraje(estadoOpcionesHerraje(catalogo, marcadas, excluyentes), categoria)
+  const herrajes = herrajesDeRejilla(grupos.map((g) => g.conjuntoCodigo), serie)
+  const visibles = (herrajes.find((h) => h.codigo === conjunto)?.conjuntos ?? [])
+    .flatMap((codigo) => grupos.filter((g) => g.conjuntoCodigo === codigo))
+  const excluyentesDe = (g: GrupoOpcionesHerraje) =>
+    new Set(g.categorias?.filter(c => c.excluyentes).map(c => c.codigo) ?? [])
+  const estados = filtrarPorCategoriaHerraje(visibles.flatMap((g) =>
+    estadoOpcionesHerraje(catalogoDe(g), marcas[g.conjuntoCodigo] ?? new Set(), excluyentesDe(g))
+      .map((estado) => ({ ...estado, grupo: g })))
+    .sort((a, b) => Number(a.codigo) - Number(b.codigo)), categoria)
+  const categorias = categoriasOpcionesHerraje(visibles.flatMap(catalogoDe),
+    Object.fromEntries(visibles.flatMap((g) => g.categorias ?? []).map(c => [c.codigo, c.descripcion])))
 
-  const alternar = (codigo: string) => setMarcas((actual) => ({
-    ...actual, [conjunto]: alternarOpcionHerraje(catalogo, actual[conjunto] ?? new Set(), codigo, excluyentes),
+  const alternar = (g: GrupoOpcionesHerraje, codigo: string) => setMarcas((actual) => ({
+    ...actual, [g.conjuntoCodigo]: alternarOpcionHerraje(
+      catalogoDe(g), actual[g.conjuntoCodigo] ?? new Set(), codigo, excluyentesDe(g)),
   }))
 
   return (
@@ -78,16 +85,16 @@ export function PestanaHerraje({ serie, estructuraCodigo, onEstadoChange }: {
       <div className={styles.filtros}>
         <div>
           <label htmlFor="herrajeConjunto">Herraje</label>
-          <select id="herrajeConjunto" value={conjunto} disabled={!grupos.length}
+          <select id="herrajeConjunto" value={conjunto} disabled={!herrajes.length}
             onChange={(evento) => { setConjunto(evento.target.value); setCategoria(CATEGORIA_HERRAJE_TODAS) }}>
-            {grupos.map((g) => <option key={g.conjuntoCodigo} value={g.conjuntoCodigo}>{g.conjuntoCodigo}</option>)}
+            {herrajes.map((h) => <option key={h.codigo} value={h.codigo}>{h.codigo}</option>)}
           </select>
         </div>
         <div>
           <label htmlFor="herrajeCategoria">Categoría</label>
-          <select id="herrajeCategoria" value={categoria} disabled={!grupo}
+          <select id="herrajeCategoria" value={categoria} disabled={!visibles.length}
             onChange={(evento) => setCategoria(evento.target.value)}>
-            {categoriasOpcionesHerraje(catalogo, Object.fromEntries((grupo?.categorias ?? []).map(c => [c.codigo, c.descripcion]))).map((c) => <option key={c.codigo} value={c.codigo}>{c.etiqueta}</option>)}
+            {categorias.map((c) => <option key={c.codigo} value={c.codigo}>{c.etiqueta}</option>)}
           </select>
         </div>
       </div>
@@ -99,11 +106,11 @@ export function PestanaHerraje({ serie, estructuraCodigo, onEstadoChange }: {
           </thead>
           <tbody>
             {estados.map((estado) => (
-              <tr key={estado.codigo} className={styles.fila} data-bloqueada={!estado.operable}>
+              <tr key={`${estado.grupo.conjuntoCodigo}|${estado.codigo}`} className={styles.fila} data-bloqueada={!estado.operable}>
                 <td>
                   <input type="checkbox" checked={estado.seleccionada} disabled={!estado.operable}
                     aria-label={`${estado.codigo} ${estado.descripcion}`}
-                    onChange={() => alternar(estado.codigo)} />
+                    onChange={() => alternar(estado.grupo, estado.codigo)} />
                 </td>
                 <td className={styles.codigo}>{estado.codigo}</td>
                 <td>{estado.descripcion}</td>

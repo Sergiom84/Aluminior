@@ -28,7 +28,7 @@ De izquierda a derecha:
 | 1 | Ojo | `Escaparate de ventanas` | Muestra en el panel inferior el catálogo de estructuras para arrastrar al lienzo | Explicado |
 | 2 | Dos paneles (uno naranja) | Propiedades del cerramiento | Cambia el panel inferior a las pestañas de propiedades; abre en `Elemento seleccionado` | Explicado |
 | 3 | Cuadro dividido con trazo azul | Seleccionar la siguiente unión | Selecciona la unión siguiente del conjunto y lleva a la pestaña `Unión` | Explicado |
-| 4 | Cuadro dentro de cuadro | `Insertar tapajuntas cerramientos` | Pone un tapajuntas alrededor del conjunto entero; queda como un elemento más del `GRUPO` (ver «Tapajuntas del conjunto») | Explicado por los datos; botón sin observar en pantalla |
+| 4 | Cuadro dentro de cuadro | `Insertar tapajuntas cerramientos` | Pone un tapajuntas alrededor del conjunto entero; queda como un elemento más del `GRUPO` (ver «Tapajuntas del conjunto») | Observado en la 0017 el 27/12/2026 |
 | 5 | Persiana (lamas horizontales) | Insertar compacto | Con un hueco seleccionado, abre `Compacto / Registro para el Cerramiento` | Explicado |
 
 Los botones 1 y 2 alternan el contenido del mismo panel inferior: escaparate
@@ -720,7 +720,11 @@ Observado el 27/12/2026 en la 0017 (presupuesto 260516).
 
 ## Tapajuntas del conjunto
 
-**Explicado por los datos (25/12/2026), sin observar el diálogo.** `VCerramientos` guarda
+**Observado el 27/12/2026 en la 0017 (`260518`).** El botón abre la pestaña `Tapajuntas` con código,
+acabado y `Actualizar`, sin casillas por lado. La descripción del `GRUPO` acaba con el nombre del
+tapajuntas, sin «EN TODO EL CONJUNTO».
+
+**Explicado por los datos (25/12/2026).** `VCerramientos` guarda
 `CodTapajuntas` y `TapajuntasSup/Inf/Izq/Der` con `Ancho` y `Alto` exteriores del conjunto. Es una
 línea más del `GRUPO`, con su precio aparte y sin descontar medida a los elementos (260653:
 `GMT002` 1360 × 2065, 17,87 €).
@@ -737,6 +741,13 @@ En Aluminior: pestaña `Tapajuntas` de la barra del configurador; cada cambio se
 y se deshace con `Deshacer`. Convive con el tapajuntas propio de una ventana. Sin acabado propio en
 pantalla: toma el de la línea.
 
+## Opc.Herraje: una sola rejilla
+
+Observado el 27/12/2026 (0017, `C2` `GMC400`): el desplegable nombra el herraje («(GM) 400 EUR 2H»)
+y la rejilla mezcla, por número, las opciones de ese herraje (1, 2, 12) y las de la serie (13, 15,
+980). Categorías: `*** TODAS`, `ACC ACCESORIOS`, `CER CIERRES`. Aluminior hace lo mismo desde el
+27/12/2026 (local).
+
 ## Pendiente de explicar
 
 Los puntos 1–5 los resolverá Sergio con su tío, que es quien usa Productor a
@@ -744,8 +755,8 @@ diario. Mientras tanto se avanza en todo lo demás y se pule después.
 Registrado el 01/11/2026. July no estaba disponible en este equipo: pasar
 esta lista a July como pendientes desde el equipo donde está instalado.
 
-1. `Insertar tapajuntas cerramientos` (botón 4): su efecto sale de los datos; falta ver en pantalla
-   cuándo se habilita, qué pide y cómo cortó el conjunto en L del documento 823.
+1. `Insertar tapajuntas cerramientos` (botón 4): su efecto sale de los datos; visto en pantalla el 27/12/2026.
+   Falta cuándo se habilita y cómo cortó el conjunto en L del documento 823.
 2. ~~Tipo de unión: qué cambia y qué icono es cada uno.~~ Resuelto el 26/12/2026 (ver «Unión»).
 3. Registro de persiana frente a compacto y su `Cajón` de 300 mm.
 4. ~~Lupa de perfiles: si filtra las series por tipo de estructura.~~
