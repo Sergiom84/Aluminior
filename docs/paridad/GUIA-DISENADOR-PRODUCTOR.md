@@ -687,6 +687,16 @@ Observado el 26/12/2026 en la 0017 ([ensayo T11](ENSAYO-T10-PRODUCTOR-0017.md) �
   modificación manual del importe total de una estructura o grupo supondrán diferencias en los
   importes reflejados en el cálculo de costes.».
 
+## Texto de la línea y accesorios
+
+Observado el 27/12/2026 en la 0017 (presupuesto 260516).
+
+- La descripción escribe el nombre de ventas de la serie (`SERIE 400 EUR`, `S-350 EUR`), no el código.
+- El compacto lleva detrás `; Accionamiento: Recogedor`. Con motor, sin ver.
+- En la ficha de línea, `Accesorios` venía en `L`; en el diseñador, `Aca. Acc.` en `UNI`, y el `GRUPO` queda con
+  acabado `UNI`. El importe coincidió con Aluminior en los dos casos.
+- En la ficha de línea los códigos solo se confirman con `Tab`.
+
 ## Cobertura en Aluminior
 
 | Botón / diálogo | Catálogo en Aluminior | Interacción en Aluminior |

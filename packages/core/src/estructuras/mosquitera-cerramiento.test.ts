@@ -37,7 +37,7 @@ describe('mosquitera montada en la ventana (familia 101)', () => {
   })
 
   it('aparece en la descripción', () => {
-    const texto = descripcionGrupo(con, { serieCodigo: null, vidrioCodigo: null, acabadoCodigo: 'L', estructuras: new Map([['PSM001', '(PS) MOSQUITERA ENROLLABLE']]),
+    const texto = descripcionGrupo(con, { series: new Map(), serieCodigo: null, vidrioCodigo: null, acabadoCodigo: 'L', estructuras: new Map([['PSM001', '(PS) MOSQUITERA ENROLLABLE']]),
       articulos: new Map(), acabados: new Map() })
     expect(texto).toContain('(PS) MOSQUITERA ENROLLABLE')
   })

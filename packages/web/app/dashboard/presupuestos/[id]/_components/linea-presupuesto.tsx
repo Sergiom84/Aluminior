@@ -103,7 +103,7 @@ export function LineaPresupuesto({
             <>
               {eur.format(Number(l.precioUnitario))}
               {l.pvpManual && <div className="text-[10px]" style={{ color: 'var(--al-text-muted)' }}>PVP manual</div>}
-              {l.avisoValoracion && <div className="text-[10px] uppercase" style={{ color: 'var(--al-warn)' }}>con avisos</div>}
+              {avisos.length > 0 && <div className="text-[10px] uppercase" style={{ color: 'var(--al-warn)' }}>con avisos</div>}
             </>
           )}
         </td>
