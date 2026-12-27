@@ -1,6 +1,6 @@
 import { urlDePruebasValidada } from '@aluminior/db/pruebas'
 
-export function destinoPrecioTabla(opciones: { remoto?: boolean; url?: string }) {
+export function destinoCarga(opciones: { remoto?: boolean; url?: string }) {
   if (opciones.remoto && !opciones.url) throw new Error('El modo remoto exige --url explícita')
   const valor = opciones.url ?? urlDePruebasValidada()
   let destino: URL

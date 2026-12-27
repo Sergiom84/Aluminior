@@ -94,6 +94,8 @@ describe('presupuesto 260673 de Productor (24/12/2026)', () => {
     const tras = insertarModuloEnAnclaje(manual, { estructuraCodigo: '2O', anchoMm: 1200, altoMm: 1200 },
       { moduloId: 'modulo-2', lado: 'abajo' })
     expect(cajones(ajustarCajonesColumna(manual, tras))).toEqual([155, 200, null])
-    expect(cajones(ajustarCajonesColumna(dosArriba, completo, ['modulo-2']))).toEqual([155, 155, null])
+    const marcado = { ...completo, modulos: completo.modulos.map((m, i) =>
+      i === 1 ? { ...m, compacto: { ...m.compacto!, cajonManual: true } } : m) }
+    expect(cajones(ajustarCajonesColumna(dosArriba, marcado))).toEqual([155, 155, null])
   })
 })

@@ -346,7 +346,8 @@
             "codigo": "S",
             "serie_codigo": "S",
             "tabla_hojas": "TA",
-            "tabla_fijos": "TF"
+            "tabla_fijos": "TF",
+            "descripcion_ventas": "SERIE S"
           }
         ]
       ]

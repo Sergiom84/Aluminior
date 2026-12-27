@@ -7,6 +7,7 @@ import { MensajeError } from '../mensaje-error.tsx'
 import { DibujoEstructura } from '../dibujo-estructura.tsx'
 import styles from '../../presupuesto-movil.module.css'
 import { CampoVidrio } from '../vidrios/campo-vidrio.tsx'
+import { useRotuloSerie } from '../nombres-serie.tsx'
 
 const entrada = 'w-full rounded-md border px-3 py-2 text-sm'
 const estilo = { background: 'var(--al-surface)', borderColor: 'var(--al-border-strong)' }
@@ -35,6 +36,7 @@ export function PestanaEstructura({
   plantilla, series, acabados, serie, setSerie, anchoMm, setAnchoMm, altoMm, setAltoMm,
   vidrio, setVidrio, acabado, setAcabado, variante, setVariante, err,
 }: PropsPestanaEstructura) {
+  const rotulo = useRotuloSerie()
   return (
     <div className="al-line-editor">
       <div className={`${styles.fields} al-line-editor-materials`}>
@@ -45,9 +47,9 @@ export function PestanaEstructura({
             style={{ ...estilo, borderColor: bordeCampo('serieCodigo', err, estilo.borderColor) }}>
             <option value="">Elegir serie…</option>
             {serie && !series.includes(serie) && (
-              <option value={serie}>{serie} · no sirve para esta estructura</option>
+              <option value={serie}>{rotulo(serie)} · no sirve para esta estructura</option>
             )}
-            {series.map((item) => <option key={item} value={item}>{item}</option>)}
+            {series.map((item) => <option key={item} value={item}>{rotulo(item)}</option>)}
           </select>
           <MensajeError campo="serieCodigo" errores={err} />
         </div>

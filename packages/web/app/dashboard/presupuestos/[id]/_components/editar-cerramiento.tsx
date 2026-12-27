@@ -15,6 +15,7 @@ import { usarResultadoEdicion } from './campo-edicion.tsx'
 import { frenarEnvioImplicito } from './envio-implicito.ts'
 import { useAvisosCerramiento } from './use-avisos-cerramiento.tsx'
 import { seriesQueNoSirven } from './disenador/pendientes-elemento.ts'
+import { useRotuloSerie } from './nombres-serie.tsx'
 
 export interface DatosEdicionCerramiento {
   configuracion: ConfiguracionCerramiento
@@ -55,6 +56,7 @@ export function EditarCerramiento({
   usarResultadoEdicion(estado?.ok && estado.incompleta ? null : estado, formulario, onCancelar)
   const [configuracion, setConfiguracion] = useState(datos.configuracion)
   const [serie, setSerie] = useState(datos.serieCodigo ?? '')
+  const rotulo = useRotuloSerie()
   const [vidrio, setVidrio] = useState(datos.vidrioCodigo ?? '')
   const [motivo, setMotivo] = useState<string | null>(null)
   const alCambiarValidez = useCallback((_valida: boolean, porque: string | null) => setMotivo(porque), [])
@@ -113,9 +115,9 @@ export function EditarCerramiento({
           <select {...campo('serieCodigo')} value={serie} onChange={e => setSerie(e.target.value)} className={entrada} style={estilo}>
             <option value="">— sin serie —</option>
             {serie && !seriesValidas.grupo.includes(serie) && (
-              <option value={serie}>{serie} · no sirve para estos modelos</option>
+              <option value={serie}>{rotulo(serie)} · no sirve para estos modelos</option>
             )}
-            {seriesValidas.grupo.map((codigo) => <option key={codigo} value={codigo}>{codigo}</option>)}
+            {seriesValidas.grupo.map((codigo) => <option key={codigo} value={codigo}>{rotulo(codigo)}</option>)}
           </select>
           <ErrorCampo nombre="serieCodigo" />
         </div>

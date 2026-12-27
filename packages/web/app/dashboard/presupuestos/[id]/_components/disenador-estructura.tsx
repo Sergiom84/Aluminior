@@ -6,7 +6,7 @@ import {
   ajustarCajonesColumna, crearConfiguracionCerramiento, crearConfiguracionSinDibujo,
   eliminarElementoCerramiento, esConfiguracionCerramiento, insertarModuloEnAnclaje,
   cargosDelConjunto, medidasCerramiento, moduloDesdePlantilla, plantillaDiseno, PLANTILLAS_DISENO,
-  unionConfigurada, UNIONES_VISUALES,
+  sincronizarLongitudesUniones, unionConfigurada, UNIONES_VISUALES,
   anclajeInferior, anclajeLateral, medidasPrimeraVentana, primerHueco, type AnclajeLibre, type ConfiguracionCerramiento,
   type EstructuraSinDibujo, type PlantillaDiseno,
 } from '@aluminior/core/estructuras'
@@ -72,9 +72,9 @@ export function DisenadorEstructura({
     if (!siguiente) { setSeleccion(null); setVista('catalogo') } else if (!existe) setSeleccion(seleccionModulo(siguiente, siguiente.modulos[0].id))
   })
   const configuracion = historial.configuracion
-  // Colocar, quitar o mover piezas cambia la columna que cubre cada persiana.
+  // Colocar, quitar o mover piezas cambia la columna que cubre cada persiana y lo que mide cada unión.
   const setConfiguracion = (siguiente: ConfiguracionCerramiento) =>
-    historial.registrar(ajustarCajonesColumna(configuracion, siguiente))
+    historial.registrar(sincronizarLongitudesUniones(configuracion, ajustarCajonesColumna(configuracion, siguiente)))
   const region = useRef<HTMLElement>(null)
   const enfocar = useRef<string | null>(null)
   useEffect(() => {

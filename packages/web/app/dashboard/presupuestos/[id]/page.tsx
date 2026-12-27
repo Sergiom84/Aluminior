@@ -40,6 +40,7 @@ import { leerFacturacion } from '../_lib/facturacion-presupuesto/index.ts'
 import { AceptarPresupuesto } from './_components/aceptar-presupuesto.tsx'
 import styles from './presupuesto-movil.module.css'
 import { eur } from '../../../../lib/formato-importe.ts'
+import { NombresSerie } from './_components/nombres-serie.tsx'
 
 export const dynamic = 'force-dynamic'
 
@@ -65,8 +66,10 @@ export default async function DetallePresupuesto({ params, searchParams }: {
       .where(eq(schema.clientesPotenciales.codigo, presupuesto.potencialCodigo)).limit(1) : []
   const lineas = await db.select().from(schema.lineas)
     .where(eq(schema.lineas.presupuestoId, id)).orderBy(asc(schema.lineas.orden))
-  const series = await db.select({ codigo: schema.series.codigo })
-    .from(schema.series).orderBy(asc(schema.series.codigo))
+  const series = await db.select({ codigo: schema.series.codigo, nombre: schema.conjuntos.descripcionVentas })
+    .from(schema.series).leftJoin(schema.conjuntos, eq(schema.conjuntos.codigo, schema.series.codigo))
+    .orderBy(asc(schema.series.codigo))
+  const nombresSerie = Object.fromEntries(series.flatMap(s => s.nombre ? [[s.codigo, s.nombre]] : []))
   const acabados = await db.select({
     codigo: schema.acabados.codigo, descripcion: schema.acabados.descripcion,
   }).from(schema.acabados).orderBy(asc(schema.acabados.codigo))
@@ -182,6 +185,7 @@ export default async function DetallePresupuesto({ params, searchParams }: {
           editable: p.estado === 'PENDIENTE' }} /> :
         <PreferenciaMedidasPresupuesto presupuestoId={id} inicial={p.medidasNuevasVentanas}>
         <CatalogoDiseno plantillas={plantillas} sinDibujo={sinDibujo} usos={usos}>
+        <NombresSerie nombres={nombresSerie}>
         <EdicionLineaActiva>
         {p.estado === 'PENDIENTE' && (
           <AltaSinEdicionActiva>
@@ -222,6 +226,7 @@ export default async function DetallePresupuesto({ params, searchParams }: {
           </table>
         </div>
         </EdicionLineaActiva>
+        </NombresSerie>
         </CatalogoDiseno>
         </PreferenciaMedidasPresupuesto>}
 

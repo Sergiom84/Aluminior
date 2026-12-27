@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { ModuloCerramiento } from '@aluminior/core/estructuras'
+import type { CompactoModulo, ModuloCerramiento } from '@aluminior/core/estructuras'
 import { ComplementosElemento } from './complementos-elemento.tsx'
 
 const modulo: ModuloCerramiento = { id: 'm1', estructuraCodigo: '2O', anchoMm: 1200, altoMm: 1700 }
@@ -27,6 +27,16 @@ describe('complementos del elemento', () => {
     expect(html).toContain('PSG001 · GUIA PARA RECOGEDOR 90mm (sin precio)')
     expect(html).toContain('GMG010 · GUIA COMPACTO DE 110 MM<')
     expect(html).toContain('185')
+  })
+
+  it('muestra el cajón que pide el alto en pantalla y deja el elegido a mano', () => {
+    const cajon = (compacto: CompactoModulo, altoMm: number) => renderToStaticMarkup(createElement(ComplementosElemento, {
+      modulo: { ...modulo, altoMm: 1200 }, borrador: { compacto }, altoMm, altoColumnaMm: altoMm, catalogo,
+      onChange: () => undefined, onAplicar: () => undefined, onQuitar: () => undefined,
+    })).match(/aria-label="Cajón \(mm\)".*?<option value="(\d+)" selected=""/)?.[1]
+    const propuesto = { estructuraCodigo: 'COM001', altoCajonMm: 155 }
+    expect(cajon(propuesto, 1735)).toBe('185')
+    expect(cajon({ ...propuesto, cajonManual: true }, 1735)).toBe('155')
   })
 
   it('ofrece la mosquitera del catálogo y marca la guardada', () => {

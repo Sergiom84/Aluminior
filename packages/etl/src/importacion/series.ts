@@ -27,6 +27,7 @@ export async function cargarSeries(sql: Sql, ORIGEN: string, cargar: Cargar): Pr
       serie_codigo: txt(f.CodSerie),
       tabla_hojas: txt(f.TablaHojas),
       tabla_fijos: txt(f.TablaFijos),
+      descripcion_ventas: txt(f.DescripcionVentas),
     }
   }))
 

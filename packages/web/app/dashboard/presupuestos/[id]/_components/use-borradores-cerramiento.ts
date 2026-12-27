@@ -4,7 +4,7 @@ import { useState } from 'react'
 import {
   actualizarModuloCerramiento, actualizarFiModuloCerramiento, actualizarCotasModuloCerramiento,
   actualizarTodasLasUniones, asignarComplementosModulos, asignarMaterialesModulos, asignarMaterialesUnion,
-  ajustarCajonesColumna, CAMPOS_MATERIAL, CAMPOS_MATERIAL_UNION, esConfiguracionCerramiento,
+  ajustarCajonesColumna, marcarCajonElegido, sincronizarLongitudesUniones, CAMPOS_MATERIAL, CAMPOS_MATERIAL_UNION, esConfiguracionCerramiento,
   unionConGrosorCatalogo, UNIONES_VISUALES,
   type CambiosComplementosModulo, type CambiosCotasModulo, type CambiosMaterial, type CambiosMaterialUnion, type UnionVisual,
   type ConfiguracionCerramiento, type ModuloCerramiento, type UnionCerramiento,
@@ -38,7 +38,9 @@ export function aplicarBorrador(configuracion: ConfiguracionCerramiento, borrado
     const materiales = Object.fromEntries(CAMPOS_MATERIAL.filter(c => Object.hasOwn(borrador, c))
       .map(c => [c, borrador[c]])) as CambiosMaterial
     const complementos: CambiosComplementosModulo = {}
-    if (Object.hasOwn(borrador, 'compacto')) complementos.compacto = borrador.compacto
+    if (Object.hasOwn(borrador, 'compacto')) {
+      complementos.compacto = borrador.compacto && marcarCajonElegido(configuracion, id, borrador.compacto)
+    }
     if (Object.hasOwn(borrador, 'tuboSuperior')) complementos.tuboSuperior = borrador.tuboSuperior
     if (Object.hasOwn(borrador, 'tapajuntas')) complementos.tapajuntas = borrador.tapajuntas
     if (Object.hasOwn(borrador, 'mosquitera')) complementos.mosquitera = borrador.mosquitera
@@ -49,7 +51,7 @@ export function aplicarBorrador(configuracion: ConfiguracionCerramiento, borrado
     }
     if (Object.keys(materiales).length) siguiente = asignarMaterialesModulos(siguiente, destinos, materiales)
     if (Object.keys(complementos).length) siguiente = asignarComplementosModulos(siguiente, destinos, complementos)
-    siguiente = ajustarCajonesColumna(configuracion, siguiente, Object.hasOwn(borrador, 'compacto') ? destinos : [])
+    siguiente = sincronizarLongitudesUniones(configuracion, ajustarCajonesColumna(configuracion, siguiente))
   } else {
     if (!configuracion.uniones.some(item => item.id === id)) return null
     const entradas = Object.entries(borradores.uniones[id] ?? {})
@@ -93,11 +95,12 @@ export function aplicarElementoATodos(configuracion: ConfiguracionCerramiento, b
     acabadoAccesoriosCodigo: origen.materiales?.acabadoAccesoriosCodigo ?? null,
   })
   siguiente = asignarComplementosModulos(siguiente, ids, {
-    compacto: origen.compacto ?? null,
+    compacto: origen.compacto ? marcarCajonElegido(configuracion, id, origen.compacto) : null,
     tuboSuperior: origen.tuboSuperior ?? null,
     tapajuntas: origen.tapajuntas ?? null,
     mosquitera: origen.mosquitera ?? null,
   })
+  siguiente = sincronizarLongitudesUniones(base, ajustarCajonesColumna(base, siguiente))
   return esConfiguracionCerramiento(siguiente, catalogo) ? siguiente : null
 }
 

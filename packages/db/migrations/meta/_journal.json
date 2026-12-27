@@ -323,6 +323,13 @@
       "when": 1798502400000,
       "tag": "0045_presupuesto_copia",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798588800000,
+      "tag": "0046_nombre_serie",
+      "breakpoints": true
     }
   ]
 }

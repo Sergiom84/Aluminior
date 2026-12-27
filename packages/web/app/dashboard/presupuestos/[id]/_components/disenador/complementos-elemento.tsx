@@ -2,7 +2,7 @@
 
 import React from 'react'
 import {
-  alturaPropuestaCompactoMm, compactoAlElegir, gruposOpcionesVisibles, marcarOpcionCompacto, opcionMarcadaCompacto,
+  alturaPropuestaCompactoMm, cajonVigenteMm, compactoAlElegir, gruposOpcionesVisibles, marcarOpcionCompacto, opcionMarcadaCompacto,
   opcionesPredeterminadasCompacto,
   type CambiosComplementosModulo, type CompactoModulo, type ModuloCerramiento, type TapajuntasModulo,
 } from '@aluminior/core/estructuras'
@@ -64,8 +64,11 @@ export function ComplementosElemento({ modulo, borrador, altoMm = modulo.altoMm,
   onAplicar: () => void
   onQuitar: (campo: CampoComplemento) => void
 }) {
-  const compacto: CompactoModulo | null = Object.hasOwn(borrador, 'compacto')
+  const elegido: CompactoModulo | null = Object.hasOwn(borrador, 'compacto')
     ? borrador.compacto ?? null : modulo.compacto ?? null
+  // El cajón que se ve es el que se aplicará con el alto escrito en pantalla.
+  const compacto: CompactoModulo | null = elegido && { ...elegido,
+    altoCajonMm: cajonVigenteMm(elegido, altoColumnaMm, modulo.compacto, altoColumnaMm - altoMm + modulo.altoMm) }
   const tapajuntas: TapajuntasModulo | null = Object.hasOwn(borrador, 'tapajuntas')
     ? borrador.tapajuntas ?? null : modulo.tapajuntas ?? null
   const mosquitera = Object.hasOwn(borrador, 'mosquitera') ? borrador.mosquitera ?? null : modulo.mosquitera ?? null
@@ -113,7 +116,7 @@ export function ComplementosElemento({ modulo, borrador, altoMm = modulo.altoMm,
               <span className="al-designer-properties-label">Cajón (mm)</span>
               <select aria-label="Cajón (mm)" value={String(compacto.altoCajonMm)} className="cifra"
                 onChange={(e) => onChange({
-                  compacto: { ...conOpciones(compacto), altoCajonMm: Number(e.target.value) },
+                  compacto: { ...conOpciones(compacto), altoCajonMm: Number(e.target.value), cajonManual: true },
                 })}>
                 {!CAJONES_ESTANDAR.includes(compacto.altoCajonMm as 155 | 185 | 200) && (
                   <option value={String(compacto.altoCajonMm)}>{compacto.altoCajonMm}</option>

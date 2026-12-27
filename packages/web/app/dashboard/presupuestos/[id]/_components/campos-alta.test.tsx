@@ -1,4 +1,5 @@
-import { isValidElement, type ReactNode } from 'react'
+import { createElement, isValidElement, type ReactNode } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../_lib/preferencias-usuario-action.ts', () => ({
@@ -19,9 +20,18 @@ function claves(nodo: ReactNode, salida = new Map<string, string | null>()) {
   return salida
 }
 
-const pintar = (reinicio: number) => claves(CamposCerramiento({
-  err: {}, series: [], acabados: [], serie: '', setSerie: vi.fn(), vidrio: '', setVidrio: vi.fn(), reinicio,
-}))
+/** Se llama dentro de un render porque el componente usa hooks. */
+const pintar = (reinicio: number) => {
+  let salida = new Map<string, string | null>()
+  function Sonda() {
+    salida = claves(CamposCerramiento({
+      err: {}, series: [], acabados: [], serie: '', setSerie: vi.fn(), vidrio: '', setVidrio: vi.fn(), reinicio,
+    }))
+    return null
+  }
+  renderToStaticMarkup(createElement(Sonda))
+  return salida
+}
 
 describe('alta de cerramiento: datos propios de cada línea', () => {
   it.each(['referencia', 'cantidad', 'horasFabricacion', 'horasColocacion', 'precioUnitarioManual', 'acabadoAccesoriosCodigo'])(
