@@ -13,6 +13,8 @@ import { composicionExplicita } from './composicion-cerramiento.ts'
 export interface CompactoModulo {
   estructuraCodigo: string
   altoCajonMm: number
+  /** Elegido en `Cajón (mm)`: deja de seguir al alto. */
+  cajonManual?: boolean
   acabadoCodigo?: string
   opciones?: readonly string[]
   alturaTotalMm?: number
@@ -56,6 +58,7 @@ export function compactoModuloValido(valor: unknown): valor is CompactoModulo | 
   const c = valor as Partial<CompactoModulo>
   if (typeof c.estructuraCodigo !== 'string' || !c.estructuraCodigo.trim()) return false
   if (typeof c.altoCajonMm !== 'number' || !Number.isFinite(c.altoCajonMm) || c.altoCajonMm <= 0) return false
+  if (c.cajonManual !== undefined && typeof c.cajonManual !== 'boolean') return false
   if (c.acabadoCodigo !== undefined && (typeof c.acabadoCodigo !== 'string' || !c.acabadoCodigo.trim())) return false
   if (c.opciones !== undefined && (!Array.isArray(c.opciones) || c.opciones.some(o => typeof o !== 'string' || !o.trim()))) return false
   if (c.alturaTotalMm !== undefined && (typeof c.alturaTotalMm !== 'number' || !Number.isFinite(c.alturaTotalMm) || c.alturaTotalMm <= 0)) return false

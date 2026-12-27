@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { anadirModuloCerramiento, composicionExplicita, crearConfiguracionCerramiento, generarPlantillaCatalogo, plantillaDiseno,
+import { anadirModuloCerramiento, compactoAlElegir, composicionExplicita, crearConfiguracionCerramiento, insertarModuloEnAnclaje, type ConfiguracionCerramiento, generarPlantillaCatalogo, plantillaDiseno,
   registrarCatalogoDiseno, UNIONES_VISUALES, esConfiguracionCerramiento } from '@aluminior/core/estructuras'
 import { aplicarBorrador, aplicarElementoATodos, aplicarUnionATodas, sinCampoBorrador, type Borradores } from './use-borradores-cerramiento.ts'
 
@@ -298,5 +298,78 @@ describe('quitar un complemento a medio elegir', () => {
     const borradores: Borradores = { modulos: { 'modulo-1': { compacto, anchoMm: 900 }, 'modulo-2': { compacto } }, uniones: {} }
     expect(sinCampoBorrador(borradores, 'modulo-1', 'compacto').modulos['modulo-1']).toEqual({ anchoMm: 900 })
     expect(sinCampoBorrador(borradores, 'modulo-2', 'compacto').modulos).not.toHaveProperty('modulo-2')
+  })
+})
+
+describe('el cajón propuesto sigue al alto en cualquier orden', () => {
+  const compacto = (altoMm: number) => compactoAlElegir('COM009', altoMm)
+  const aMano = (altoCajonMm: number) => ({ ...compacto(1200), altoCajonMm, cajonManual: true })
+  const cajon = (config: ConfiguracionCerramiento, borrador: Borradores['modulos'][string]) =>
+    aplicarBorrador(config, { modulos: { 'modulo-1': borrador }, uniones: {} }, 'modulos', 'modulo-1')!
+      .modulos[0].compacto?.altoCajonMm
+
+  it('compacto y después alto, aplicados juntos', () => {
+    expect(cajon(crear(), { compacto: compacto(1200), altoMm: 1735 })).toBe(185)
+  })
+  it('alto y después compacto', () => {
+    expect(cajon(crear(), { altoMm: 1735, compacto: compacto(1735) })).toBe(185)
+  })
+  it('cambiar una opción del compacto guardado y el alto a la vez', () => {
+    const guardado = aplicarBorrador(crear(), { modulos: { 'modulo-1': { compacto: compacto(1200) } }, uniones: {} },
+      'modulos', 'modulo-1')!
+    expect(cajon(guardado, { compacto: { ...compacto(1200), descontarHueco: false }, altoMm: 1735 })).toBe(185)
+  })
+  it.each([200, 155])('el cajón %s elegido a mano se respeta con un alto nuevo', mm => {
+    expect(cajon(crear(), { compacto: aMano(mm), altoMm: 1735 })).toBe(mm)
+  })
+  it('el elegido a mano se sigue respetando en una actualización posterior', () => {
+    const guardado = aplicarBorrador(crear(), { modulos: { 'modulo-1': { compacto: aMano(155) } }, uniones: {} },
+      'modulos', 'modulo-1')!
+    expect(cajon(guardado, { altoMm: 1735 })).toBe(155)
+  })
+
+  const todos = (config: ConfiguracionCerramiento, borradores: Borradores) =>
+    aplicarElementoATodos(config, borradores, 'modulo-1')!.modulos.map(m => m.compacto?.altoCajonMm)
+  /** `modulo-2` con una ventana colgada: su persiana cubre más columna que la de `modulo-1`. */
+  const conColgada = () => insertarModuloEnAnclaje(crear(), { estructuraCodigo: '2O', anchoMm: 1200, altoMm: 600 },
+    { moduloId: 'modulo-2', lado: 'abajo' })
+
+  it('«Actualizar a todos» con el mismo borrador da el cajón de cada elemento', () => {
+    const borradores = { modulos: { 'modulo-1': { compacto: compacto(1200), altoMm: 1735 } }, uniones: {} }
+    expect(todos(crear(), borradores)).toEqual([185, 185])
+  })
+  it('«Actualizar a todos» propone por columna si el cajón no se eligió', () => {
+    const config = aplicarBorrador(conColgada(),
+      { modulos: { 'modulo-2': { compacto: compacto(1200) } }, uniones: {} }, 'modulos', 'modulo-2')!
+    expect(config.modulos[1].compacto?.altoCajonMm).toBe(185)
+    // Con persiana propia, la colgada corta la columna de `modulo-2`: vuelve a 155.
+    expect(aplicarElementoATodos(config, vacios(), 'modulo-2')!.modulos.map(m => m.compacto?.altoCajonMm))
+      .toEqual([155, 155, 155])
+  })
+  it('«Actualizar a todos» copia el elegido a mano, también el guardado antes de la marca', () => {
+    expect(todos(crear(), { modulos: { 'modulo-1': { compacto: aMano(200), altoMm: 1735 } }, uniones: {} }))
+      .toEqual([200, 200])
+    const antiguo = composicionExplicita(crear())
+    const guardado = { ...antiguo, modulos: antiguo.modulos.map((m, i) => i === 0
+      ? { ...m, compacto: { ...compacto(1200), altoCajonMm: 200 } } : m) }
+    expect(todos(guardado, vacios())).toEqual([200, 200])
+  })
+})
+
+describe('la longitud de la unión sigue a las medidas aplicadas', () => {
+  it('al actualizar un elemento queda en el lado común', () => {
+    const resultado = aplicarBorrador(crear(), { modulos: { 'modulo-2': { altoMm: 1000 } }, uniones: {} },
+      'modulos', 'modulo-2')!
+    expect(resultado.uniones[0].longitudMm).toBe(1000)
+  })
+  it('«Actualizar a todos» la recalcula', () => {
+    const resultado = aplicarElementoATodos(crear(),
+      { modulos: { 'modulo-1': { altoMm: 1660 } }, uniones: {} }, 'modulo-1')!
+    expect(resultado.uniones[0].longitudMm).toBe(1660)
+  })
+  it('la tecleada en la unión no se pisa al aplicarla', () => {
+    const resultado = aplicarBorrador(crear(), { modulos: {}, uniones: { 'union-1': { longitudMm: 1100 } } },
+      'uniones', 'union-1')!
+    expect(resultado.uniones[0].longitudMm).toBe(1100)
   })
 })

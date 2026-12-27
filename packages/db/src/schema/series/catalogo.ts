@@ -52,6 +52,8 @@ export const conjuntos = pgTable('conjuntos', {
   tablaHojas: text('tabla_hojas'),
   /** Ídem para los fijos (aún sin explotar). */
   tablaFijos: text('tabla_fijos'),
+  /** Nombre por el que el operador conoce la serie (`DescripcionVentas`). */
+  descripcionVentas: text('descripcion_ventas'),
 }, (t) => ({
   serieIdx: index('conjuntos_serie_idx').on(t.serieCodigo),
 }))

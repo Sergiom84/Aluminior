@@ -82,6 +82,7 @@ export function compactoAlElegir(
     altoCajonMm: mismo
       ? previo!.altoCajonMm
       : cajonPorDefectoCompacto(altoHuecoMm),
+    ...(mismo && previo!.cajonManual ? { cajonManual: true } : {}),
     descontarHueco: mismo ? previo!.descontarHueco ?? true : true,
     opciones: mismo && previo!.opciones?.length
       ? [...previo!.opciones]

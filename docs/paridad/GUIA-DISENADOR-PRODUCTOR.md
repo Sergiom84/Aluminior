@@ -130,12 +130,19 @@ comparten la misma lista de 31; abatibles, oscilobatientes y balconeras, la mism
 de 20. Coinciden con `Conjuntos.TipoPerf` (`C`, `A`), igual a `Estructuras.TipoPerf`.
 Las demás familias siguen ese dato, sin captura.
 
+**Observado el 27/12/2026 (0017).** El operador conoce la serie por el nombre:
+`DescripcionVentas` es `S-350 EUR` para `GMA350` y `STILO 50` para `GMA50`.
+En la base de Productor está en `Conjuntos`, fila con `Codigo` = serie. De las 57
+series solo `CRHP` no lo tiene.
+
 **En Aluminior: catálogo importado, interacción distinta.** Las 57 series de
 `ConfigSeries` (incluidas todas las de la captura; la fila `*` es configuración,
 no serie) están en la tabla `series`.
-El panel web (`disenador/materiales-elemento.tsx`) ofrece un desplegable solo
-con códigos, sin descripción ni búsqueda. Desde el 24/12/2026 (local) filtra por
-tipo de estructura y omite las series sin perfiles para el modelo o el vidrio.
+Los desplegables muestran `código · DescripcionVentas` desde el 27/12/2026 (local;
+columna `conjuntos.descripcion_ventas`, migración `0046`, carga
+`npm run etl:nombres-serie`); no hay diálogo de búsqueda. Desde el 24/12/2026
+(local) filtran por tipo de estructura y omiten las series sin perfiles para el
+modelo o el vidrio.
 
 ### Lupa de VIDRIO
 
@@ -173,11 +180,20 @@ botón selecciona la unión siguiente y muestra su pestaña:
 | Unión | Código + lupa + desplegable + ojo | Artículo de unión. El ojo abre el escaparate `UNIONES` con dibujos |
 | Acabado | Dos códigos con lupa | Acabado propio de la unión. Productor lo guarda en `Acabado` (y `Acabado2`) de la fila hija; en Aluminior, `materiales.acabadoCodigo` de la unión |
 | `Longitud de la unión Manual` | Casilla | Permite fijar la longitud a mano |
-| Longitud | mm | Por defecto la del lado común (ej. 400) |
+| Longitud | mm | Se recalcula sola con las medidas y las piezas, salvo con la casilla marcada |
 | Grosor | mm, bloqueado | 20 sin artículo; el del artículo si lo hay (GMU038 = 60) |
 | Tipo de Unión | Dos iconos | El primero es Exterior y el segundo Interior, que Productor trae marcado (26/12/2026). En Aluminior, desplegable `Tipo de unión` |
 | `Actualizar todas las uniones` / `Actualizar` | Botones | A todas las uniones / solo a esta. En Aluminior (18/11/2026), «Actualizar todas las uniones» aplica el borrador de la unión y copia su código (con el grosor de catálogo), `Acabado` y `Aca. Acc.` a las demás; cada una conserva su longitud y su serie. Observado: todas las juntas cambian de código (fase-4/01). Hipótesis: que copie los acabados y no la longitud. Desde el 24/12/2026 la lista solo ofrece las uniones de la serie de los dos elementos contiguos (`EstructurasSeriesAsoc`) y las que no tienen límite |
 | Vista previa | Recuadro + casilla | Pendiente |
+
+**Longitud (observado el 27/12/2026, 0017).** Con la casilla sin marcar, Productor
+vuelve a calcularla al cambiar medidas o añadir piezas. En una unión vertical toma
+la columna más corta de las dos que une, contando lo que cuelga de cada pieza: una
+`C2` de 1360 junto a un fijo da 1360, y al añadirle debajo un fijo de 300 pasa a
+1660. Aluminior hace lo mismo desde el 27/12/2026 (local,
+`core/estructuras/longitud-uniones.ts`) y respeta la escrita a mano. Una línea ya
+guardada con una longitud antigua la conserva. El importe no depende de este valor:
+el despiece la calcula desde la geometría.
 
 **Tipo de unión (resuelto el 24/12/2026 con la 0016, campo `TipoLatFrente`).**
 Exterior (`E`): cada pieza cede media unión. Interior (`I`): las piezas forman un
@@ -223,7 +239,8 @@ Catálogo observado: `GMU038` tubo 60×60, `GMU039` 40×40, `GMU040`/`GMU041`
 **En Aluminior: parcial.** Las uniones existen como elemento entre módulos
 (`editor-union.tsx`, lista `Elementos y uniones`) con código, longitud y
 grosor (bloqueado en solo lectura). Desde el 07/11/2026 la barra superior del configurador (`disenador/barra-disenador.tsx`, `disenador/opciones-cerramiento.tsx`) incluye el botón explícito `Uniones` (y `Siguiente unión` dentro de `EditorUnion`), que prioriza la primera unión sin configurar y recorre circularmente las uniones del cerramiento, marcando en rojo (`data-pendiente="true"`) cuando queda alguna pendiente; además, el alta de ventanas queda unificada en `Cerramiento` con las pestañas `Catálogo`, `Propiedades`, `Uniones`, `Opc.Herraje`, `Cargos Adic.` y `Acristalamiento` en la misma barra. Desde el 26/12/2026 `Cargos Adic.` está activa y muestra los cargos del elemento seleccionado (`disenador/panel-cargos.tsx`). Quedan pendientes el tipo
-fija/variable, acabado de unión, casilla de longitud manual ni escaparate de
+fija/variable, acabado de unión, casilla de longitud manual (la longitud escrita se
+respeta sin casilla) ni escaparate de
 uniones con dibujo.
 
 ## 5. Insertar compacto

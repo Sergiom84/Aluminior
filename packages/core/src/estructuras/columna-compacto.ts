@@ -14,6 +14,7 @@
  * Sin pieza colgada manda el alto de la ventana: 234 de 246.
  */
 import type { ConfiguracionCerramiento } from './cerramiento.ts'
+import type { CompactoModulo } from './compacto-cerramiento.ts'
 import { anclajesCerramiento, unionConfigurada } from './composicion-cerramiento.ts'
 import { altoColumnaMm } from './columna-piezas.ts'
 import { esModuloInvisible } from './elemento-invisible.ts'
@@ -59,22 +60,50 @@ export function alturaTotalCompactoMm(configuracion: ConfiguracionCerramiento, m
     tuboLateral: tieneTuboLateral(configuracion, moduloId) })
 }
 
+/** Cajón que no salió de la propuesta: marcado al elegirlo o, en lo guardado sin marca, distinto de ella. */
+function cajonElegidoAMano(compacto: CompactoModulo, columnaMm: number): boolean {
+  return Boolean(compacto.cajonManual) || compacto.altoCajonMm !== cajonPorDefectoCompacto(columnaMm)
+}
+
+/** Si `compacto` conserva el cajón que se eligió a mano en `previo`, guardado con la columna `columnaPreviaMm`. */
+function conservaElegido(compacto: CompactoModulo, previo: CompactoModulo | undefined, columnaPreviaMm: number): boolean {
+  return previo?.estructuraCodigo === compacto.estructuraCodigo && previo.altoCajonMm === compacto.altoCajonMm &&
+    cajonElegidoAMano(previo, columnaPreviaMm)
+}
+
 /**
- * Tras añadir, quitar o cambiar piezas, el cajón que seguía la propuesta se
- * vuelve a proponer para la columna nueva. El elegido a mano se respeta.
+ * Cajón de `compacto` para la columna `columnaMm`: el elegido a mano se respeta y
+ * el demás sigue la propuesta, en cualquier orden en que lleguen alto y compacto.
  */
+export function cajonVigenteMm(compacto: CompactoModulo, columnaMm: number,
+  previo?: CompactoModulo, columnaPreviaMm = columnaMm): number {
+  return compacto.cajonManual || conservaElegido(compacto, previo, columnaPreviaMm)
+    ? compacto.altoCajonMm : cajonPorDefectoCompacto(columnaMm)
+}
+
+/**
+ * Antes de copiarlo a otros elementos: el cajón elegido cuando no había marca la
+ * necesita, o cada destino lo trataría como propuesta.
+ */
+export function marcarCajonElegido(configuracion: ConfiguracionCerramiento, moduloId: string,
+  compacto: CompactoModulo): CompactoModulo {
+  const guardado = configuracion.modulos.find(m => m.id === moduloId)?.compacto
+  return conservaElegido(compacto, guardado, altoColumnaCompactoMm(configuracion, moduloId))
+    ? { ...compacto, cajonManual: true } : compacto
+}
+
+/** Tras cambiar medidas, piezas o compactos, cada cajón propuesto se ajusta a su columna. */
 export function ajustarCajonesColumna<T extends ConfiguracionCerramiento>(
-  antes: ConfiguracionCerramiento | null, despues: T, elegidos: readonly string[] = [],
+  antes: ConfiguracionCerramiento | null, despues: T,
 ): T {
   if (!antes) return despues
   const previos = new Map(antes.modulos.map(m => [m.id, m.compacto]))
   let cambia = false
   const modulos = despues.modulos.map(modulo => {
+    if (!modulo.compacto) return modulo
     const previo = previos.get(modulo.id)
-    if (!modulo.compacto || !previo || elegidos.includes(modulo.id) ||
-      previo.altoCajonMm !== modulo.compacto.altoCajonMm ||
-      previo.altoCajonMm !== cajonPorDefectoCompacto(altoColumnaCompactoMm(antes, modulo.id))) return modulo
-    const altoCajonMm = cajonPorDefectoCompacto(altoColumnaCompactoMm(despues, modulo.id))
+    const altoCajonMm = cajonVigenteMm(modulo.compacto, altoColumnaCompactoMm(despues, modulo.id),
+      previo, previo && altoColumnaCompactoMm(antes, modulo.id))
     if (altoCajonMm === modulo.compacto.altoCajonMm) return modulo
     cambia = true
     return { ...modulo, compacto: { ...modulo.compacto, altoCajonMm } }

@@ -32,7 +32,7 @@ export function crearEscenario() {
       { Estructura: 'EST' },
     ],
     ConfigSeries: [{ Serie: 'S', PVCsn: 'False' }, { Serie: '*' }, { Serie: '' }],
-    Conjuntos: [{ Codigo: 'S', CodSerie: 'S', TablaHojas: 'TA', TablaFijos: 'TF', herr1HA: 'H', SubSerieDe: 'S' }],
+    Conjuntos: [{ Codigo: 'S', CodSerie: 'S', TablaHojas: 'TA', TablaFijos: 'TF', DescripcionVentas: 'SERIE S', herr1HA: 'H', SubSerieDe: 'S' }],
     TAcristalamientoLin: [
       { TAcris: 'TA', Grosor: '24', Junquillo: 'J', JuntaExt: '0' },
       { TAcris: 'TF', Grosor: '24', Junquillo: 'J' },

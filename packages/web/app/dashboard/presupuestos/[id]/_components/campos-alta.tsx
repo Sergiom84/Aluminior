@@ -8,6 +8,7 @@ import { ELEMENTOS_SUELTOS_CON_CARGO } from '../../_lib/articulos/elemento-suelt
 import { TablaCargos } from './cargos-adicionales/tabla-cargos.tsx'
 import { CampoVidrio } from './vidrios/campo-vidrio.tsx'
 import { CampoPrecioColocacion } from './campo-precio-colocacion.tsx'
+import { useRotuloSerie } from './nombres-serie.tsx'
 
 const entrada = 'w-full rounded-md border px-3 py-2 text-sm'
 const estilo = { background: 'var(--al-surface)', borderColor: 'var(--al-border-strong)' }
@@ -40,6 +41,7 @@ export function CamposCerramiento({
   onDefectoGuardado?: (nuevoPrecio: string) => void
 }) {
   const general = varios ? ' general' : ''
+  const rotulo = useRotuloSerie()
   return (
     <div className={`${styles.fields} ${styles.filaCerramiento}`}>
       <div>
@@ -56,9 +58,9 @@ export function CamposCerramiento({
           style={{ ...estilo, borderColor: bordeCampo('serieCodigo', err, estilo.borderColor) }}>
           <option value="">Elegir…</option>
           {serie && !series.includes(serie) && (
-            <option value={serie}>{serie} · no sirve para estos modelos</option>
+            <option value={serie}>{rotulo(serie)} · no sirve para estos modelos</option>
           )}
-          {series.map((item) => <option key={item} value={item}>{item}</option>)}
+          {series.map((item) => <option key={item} value={item}>{rotulo(item)}</option>)}
         </select>
         <MensajeError campo="serieCodigo" errores={err} />
       </div>
