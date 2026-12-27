@@ -63,15 +63,15 @@ export function tituloGrupoCompacto(codigo: string, grupo: number): string | nul
 }
 
 /**
- * Texto del accionamiento que Productor añade al compacto. Solo el recogedor
- * (opción 0 del grupo 10): con motor no se ha visto qué escribe.
+ * Texto del accionamiento que Productor añade al compacto: el de la opción
+ * marcada del grupo 10, sea recogedor o motor.
  */
 export function recogedorDescrito(codigo: string, opciones: readonly string[] | undefined): string | null {
   const grupo = gruposOpcionesVisibles(codigo).find((item) => item.titulo === 'Accionamiento')
   if (!grupo) return null
   const marcada = opcionMarcadaCompacto(opciones, grupo.grupo)
     ?? grupo.opciones.find((opcion) => opcion.predeterminada)?.opcion
-  return marcada === 0 ? grupo.opciones.find((opcion) => opcion.opcion === 0)?.texto ?? null : null
+  return grupo.opciones.find((opcion) => opcion.opcion === marcada)?.texto ?? null
 }
 
 /** Traduce el aviso interno del despiece al nombre que ve el operador. */

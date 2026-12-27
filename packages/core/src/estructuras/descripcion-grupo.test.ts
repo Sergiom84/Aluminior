@@ -201,7 +201,13 @@ describe('serie y accionamiento, como los escribe Productor (0017, 27/12/2026)',
     }
   })
 
-  it('no inventa el texto de un motor, que no se ha visto en Productor', () => {
-    expect(conCompacto(['G10O2'])).not.toContain('Accionamiento')
+  // Visto con ILMO 10/17 (0017, 27/12/2026); el resto de motores salen del mismo catálogo.
+  it('con motor escribe el texto del motor marcado', () => {
+    expect(conCompacto(['G10O3'])).toContain(
+      'QA cajon ; Accionamiento: MOTOR + PULSADOR (Termica 4,40m2) (Seguridad 1,70m2) ILMO 10/17')
+  })
+
+  it('no escribe accionamiento si la marca no está en el catálogo', () => {
+    expect(conCompacto(['G10O99'])).not.toContain('Accionamiento')
   })
 })

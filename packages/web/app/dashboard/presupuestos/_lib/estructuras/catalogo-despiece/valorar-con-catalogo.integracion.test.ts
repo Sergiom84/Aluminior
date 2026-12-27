@@ -195,6 +195,14 @@ describe('valoración con el catálogo de despiece completo', () => {
     expect(r.precioUnitario).toBe(153.52)
     expect(r.partidas!.reduce((s, p) => s + Number(p.importeExacto), 0)).toBeCloseTo(139.56, 2)
   }))
+  // Ronda 2 de pruebas cruzadas: bisagra en UNI de una línea en bronce, sin coste en bronce.
+  it('el coste de cada pieza usa el acabado de la pieza, no el de la línea', () => caso(async tx => {
+    await tx.insert(schema.articulosCoste).values([['L', '3'], ['UNI', '11']].map(([acabadoCodigo, coste]) => (
+      { articuloCodigo: 'QA-CIERRE', proveedorCodigo: 'QA-P', acabadoCodigo: acabadoCodigo!, coste: coste! })))
+    const r = await valorarEstructura(tx, entrada)
+    if (!r.ok) throw new Error('rechazada')
+    expect(r.piezas.filter(p => p.articuloCodigo === 'QA-CIERRE').map(p => p.costeUnitario)).toEqual(['11', '11'])
+  }))
   it('cobra las horas manuales por unidad como filas MO y MOCOL del despiece', () => caso(async tx => {
     await tx.insert(schema.articulos).values({ codigo: 'MOCOL', descripcion: 'MOCOL', tipoMetraje: 'UD' }).onConflictDoNothing()
     await tx.insert(schema.articulosPvp).values({ articuloCodigo: 'MOCOL', acabadoCodigo: 'UNI', tarifa: 1, precio: '0.5' })

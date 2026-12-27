@@ -29,6 +29,11 @@ export interface EntradaPiezasDespiece {
   mapa: ReadonlyMap<string, DatosArticuloPrecio>
   costePorArticulo: ReadonlyMap<string, number | null>
   /**
+   * Coste de cada pieza, en el mismo orden. Lo aporta la ruta del catálogo, donde
+   * una pieza puede ir en otro acabado que la línea (accesorios). Manda sobre el mapa.
+   */
+  costePorPieza?: readonly (number | null)[]
+  /**
    * Metraje facturable de cada pieza, en el mismo orden. Solo lo aporta la ruta
    * del catálogo: Productor costea un M2 como coste × Metraje (múltiplos y
    * mínimo ya aplicados, cantidad incluida). Sin él, un M2 queda sin coste total.
@@ -47,7 +52,8 @@ export interface EntradaPiezasDespiece {
 export function prepararPiezasDespiece(entrada: EntradaPiezasDespiece): PiezaDespiece[] {
   return entrada.piezas.map((pz, i) => {
     const art = entrada.mapa.get(pz.articuloCodigo)
-    const coste = entrada.costePorArticulo.get(pz.articuloCodigo) ?? null
+    const coste = (entrada.costePorPieza
+      ? entrada.costePorPieza[i] : entrada.costePorArticulo.get(pz.articuloCodigo)) ?? null
     let costeTotal: number | null = null
     const metraje = entrada.metrajes?.[i] ?? null
     if (coste !== null && art?.tipoMetraje === 'M2') {
