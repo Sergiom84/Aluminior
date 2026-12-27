@@ -81,7 +81,7 @@ describe('acabado por elemento', () => {
     const texto = descripcionGrupo(c, {
       estructuras: new Map([['0', 'FIJO']]), articulos: new Map(),
       acabados: new Map([['VS', 'LACADO VARIOS ESTANDAR'], ['L', 'L. BLANCO']]),
-      serieCodigo: null, vidrioCodigo: null, acabadoCodigo: 'VS',
+      series: new Map(), serieCodigo: null, vidrioCodigo: null, acabadoCodigo: 'VS',
     })
     expect(texto.split('\n').filter(l => l.startsWith('EN COLOR'))).toEqual([
       'EN COLOR LACADO VARIOS ESTANDAR', 'EN COLOR L. BLANCO'])

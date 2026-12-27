@@ -15,8 +15,9 @@
  * sin descuentos (abajo, en la pendiente, lado alto y lado corto).
  *
  * Contrastado con facturas 2026 (GMA350 fijo y hoja, ELEGANTPVC): fase-7/06.
- * Productor omite sin aviso juntas cuyo artículo no existe (V1000); aquí se
- * omiten igual y se informa. Si ninguna fila cubre el grosor, el despiece
+ * Productor omite sin aviso juntas cuyo artículo no existe; aquí se omiten igual
+ * y se informa, para saber qué falta en el catálogo, salvo V1000, que es la marca
+ * de "sin junquillos" y no un artículo. Si ninguna fila cubre el grosor, el despiece
  * guardado tampoco trae junquillo ni junta de esa tabla: se omite y se informa,
  * no se bloquea la línea. Las tablas generadas por Productor también dejan
  * sus filas aquí (GM60: fase-7/07). Regeneración y posiciones: sin contrastar.
@@ -69,6 +70,9 @@ function descuento(descuentos: readonly DescuentoCorte[], principal: string, gru
   const aplicables = especificas.length ? especificas : candidatas.filter(d => d.tipoHoja === 'G')
   return aplicables.length === 1 && Number.isFinite(aplicables[0]!.mm) ? aplicables[0]!.mm : null
 }
+
+/** Marca de "sin junquillos" en las tablas de acristalamiento; no es un artículo. */
+const MARCA_SIN_JUNQUILLOS = 'V1000'
 
 export function acristalarVidrio(
   vidrio: VidrioParaAcristalar,
@@ -131,7 +135,10 @@ export function acristalarVidrio(
   }
   for (const [articulo, funcion] of [[fila.juntaExterior, 'JEXT'], [fila.juntaInterior, 'JINT']] as const) {
     if (!articulo || articulo === '0') continue
-    if (!existeArticulo(articulo)) { avisos.push(`junta ${articulo} sin artículo en catálogo: se omite como en Productor`); continue }
+    if (!existeArticulo(articulo)) {
+      if (articulo !== MARCA_SIN_JUNQUILLOS) avisos.push(`junta ${articulo} sin artículo en catálogo: se omite como en Productor`)
+      continue
+    }
     piezas.push(
       { articulo, cantidad: 2, largoMm: vidrio.moduloAnchoMm, funcion },
       { articulo, cantidad: 2, largoMm: vidrio.moduloLargoMm, funcion },

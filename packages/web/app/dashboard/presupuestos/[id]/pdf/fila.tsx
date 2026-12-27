@@ -5,6 +5,7 @@ import { styles } from './estilos'
 import { eur, fmtMedidas, fmtNumero } from './formato'
 import type { LineaPdf } from './tipos'
 import { TextoPdf } from './texto'
+import { avisosLegibles } from '../_components/avisos-legibles.ts'
 
 /** La descripción puede cruzar página; dibujo y sus dos conceptos de MO permanecen identificados. */
 export function FilaPdf({ l }: { l: LineaPdf }) {
@@ -18,7 +19,7 @@ export function FilaPdf({ l }: { l: LineaPdf }) {
         {l.tipo === 'ARTICULO' && <TextoPdf style={[styles.td, { fontSize: 8 }]}>
           Acabado: {l.acabadoArticuloCodigo ?? '—'}
         </TextoPdf>}
-        {l.avisoValoracion && <TextoPdf style={[styles.td, styles.aviso]}>
+        {avisosLegibles(l.avisoValoracion).length > 0 && <TextoPdf style={[styles.td, styles.aviso]}>
           {l.cerramiento
             ? (l.valoracionCompleta ? 'Pendiente de revisión técnica.' : 'Valoración pendiente.')
             : l.avisoValoracion}

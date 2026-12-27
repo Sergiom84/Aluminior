@@ -39,6 +39,7 @@ describe('lector de nombres de la descripción', () => {
             const nombre = tabla === schema.estructuras ? 'estructuras'
               : tabla === schema.acabados ? 'acabados'
                 : tabla === schema.articulos ? 'articulos'
+                  : tabla === schema.conjuntos ? 'conjuntos'
                   : 'otra'
             consultas.push({ tabla: nombre, condicion: textos(condicion) })
             if (nombre === 'estructuras') {
@@ -48,6 +49,7 @@ describe('lector de nombres de la descripción', () => {
                 { codigo: 'QA-COMP', descripcion: 'QA compacto' },
               ])
             }
+            if (nombre === 'conjuntos') return Promise.resolve([{ codigo: 'QA-SERIE', descripcionVentas: 'QA serie nombrada' }])
             if (nombre === 'acabados') return Promise.resolve([{ codigo: 'qa-l', descripcion: 'QA blanco' }])
             return Promise.resolve([1, 2, 3, 4, 5, 6].map((n) => ({
               codigo: `QA-VID-${n}`, descripcion: `QA vidrio ${n}`,
@@ -64,8 +66,8 @@ describe('lector de nombres de la descripción', () => {
       acabadoCodigo: 'QA-L',
     })
 
-    expect(consultas.map((consulta) => consulta.tabla)).toEqual(['estructuras', 'acabados', 'articulos'])
-    expect(consultas).toHaveLength(3)
+    expect(consultas.map((consulta) => consulta.tabla)).toEqual(['estructuras', 'acabados', 'articulos', 'conjuntos'])
+    expect(consultas).toHaveLength(4)
     const estructuras = consultas[0].condicion
     expect(estructuras).toContain('QA-EST-A')
     expect(estructuras).toContain('QA-EST-B')
@@ -76,5 +78,6 @@ describe('lector de nombres de la descripción', () => {
     expect(nombres.acabados.get('QA-L')).toBe('QA blanco')
     expect(nombres.articulos.get('QA-VID-6')).toBe('QA vidrio 6')
     expect(nombres.serieCodigo).toBe('QA-SERIE')
+    expect(nombres.series.get('QA-SERIE')).toBe('QA serie nombrada')
   })
 })

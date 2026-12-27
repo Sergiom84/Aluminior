@@ -20,6 +20,8 @@ export function detectarFaltantes(textos: readonly (string | null | undefined)[]
     for (const [patron, clase] of PATRONES) {
       for (const m of texto.matchAll(patron)) {
         const codigo = m[1]!.trim().toUpperCase()
+        // Marca de "sin junquillos" en líneas guardadas: no falta nada.
+        if (codigo === 'V1000') continue
         if (!porCodigo.has(codigo)) porCodigo.set(codigo, { codigo, clase })
       }
     }

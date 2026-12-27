@@ -18,6 +18,7 @@ function datos(parcial: Partial<DatosDescripcionGrupo> = {}): DatosDescripcionGr
     estructuras: new Map(),
     acabados: new Map(),
     articulos: new Map(),
+    series: new Map(),
     serieCodigo: null,
     vidrioCodigo: null,
     acabadoCodigo: null,
@@ -173,5 +174,34 @@ describe('descripción generada del GRUPO', () => {
       '',
       'FIJO DE 1 HUECO DE MEDIDAS : 400,0 x 400,0',
     ].join('\n'))
+  })
+})
+
+describe('serie y accionamiento, como los escribe Productor (0017, 27/12/2026)', () => {
+  const nombres = () => datos({
+    estructuras: new Map([['QA-1', 'QA ventana'], ['COM005', 'QA cajon']]),
+    series: new Map([['GMA350', 'S-350 EUR']]),
+    serieCodigo: 'gma350',
+  })
+  const conCompacto = (opciones?: string[]) => descripcionGrupo(config([modulo({
+    id: 'm1', estructuraCodigo: 'QA-1',
+    compacto: { estructuraCodigo: 'COM005', altoCajonMm: 155, ...(opciones ? { opciones } : {}) },
+  })]), nombres())
+
+  it('escribe el nombre de la serie y, si no lo tiene, el código', () => {
+    expect(conCompacto()).toContain('\nS-350 EUR\n')
+    const sinNombre = descripcionGrupo(config([modulo({ id: 'm1', estructuraCodigo: 'QA-1' })]),
+      datos({ serieCodigo: 'CRHP' }))
+    expect(sinNombre.split('\n')).toContain('CRHP')
+  })
+
+  it('añade el recogedor al compacto, marcado o predeterminado', () => {
+    for (const opciones of [undefined, ['G10O0']]) {
+      expect(conCompacto(opciones)).toContain('QA cajon ; Accionamiento: Recogedor')
+    }
+  })
+
+  it('no inventa el texto de un motor, que no se ha visto en Productor', () => {
+    expect(conCompacto(['G10O2'])).not.toContain('Accionamiento')
   })
 })

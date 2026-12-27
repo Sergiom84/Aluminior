@@ -7,19 +7,22 @@
  * del elemento si tiene acabado propio y, si no, el de la línea.
  *
  * Evidencia: RECON-CERRAMIENTOS §4 ter y comparativa 01/11, casos 1–4.
- * La serie se muestra como código: la tabla de series no tiene descripción
- * migrada (DG1b). El orden cuando la composición no es una cadena sigue el
+ * La serie se escribe con su nombre de ventas y el compacto con su recogedor,
+ * como el 260516 de la 0017 (27/12/2026); sin nombre, va el código. El orden cuando la composición no es una cadena sigue el
  * array de módulos; eso es hipótesis hasta verlo en Productor.
  */
 import type { ConfiguracionCerramiento, ModuloCerramiento } from './cerramiento.ts'
 import { plantillaDiseno } from './diseno.ts'
 import { formatoMedida } from './formato-medida.ts'
+import { recogedorDescrito } from './opciones-compacto.ts'
 
 export interface DatosDescripcionGrupo {
   /** Clave: código recortado en mayúsculas. Valor: texto del catálogo, sin transformar. */
   readonly estructuras: ReadonlyMap<string, string>
   readonly acabados: ReadonlyMap<string, string>
   readonly articulos: ReadonlyMap<string, string>
+  /** Nombre de ventas de cada serie. */
+  readonly series: ReadonlyMap<string, string>
   readonly serieCodigo: string | null
   readonly vidrioCodigo: string | null
   readonly acabadoCodigo: string | null
@@ -61,12 +64,13 @@ function bloque(modulo: ModuloCerramiento, datos: DatosDescripcionGrupo): string
   const color = resuelto(datos.acabados, modulo.materiales?.acabadoCodigo?.trim() || datos.acabadoCodigo)
   if (color) lineas.push(`EN COLOR ${color}`)
   const serie = serieDe(modulo, datos)
-  if (serie) lineas.push(serie)
+  if (serie) lineas.push(resuelto(datos.series, serie) ?? serie)
   const vidrio = vidrioDe(modulo, datos)
   if (vidrio) lineas.push(vidrio)
   if (modulo.compacto) {
     const compacto = resuelto(datos.estructuras, modulo.compacto.estructuraCodigo)
-    if (compacto) lineas.push(compacto)
+    const recogedor = recogedorDescrito(modulo.compacto.estructuraCodigo, modulo.compacto.opciones)
+    if (compacto) lineas.push(recogedor ? `${compacto} ; Accionamiento: ${recogedor}` : compacto)
   }
   if (modulo.mosquitera) {
     const mosquitera = resuelto(datos.estructuras, modulo.mosquitera.estructuraCodigo)

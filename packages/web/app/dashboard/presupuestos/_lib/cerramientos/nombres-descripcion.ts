@@ -49,6 +49,7 @@ export async function leerNombresDescripcion(
   const estructuras = new Set<string>()
   const articulos = new Set<string>()
   const acabados = new Set<string>()
+  const series = new Set<string>()
   const vidrioGeneral = texto(entrada.vidrioCodigo)
   for (const modulo of entrada.configuracion.modulos) {
     const estructura = modulo.invisible ? '0' : texto(modulo.estructuraCodigo)
@@ -59,6 +60,8 @@ export async function leerNombresDescripcion(
     if (tapajuntas) estructuras.add(tapajuntas)
     const mosquitera = texto(modulo.mosquitera?.estructuraCodigo)
     if (mosquitera) estructuras.add(mosquitera)
+    const serie = texto(modulo.materiales?.serieCodigo) ?? texto(entrada.serieCodigo)
+    if (serie) series.add(serie)
     const vidrio = texto(modulo.materiales?.vidrioCodigo) ?? vidrioGeneral
     if (vidrio) articulos.add(vidrio)
     const acabadoPropio = texto(modulo.materiales?.acabadoCodigo)
@@ -84,11 +87,17 @@ export async function leerNombresDescripcion(
       .from(schema.articulos)
       .where(inArray(schema.articulos.codigo, variantes(articulos)))
     : []
+  const filasSerie = series.size
+    ? await cliente.select({ codigo: schema.conjuntos.codigo, descripcionVentas: schema.conjuntos.descripcionVentas })
+      .from(schema.conjuntos)
+      .where(inArray(schema.conjuntos.codigo, variantes(series)))
+    : []
 
   return {
     estructuras: mapa(filasEstructura),
     acabados: mapa(filasAcabado),
     articulos: mapa(filasArticulo),
+    series: mapa(filasSerie.map((fila) => ({ codigo: fila.codigo, descripcion: fila.descripcionVentas ?? '' }))),
     serieCodigo: texto(entrada.serieCodigo),
     vidrioCodigo: vidrioGeneral,
     acabadoCodigo: acabado,

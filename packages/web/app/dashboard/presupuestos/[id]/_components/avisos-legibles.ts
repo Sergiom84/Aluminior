@@ -6,6 +6,9 @@
 import type { ConfiguracionCerramiento } from '@aluminior/core/estructuras'
 import { entradasCerramiento } from './disenador/lista-elementos.tsx'
 
+/** Avisos guardados antes del 27/12/2026 que ya no se enseñan: V1000 no es un artículo. */
+const CALLADOS = /^junta V1000 sin artículo en catálogo/
+
 const TRADUCCIONES: readonly [RegExp, (...grupos: string[]) => string][] = [
   [/^junta (.+) sin artículo en catálogo: se omite como en Productor$/,
     codigo => `El precio no incluye la junta ${codigo}: no está en el catálogo.`],
@@ -37,7 +40,7 @@ function trocear(detalle: string): { propias: string[]; generales: string[] } {
   const m = /^(Valorado con avisos|Importe incompleto): ([\s\S]*?)\.(?:; ([\s\S]*))?$/.exec(detalle)
   if (!m) return { propias: [frase(detalle)], generales: [] }
   return {
-    propias: m[1] === 'Importe incompleto' ? [`Sin importe: ${m[2]}.`] : m[2].split('; ').map(frase),
+    propias: m[1] === 'Importe incompleto' ? [`Sin importe: ${m[2]}.`] : m[2].split('; ').filter(p => !CALLADOS.test(p.trim())).map(frase),
     generales: m[3] ? m[3].split('; ').map(frase) : [],
   }
 }

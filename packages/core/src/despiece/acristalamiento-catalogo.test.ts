@@ -42,6 +42,11 @@ describe('acristalarVidrio', () => {
     expect(r.incidencias).toEqual([])
     expect(r.avisos).toHaveLength(2)
   })
+  it('la junta V1000 marca "sin junquillos": se omite sin avisar', () => {
+    const r = acristalarVidrio(vidrio, [{ posicion: '*', junquillo: '0', juntaExterior: 'V1000', juntaInterior: 'V1000', grosor: 99 }], descuentos, () => false)
+    expect(r.piezas).toEqual([])
+    expect(r.avisos).toEqual([])
+  })
   it('omite junquillo y juntas si ninguna fila cubre el grosor, sin bloquear', () => {
     const r = acristalarVidrio({ ...vidrio, grosorMm: 20 }, tabla, descuentos, existe)
     expect(r.incidencias).toEqual([])
