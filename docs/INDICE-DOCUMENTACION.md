@@ -15,6 +15,7 @@ propuesta entonces exclusiva del main local (integrada como herramienta el 13/10
 | Documento | Uso |
 |---|---|
 | [Método de comprobación de la generación](paridad/METODO-COMPROBACION-GENERACION.md) | Vigente: qué medir, cómo consultar Productor y cómo examinar la app sin corregir fichas |
+| [Pruebas cruzadas](paridad/PRUEBAS-CRUZADAS.md) | Vigente: rondas Claude en Productor y Codex en Aluminior, mensajes para copiar |
 | [Relevo a Codex 23/12/2026](RELEVO-CODEX-2026-12-23.md) | Vigente: diez presupuestos cuadrados en local, tareas T1–T8 y mensaje de continuación |
 | [Auditoría de integración REA 19/10](paridad/AUDITORIA-INTEGRACION-REA-2026-10-19.md) | Corpus documental, fases/contratos frente al código, Docker actual y producción sólo lectura; integración parcial, sin publicación ni cierre global |
 | [Relevo vigente de aplicación 18/10](paridad/RELEVO-APLICACION-ALUMINIOR-2026-10-18.md#continuar-en-otra-conversación) | Actualizado el 19/10: zoom nativo del configurador, corrección de etiqueta y prueba reproducible; arranque, siguiente unidad y límites; gobierna la continuidad con estado y roadmap |
