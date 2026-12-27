@@ -8,8 +8,10 @@
  *
  * Evidencia: RECON-CERRAMIENTOS §4 ter y comparativa 01/11, casos 1–4.
  * La serie se escribe con su nombre de ventas y el compacto con su recogedor,
- * como el 260516 de la 0017 (27/12/2026); sin nombre, va el código. El orden cuando la composición no es una cadena sigue el
- * array de módulos; eso es hipótesis hasta verlo en Productor.
+ * como el 260516 de la 0017 (27/12/2026); sin nombre, va el código. Mosquitera
+ * y compacto van en la misma línea, en ese orden, y el tapajuntas del conjunto
+ * es un bloque con su nombre solo (260518). El orden cuando la composición no es
+ * una cadena sigue el array de módulos; eso es hipótesis hasta verlo en Productor.
  */
 import type { ConfiguracionCerramiento, ModuloCerramiento } from './cerramiento.ts'
 import { plantillaDiseno } from './diseno.ts'
@@ -57,6 +59,17 @@ function vidrioDe(modulo: ModuloCerramiento, datos: DatosDescripcionGrupo): stri
   return resuelto(datos.articulos, codigo)
 }
 
+function mosquiteraDe(modulo: ModuloCerramiento, datos: DatosDescripcionGrupo): string | null {
+  return modulo.mosquitera ? resuelto(datos.estructuras, modulo.mosquitera.estructuraCodigo) : null
+}
+
+function compactoDe(modulo: ModuloCerramiento, datos: DatosDescripcionGrupo): string | null {
+  if (!modulo.compacto) return null
+  const compacto = resuelto(datos.estructuras, modulo.compacto.estructuraCodigo)
+  const recogedor = recogedorDescrito(modulo.compacto.estructuraCodigo, modulo.compacto.opciones)
+  return compacto && recogedor ? `${compacto} ; Accionamiento: ${recogedor}` : compacto
+}
+
 function bloque(modulo: ModuloCerramiento, datos: DatosDescripcionGrupo): string {
   const lineas = [
     `${descripcionElemento(modulo, datos)} DE MEDIDAS : ${formatoMedida(modulo.anchoMm)} x ${formatoMedida(modulo.altoMm - (modulo.tuboSuperior ? 60 : 0))}`,
@@ -67,15 +80,8 @@ function bloque(modulo: ModuloCerramiento, datos: DatosDescripcionGrupo): string
   if (serie) lineas.push(resuelto(datos.series, serie) ?? serie)
   const vidrio = vidrioDe(modulo, datos)
   if (vidrio) lineas.push(vidrio)
-  if (modulo.compacto) {
-    const compacto = resuelto(datos.estructuras, modulo.compacto.estructuraCodigo)
-    const recogedor = recogedorDescrito(modulo.compacto.estructuraCodigo, modulo.compacto.opciones)
-    if (compacto) lineas.push(recogedor ? `${compacto} ; Accionamiento: ${recogedor}` : compacto)
-  }
-  if (modulo.mosquitera) {
-    const mosquitera = resuelto(datos.estructuras, modulo.mosquitera.estructuraCodigo)
-    if (mosquitera) lineas.push(mosquitera)
-  }
+  const complementos = [mosquiteraDe(modulo, datos), compactoDe(modulo, datos)].filter(Boolean)
+  if (complementos.length) lineas.push(complementos.join(' ; '))
   if (modulo.tuboSuperior) lineas.push('TUBO CUADRADO 60 X 60 Superior')
   if (modulo.tapajuntas) {
     const tapajuntas = resuelto(datos.estructuras, modulo.tapajuntas.estructuraCodigo)
@@ -90,6 +96,6 @@ export function descripcionGrupo(
 ): string {
   const bloques = configuracion.modulos.map((modulo) => bloque(modulo, datos))
   const conjunto = resuelto(datos.estructuras, configuracion.tapajuntas?.estructuraCodigo)
-  if (conjunto) bloques.push(`${conjunto} EN TODO EL CONJUNTO`)
+  if (conjunto) bloques.push(conjunto)
   return bloques.join('\n\n')
 }

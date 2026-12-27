@@ -33,7 +33,7 @@ function expectativas({ nombre, minPaginas, datos }: CasoPdf) {
         uniones: l.cerramiento.configuracion.uniones.length,
         manoObra: l.cerramiento.manoObra.map(m =>
           `${m.concepto === 'COLOCACION' ? 'Colocación' : 'Fabricación'} ` +
-          `${m.horas === null ? '—' : Number(m.horas)} h total línea: ` +
+          `${m.horas === null ? '—' : Number(m.horas)} h / ud.: ` +
           (m.valoracionCompleta && m.importe !== null ? eur.format(Number(m.importe)) : 'Sin valorar')),
       }]
     }),

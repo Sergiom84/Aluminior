@@ -1,5 +1,11 @@
 # Estado actual de Aluminior
 
+27/12/2026, pruebas cruzadas, ronda 3 · **Seis casos comparados; cinco bases iguales al céntimo (S1 945,92, S2 279,69, S4 632,97, S5 352,25, S6 919,65). Arreglos hechos y probados en local, sin publicar.** Productor en la 0017 (`260518`); Codex en producción (`260095`, «PRUEBA CODEX R3», de prueba). S3 difiere en +17,83 (483,85 / 501,68) por la tarifa de `PSM002` en producción, la diferencia ya abierta en la ronda 2. El descuento de cabecera se calcula igual. Arreglado, con prueba que fallaba antes: la mosquitera va delante del compacto en la misma línea; el tapajuntas del conjunto ya no añade «EN TODO EL CONJUNTO»; `Opc.Herraje` junta en una rejilla las opciones de la serie y las del herraje (era el pendiente de las opciones 1 y 2; visto en local con `C2` `GMC400`); en el PDF las horas se rotulan «/ ud.», sale «Material / ud.» de los precios con mano de obra y una línea corta ya no se parte entre páginas. Las descripciones ya guardadas no cambian. `test`, `typecheck` y `check:architecture` en verde.
+
+**Decide Sergio:** (a) la tarifa de compactos y mosquiteras; (b) si `Aca. Acc.` pasa a la línea siguiente como en Productor (hoy se reinicia a propósito); (c) si el PDF deja de detallar las horas, como el impreso de Productor.
+
+**Siguiente:** publicar con permiso y que Codex repita en producción S3, S4, el herraje de S2 y el PDF en líneas nuevas.
+
 27/12/2026, pruebas cruzadas, ronda 2 · **Seis casos comparados; tres bases iguales al céntimo (Q1 565,46, Q4 429,07, Q5 377,64). Dos arreglos publicados con el PR #10 (`03959c3`, desplegado a las 14:21 UTC), sin ver en pantalla en producción; no repetir los casos.** Productor en la 0017 (`260517`, líneas grabadas y cabecera sin grabar); Codex en producción (`260094`, «PRUEBA CODEX R2», de prueba). Las descripciones coinciden salvo en Q1. Arreglado, con prueba que fallaba antes: la descripción escribe el motor del compacto, y el coste de cada pieza usa el acabado de la pieza y no el de la línea (una bisagra en `UNI` de una línea en `B` quedaba sin coste; el precio de venta no cambia, el coste de las líneas nuevas sí puede cambiar). `test`, `typecheck` y `check:architecture` en verde (`etl` en una base de pruebas recién creada: en la compartida falla al borrar tablas).
 
 Diferencias de la ronda 2 sin cambio de código, Productor / Aluminior:
@@ -10,7 +16,7 @@ Diferencias de la ronda 2 sin cambio de código, Productor / Aluminior:
 
 Sigue abierto de la ronda 1: las opciones de herraje 1 y 2 de `GMC400` no salen en Aluminior con la categoría «TODAS» (Codex lo confirmó). Visto por Codex y sin mirar: selectores de serie y accesorios recortados. PR #9 visto en producción: línea nueva `C2` con `COM005` y `GMG010`, 404,55 € sin aviso de `V1000`, con «SERIE 400 EUR» y «; Accionamiento: Recogedor»; quedó el presupuesto de prueba `260093`.
 
-**Siguiente:** la ronda 3 de [pruebas cruzadas](paridad/PRUEBAS-CRUZADAS.md), que empieza comprobando lo publicado y las opciones de herraje 1 y 2. Sergio decide qué tarifa de compactos y mosquiteras es la buena.
+La ronda 3 está arriba.
 
 27/12/2026, pruebas cruzadas Productor y Aluminior, ronda 1 · **Cinco casos, cinco bases iguales al céntimo (238,74 · 404,55 · 777,66 · 778,87 · 630,59); no repetirlos.** Productor en la 0017 (`260516`); Codex en producción desde Render (`260092`, «PRUEBA CODEX R1», de prueba), sin ver los precios; se coordinan en el documento de Drive «Conversation mode» (sin enlace aquí: el repositorio es público). Corregido y publicado con el PR #9 (`a74ea07`, desplegado a las 12:24 UTC): la descripción lleva el nombre de la serie y «; Accionamiento: Recogedor», y la junta `V1000` (marca «sin junquillos») deja de avisar, también en líneas ya guardadas; los demás artículos que faltan en el catálogo se siguen avisando. Las descripciones ya guardadas no cambian. `test`, `typecheck`, `check:architecture` y las comprobaciones de la PR en verde; **sin ver en pantalla en producción**.
 
