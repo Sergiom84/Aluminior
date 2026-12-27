@@ -35,7 +35,7 @@ También están hechos: puertas en `Diseño específico`, PVP manual al editar, 
 - **F1 HECHA en local, 23/12/2026:** cinco facturas iguales a Productor desde la interfaz. Resultado, PVP manuales e hipótesis en el [apartado 10 del contrato](paridad/CONTRATO-FACTURAS-2026-12-23.md). No repetir.
 - **F2 HECHA y publicada, 26/12/2026:** cobros a cuenta y vencimiento; la 260226 coincide con Productor. Migración `0042` ya en Supabase. Resultado en el [apartado 11 del contrato](paridad/CONTRATO-FACTURAS-2026-12-23.md). No repetir.
 - **F3 HECHA, 26/12/2026, commit `e6f468b`; en `main` con el PR #6:** pedido entre presupuesto y albarán; la 260227 y la 260228 coinciden con Productor. Migración `0043` aplicada en Supabase el 26/12. Resultado en el [apartado 12 del contrato](paridad/CONTRATO-FACTURAS-2026-12-23.md). No repetir.
-- **F4 HECHA en local, 27/12/2026, rama `f4-anticipos`, con commit en la rama, sin publicar:** anticipo facturado, línea `CAC` y línea añadida al pedido; la 260225 y la 260232 coinciden con Productor. Con anticipo facturado, las revisiones y copias del presupuesto no se pueden facturar. Migraciones `0044` y `0045` solo en las bases locales. Resultado y límites en el [apartado 13 del contrato](paridad/CONTRATO-FACTURAS-2026-12-23.md). No repetir. Para publicarla, con permiso de Sergio: `0044` y `0045` en Supabase antes que el código, siguiendo los pasos de la T9.
+- **F4 HECHA y publicada, 27/12/2026, PR #7:** anticipo facturado, línea `CAC` y línea añadida al pedido; la 260225 y la 260232 coinciden con Productor. Con anticipo facturado, las revisiones y copias del presupuesto no se pueden facturar. Migraciones `0044` y `0045` ya en Supabase. Resultado y límites en el [apartado 13 del contrato](paridad/CONTRATO-FACTURAS-2026-12-23.md). No repetir.
 - Pruebas mínimas: albarán no facturable dos veces, altas simultáneas sin repetir ni saltar número, factura intacta si cambia el presupuesto o el cliente, y línea sin valorar que impide emitir.
 - La T3 completa, hecha cuando las diez facturas 260224–260233 se reproducen en local desde la interfaz con la misma base, IVA y total.
 
@@ -65,7 +65,9 @@ Consulta antes `docs/paridad/CAUSAS-CERRADAS.md`. Una regla solo entra si explic
 - Los `Diseño específico` de puertas guardados antes conservan marco de ventana y un precio menor. Preparar una consulta de solo lectura que los localice en producción; ejecutarla solo con permiso de Sergio. Se corrigen con `Restablecer catálogo` y rehaciendo el diseño, sin cambiar importes por detrás.
 
 ### T9. Migraciones y publicación — HECHA, 26/12/2026
-- Supabase tiene las 44 migraciones del repositorio (0000–0043). No repetir.
+- Supabase tiene las 46 migraciones del repositorio (0000–0045). No repetir.
+- **Publicación de F4, 27/12/2026: PR [#7](https://github.com/Sergiom84/Aluminior/pull/7) — HECHA; no repetir `db:migrate` ni la fusión.** Registro remoto comprobado antes (44, sin diferencias ni transacciones abiertas) y después (46). CI del PR en verde. Desplegado `639a690` a las 07:49 UTC y mirado sin crear documentos: presupuestos (con el detalle del 260086), pedidos, albaranes y facturas cargan y el servidor no registra errores.
+- Respaldo previo: `export_datos/respaldos/supabase-antes-0044-20261227` (77 tablas y 473.990 filas; restaurado en local sin diferencias, con control negativo).
 - «Facturar» es visible en producción. Las facturas de Aluminior son solo ensayo (contrato, apartado 7) y no se pueden borrar; no hay interruptor para ocultarla.
 - **Para la próxima migración, con permiso expreso de Sergio:** comparar el registro remoto con `_journal.json` en solo lectura, respaldar y comprobar el respaldo, `npm run db:migrate` (usa el `.env`, Supabase), comprobar, y después subir a `main`.
 - **Publicación de F3 y T10 a T13, 26/12/2026: PR [#6](https://github.com/Sergiom84/Aluminior/pull/6).** Orden seguido, que vale para la próxima, cada paso con permiso de Sergio:
@@ -177,8 +179,8 @@ El origen `tapajuntas-conjunto` no es módulo ni unión y `verificar-despiece.ts
 
 ## 6. Mensaje para iniciar otra conversación
 
-F3 y T10 a T13 se publicaron el 26/12/2026 con el PR #6; la `0043` está en Supabase. `output/`, la base
+F3 y T10 a T13 se publicaron el 26/12/2026 con el PR #6, y F4 el 27/12 con el PR #7; Supabase está hasta la `0045`. `output/`, la base
 local y Productor solo están en el portátil.
 
-> Continúa Aluminior en `C:\Users\laral\Documents\Aluminior`. Lee `AGENTS.md`, `docs/CONTEXTO-OPERATIVO.md`, la T3 y la T9 de `docs/RELEVO-CODEX-2026-12-23.md` y el apartado 13 de `docs/paridad/CONTRATO-FACTURAS-2026-12-23.md`. F4 está hecha en local en la rama `f4-anticipos`: no la repitas ni descartes cambios sin commit. Queda publicarla (la `0044` antes que el código) cuando yo lo pida, y después F5. Límites: la migración, solo en las bases locales; el `.env` apunta a producción; sin tocar `main`, Supabase ni Render; commit y push, solo cuando yo lo pida. Respuestas cortas.
+> Continúa Aluminior en `C:\Users\laral\Documents\Aluminior`. Lee `AGENTS.md`, `docs/CONTEXTO-OPERATIVO.md`, `docs/ESTADO-ACTUAL.md` y la T9 de `docs/RELEVO-CODEX-2026-12-23.md`. F4 está publicada: no la repitas. Siguiente: la generación de presupuestos (juntas y ventanas); pregúntame por dónde empezar. Límites: las migraciones, solo en las bases locales; el `.env` apunta a producción; sin tocar `main`, Supabase ni Render; commit y push, solo cuando yo lo pida. Respuestas cortas.
 

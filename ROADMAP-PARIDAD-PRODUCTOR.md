@@ -1,6 +1,6 @@
 # Roadmap operativo de paridad con Productor
 
-27/12/2026: F4 (anticipo facturado) hecha en local, rama `f4-anticipos`, sin publicar ([contrato, apartado 13](docs/paridad/CONTRATO-FACTURAS-2026-12-23.md#13-f4-anticipo-facturado-27122026)). **Siguiente:** publicar F4 cuando Sergio lo autorice (`0044` y `0045` antes que el código); después, F5 y T4.
+27/12/2026: F4 (anticipo facturado) publicada el 27/12/2026 con el PR #7 ([contrato, apartado 13](docs/paridad/CONTRATO-FACTURAS-2026-12-23.md#13-f4-anticipo-facturado-27122026)). **Siguiente:** generación de presupuestos (juntas y ventanas), por decisión de Sergio del 27/12; F5 y T4 quedan para después.
 
 26/12/2026: F3 y T10 a T13 en `main` con el PR #6 (`0043` aplicada en Supabase); quedan superadas sus menciones «sin publicar». Despliegue comprobado. · 25/12/2026, contraste hecho · [Las 6 abiertas, explicadas](docs/paridad/CONTRASTE-PRODUCTOR-6-PRESUPUESTOS-2026-12-25.md#resultado). Tarifa cargada y las 6 fichas corregidas en producción; contraste cerrado. En DS4, publicados (`92f8f1d`) y vistos en pantalla el travesaño a cota fija de catálogo (`3HO` y otras) y el travesaño dentro de una hoja. T10: hechas en local el 26/12 las cuatro partes (cargos de persianas y mosquiteras sueltas, cargos en ventanas y conjuntos, artículos y cargos por metro o m², y aviso de artículo o cargo sin precio), sin publicar. T11: hecha, con el ensayo en Productor del 26/12; sus dos diferencias (cargos en el despiece y unión `Interior` por defecto) corregidas en local, con commit y sin publicar. T13, hecha en local: hojas de producción de un conjunto con tapajuntas general. T12, hecha en local, en el PR #6 sin fusionar: hojas de producción con unión `U` o elemento invisible. F5 y T4 conservan su orden.
 
@@ -313,7 +313,7 @@ antes de construir. Extraído no equivale a implementado o verificado.
 | Recepciones completas/parciales | Después — implementación pendiente | Depende del contrato de movimientos; conciliación de entregas y pendientes |
 | Facturas de compra | Después — contrato/implementación pendientes | Agrupar albaranes del mismo proveedor; línea de origen opcional, trazabilidad persistente por especificar |
 | Producción y optimización 1D | Reutilizado | Ampliar tras contrato de almacén; no reconstruir hojas ni inferir fabricación aceptada |
-| Documentos de venta/facturas/vencimientos | En curso — contrato aprobado; F1 a F3 publicadas (F3 con el PR #6, igual que la T10 de `Cargos Adic.`); F4 hecha en local el 27/12/2026, sin publicar; faltan F5 y F6 | [Contrato y resultado](docs/paridad/CONTRATO-FACTURAS-2026-12-23.md) |
+| Documentos de venta/facturas/vencimientos | En curso — contrato aprobado; F1 a F4 publicadas (F3 con el PR #6, F4 con el PR #7); faltan F5 y F6 | [Contrato y resultado](docs/paridad/CONTRATO-FACTURAS-2026-12-23.md) |
 | Cobros parciales, historial y reversión | Después — contrato/implementación pendientes, en serie | Depende de vencimientos; conciliación, idempotencia y permisos; fiscal/bancario requiere especificación propia |
 | PDF de presupuesto | Reutilizado: P.2 técnico | Aceptación comercial pendiente; no sustituye informes operativos |
 | Informes configurables | Después — contrato/implementación pendientes | Columnas, filtros, agrupaciones y totales sobre datos disponibles, con permisos |

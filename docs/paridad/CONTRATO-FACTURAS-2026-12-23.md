@@ -1,6 +1,6 @@
 # Contrato de facturas: origen, numeración y anticipos
 
-23/12/2026 · **Aprobado por Sergio el 23/12/2026**, con el albarán como documento propio. **F1, F2 y F3 hechas y publicadas** (apartados 10 a 12; F3 con el PR #6 el 26/12/2026). F4 hecha en local el 27/12/2026, sin publicar (apartado 13). Tarea T2 del [relevo](../RELEVO-CODEX-2026-12-23.md).
+23/12/2026 · **Aprobado por Sergio el 23/12/2026**, con el albarán como documento propio. **F1, F2 y F3 hechas y publicadas** (apartados 10 a 12; F3 con el PR #6 el 26/12/2026). F4 publicada el 27/12/2026 con el PR #7 (apartado 13). Tarea T2 del [relevo](../RELEVO-CODEX-2026-12-23.md).
 
 Fuente: copia de la 0016 del 23/12, en solo lectura: 233 facturas de 2026, 182 albaranes, 13 pedidos, 693 presupuestos, 120 apuntes de cobro a cuenta y 233 vencimientos. Además, el manual de Productor (5.3.2 a 5.3.5). No se ha emitido ni modificado ningún documento.
 
@@ -288,7 +288,7 @@ Recorrido: presupuesto, pedido, albarán y factura, con las fechas de Productor 
 
 ## 13. F4: anticipo facturado, 27/12/2026
 
-**Esquema y sus tres reglas aprobados por Sergio el 27/12/2026. Hecha en local, rama `f4-anticipos`, con commit en la rama, sin publicar. La `0044` está solo en las bases locales.**
+**Esquema y sus tres reglas aprobados por Sergio el 27/12/2026. Publicada el 27/12/2026 con el PR #7; la `0044` y la `0045` están en Supabase.**
 
 ### Resultado: 260225 y 260232, desde la interfaz
 
@@ -344,7 +344,7 @@ Al revisar o copiar un presupuesto no pasan sus cobros, así que facturar la rev
 - Si un presupuesto tiene un anticipo facturado, sus revisiones y las copias que salen de él (también las copias de sus revisiones) no pasan a pedido, albarán, factura ni factura de anticipo. El mensaje dice desde qué presupuesto y revisión seguir.
 - El orden contrario: no se factura el anticipo si otra revisión del mismo número ya tiene pedido o albarán.
 - El anticipo de una copia no bloquea al presupuesto del que salió.
-- Una revisión se reconoce por número y serie. `Copiar como nuevo` necesita la migración `0045_presupuesto_copia` (`presupuestos.copiado_de_id`), solo en las bases locales. Las copias hechas antes no quedan enlazadas; en producción no hay anticipos facturados.
+- Una revisión se reconoce por número y serie. `Copiar como nuevo` necesita la migración `0045_presupuesto_copia` (`presupuestos.copiado_de_id`). Las copias hechas antes no quedan enlazadas; en producción no hay anticipos facturados.
 - Al borrar una copia intermedia, las suyas pasan a colgar de su origen.
 
 Consecuencias: una copia usada para **otro trabajo** tampoco se puede facturar si el original tiene anticipo (hay que hacer un presupuesto nuevo). El presupuesto del anticipo se sigue modificando como siempre mientras esté pendiente, sin pedido ni albarán; después solo se añaden líneas en el pedido.
