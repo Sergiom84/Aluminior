@@ -39,6 +39,7 @@ function valoresCabecera(
   const { id: _id, creadoEn: _creadoEn, ...resto } = origen
   return {
     ...resto,
+    copiadoDeId: origen.id,
     numero: datos.destino.numero,
     revision: datos.destino.revision,
     serie: datos.destino.serie,

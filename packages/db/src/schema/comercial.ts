@@ -9,7 +9,7 @@
  */
 
 import {
-  pgTable, text, integer, numeric, boolean, timestamp, date, index, uuid, check, unique,
+  pgTable, text, integer, numeric, boolean, timestamp, date, index, uuid, check, unique, type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
 import { sql } from 'drizzle-orm'
 
@@ -119,6 +119,9 @@ export const presupuestos = pgTable('presupuestos', {
   obraId: uuid('obra_id').references(() => obras.id),
   /** Texto de obra tal cual venía en el original, cuando no hay ficha de obra. */
   obraTexto: text('obra_texto'),
+
+  /** Presupuesto del que se copió o revisó. F4 sigue con él el anticipo facturado. */
+  copiadoDeId: uuid('copiado_de_id').references((): AnyPgColumn => presupuestos.id, { onDelete: 'set null' }),
 
   referenciaInterna: text('referencia_interna'),
   nombreVersion: text('nombre_version'),

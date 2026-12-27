@@ -88,6 +88,19 @@ describe('borrarPresupuesto contra PostgreSQL', () => {
     await borrarPresupuesto(dependencias, primero.presupuestoId)
     expect(await siguienteNumeroPrevisto(db, FECHA)).toBe(970003)
   })
+
+  it('al borrar una copia intermedia, las suyas siguen colgando del origen', async () => {
+    const [original, intermedia, ultima] = [await documentoCompleto(970001), await documentoCompleto(970002),
+      await documentoCompleto(970003)].map(d => d.presupuestoId)
+    const colgar = (id: string, de: string) => db.update(schema.presupuestos).set({ copiadoDeId: de })
+      .where(eq(schema.presupuestos.id, id))
+    await colgar(intermedia!, original!)
+    await colgar(ultima!, intermedia!)
+
+    expect(await borrarPresupuesto(dependencias, intermedia!)).toMatchObject({ ok: true })
+    const [fila] = await db.select().from(schema.presupuestos).where(eq(schema.presupuestos.id, ultima!))
+    expect(fila!.copiadoDeId).toBe(original)
+  })
 })
 
 describe('integridad referencial del borrado', () => {
@@ -95,6 +108,7 @@ describe('integridad referencial del borrado', () => {
     // Barrido del catálogo de PostgreSQL, no una lista escrita a mano: una
     // tabla nueva que referencie el documento sin cascada hace fallar esto.
     // Pedidos, albaranes, facturas y cobros a cuenta bloquean el borrado a propósito: no forman parte del presupuesto.
+    // La referencia de una copia a su origen apunta a otro documento, que no se borra.
     const filas = (await db.execute<{ hija: string; padre: string; borrado: string }>(sql`
       WITH RECURSIVE dependientes(tabla) AS (
         SELECT 'presupuestos'::regclass
@@ -106,6 +120,7 @@ describe('integridad referencial del borrado', () => {
       SELECT c.conrelid::regclass::text AS hija, c.confrelid::regclass::text AS padre, c.confdeltype AS borrado
       FROM pg_constraint c JOIN dependientes d ON c.confrelid = d.tabla
       WHERE c.contype = 'f' AND c.conrelid NOT IN ('pedidos'::regclass, 'pedidos_lineas'::regclass, 'albaranes'::regclass, 'albaranes_lineas'::regclass, 'cobros_a_cuenta'::regclass)
+        AND c.conrelid <> 'presupuestos'::regclass
     `)) as unknown as { hija: string; padre: string; borrado: string }[]
 
     const hijas = new Set(filas.map((f) => f.hija))

@@ -1,18 +1,25 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useRef, useState, useTransition, type FormEvent } from 'react'
+import { referenciaDocumento } from '@aluminior/core/facturacion'
 import type { DocumentoCobro, ResultadoCobro } from '../../../../lib/facturacion/index.ts'
+import { facturarAnticipoAction } from '../../facturas/_lib/acciones.ts'
+import { EmitirDocumento } from './emitir-documento.tsx'
 import { apuntarCobroAction, eliminarCobroAction } from './acciones-cobro.ts'
 import { fechaDocumento, importe } from './formato.ts'
 import styles from './documento-venta.module.css'
 
-interface Cobro { id: string; fecha: string; importe: string; copiado: boolean }
+interface Cobro {
+  id: string; fecha: string; importe: string; copiado: boolean
+  anticipo: { id: string; serie: string; numero: number } | null; facturable: boolean
+}
 
 const campo = { background: 'var(--al-surface)', borderColor: 'var(--al-border-strong)' }
 
-export function CobrosACuenta({ documento, cobros, recibido, vencimiento, editable, fechaInicial }: {
+export function CobrosACuenta({ documento, cobros, recibido, vencimiento, editable, sinCliente, fechaInicial }: {
   documento: DocumentoCobro; cobros: readonly Cobro[]; recibido: string
-  vencimiento: { fecha: string; importe: string } | null; editable: boolean; fechaInicial: string
+  vencimiento: { fecha: string; importe: string } | null; editable: boolean; sinCliente: boolean; fechaInicial: string
 }) {
   const boton = useRef<HTMLButtonElement>(null)
   const devolverFoco = useRef(false)
@@ -55,7 +62,13 @@ export function CobrosACuenta({ documento, cobros, recibido, vencimiento, editab
         <li key={c.id}>
           <span className="cifra">{fechaDocumento(c.fecha)}</span>
           <span className="cifra">{importe(c.importe)}</span>
-          {editable && !c.copiado && (porEliminar === c.id
+          {c.anticipo && <Link href={`/dashboard/facturas/${c.anticipo.id}`} style={{ color: 'var(--al-accent)' }}>
+            Factura {referenciaDocumento(c.anticipo.serie, c.anticipo.numero)}</Link>}
+          {c.facturable && <EmitirDocumento etiqueta="Facturar anticipo" confirmar="Emitir factura"
+            nombreAccesible={`Facturar anticipo de ${importe(c.importe)} del ${fechaDocumento(c.fecha)}`}
+            rutaDestino="/dashboard/facturas" fechaInicial={fechaInicial} pedirCliente={sinCliente}
+            accion={datos => facturarAnticipoAction(c.id, datos)} />}
+          {editable && !c.copiado && !c.anticipo && (porEliminar === c.id
             ? <span className={styles.accionesCobro}>
                 <button type="button" className="al-command" disabled={enviando} autoFocus
                   onClick={() => ejecutar(() => eliminarCobroAction(documento, c.id))}>Confirmar</button>

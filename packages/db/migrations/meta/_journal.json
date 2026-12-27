@@ -309,6 +309,20 @@
       "when": 1798329600000,
       "tag": "0043_pedidos",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798416000000,
+      "tag": "0044_anticipos",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798502400000,
+      "tag": "0045_presupuesto_copia",
+      "breakpoints": true
     }
   ]
 }

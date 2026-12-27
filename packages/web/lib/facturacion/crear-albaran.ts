@@ -1,6 +1,7 @@
 import { asc, eq } from 'drizzle-orm'
 import { schema } from '@aluminior/db'
 import { notaPedido } from '@aluminior/core/facturacion'
+import { motivoAnticipoAjeno } from './anticipo-familia.ts'
 import { copiarCobros } from './cobros.ts'
 import { bloquearPresupuesto, copiarPresupuesto, marcarAceptado } from './copia-presupuesto.ts'
 import { documentoSiguiente } from './documento-siguiente.ts'
@@ -50,6 +51,9 @@ export async function crearAlbaranDePedido(db: Db, entrada: unknown, usuario: st
     if (fecha < pedido.fecha) {
       return rechazo(`El albarán no puede ser anterior al pedido (${fechaVisible(pedido.fecha)})`)
     }
+
+    const ajeno = await motivoAnticipoAjeno(tx, pedido.presupuestoId)
+    if (ajeno) return rechazo(ajeno)
 
     const { numero } = await reservarNumero(tx, 'albaran', pedido.serie, fecha)
     if (numero === null) return rechazo(SIN_NUMEROS)

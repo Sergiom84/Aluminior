@@ -27,7 +27,7 @@ export function listarFacturas(db: Db) {
   return db.select({ id: facturas.id, serie: facturas.serie, numero: facturas.numero, fecha: facturas.fecha,
     cliente: facturas.clienteNombre, obra: facturas.obra, total: facturas.total,
     origenId: albaranes.id, origenNumero: albaranes.numero })
-    .from(facturas).innerJoin(albaranes, eq(albaranes.id, facturas.albaranId))
+    .from(facturas).leftJoin(albaranes, eq(albaranes.id, facturas.albaranId))
     .orderBy(desc(facturas.fecha), desc(facturas.numero)).limit(LIMITE)
 }
 
@@ -69,11 +69,28 @@ export async function leerAlbaran(db: Db, id: string) {
 export async function leerFactura(db: Db, id: string) {
   const [cabecera] = await db.select().from(schema.facturas).where(eq(schema.facturas.id, id)).limit(1)
   if (!cabecera) return null
-  const [lineas, [albaran]] = await Promise.all([
+  const [lineas, origen] = await Promise.all([
     db.select().from(schema.facturasLineas).where(eq(schema.facturasLineas.facturaId, id))
       .orderBy(asc(schema.facturasLineas.orden)),
-    db.select({ id: schema.albaranes.id, serie: schema.albaranes.serie, numero: schema.albaranes.numero })
-      .from(schema.albaranes).where(eq(schema.albaranes.id, cabecera.albaranId)).limit(1),
+    cabecera.albaranId ? leerIdentidad(db, 'albaran', cabecera.albaranId)
+      : leerOrigenAnticipo(db, cabecera.cobroAnticipoId!),
   ])
-  return { cabecera, lineas, albaran: albaran! }
+  return { cabecera, lineas, origen }
+}
+
+async function leerIdentidad(db: Db, tipo: 'pedido' | 'albaran', id: string) {
+  const tabla = tipo === 'pedido' ? schema.pedidos : schema.albaranes
+  const [d] = await db.select({ id: tabla.id, serie: tabla.serie, numero: tabla.numero }).from(tabla)
+    .where(eq(tabla.id, id)).limit(1)
+  return { tipo, ...d! }
+}
+
+/** Documento en el que se apuntó el cobro que factura un anticipo. */
+async function leerOrigenAnticipo(db: Db, cobroId: string) {
+  const [cobro] = await db.select().from(schema.cobrosACuenta).where(eq(schema.cobrosACuenta.id, cobroId)).limit(1)
+  if (cobro!.pedidoId) return leerIdentidad(db, 'pedido', cobro!.pedidoId)
+  if (cobro!.albaranId) return leerIdentidad(db, 'albaran', cobro!.albaranId)
+  const [p] = await db.select(identidadPresupuesto).from(schema.presupuestos)
+    .where(eq(schema.presupuestos.id, cobro!.presupuestoId!)).limit(1)
+  return { tipo: 'presupuesto' as const, ...p! }
 }

@@ -7,8 +7,10 @@ import { SelectorCliente } from '../selector-cliente.tsx'
 
 /** Botón que pide la fecha (y el cliente, si falta) y crea el documento siguiente. */
 export function EmitirDocumento({ etiqueta, confirmar, rutaDestino, fechaInicial, fechaMinima, pedirCliente = false,
-  aviso, accion }: {
+  aviso, nombreAccesible, accion }: {
   etiqueta: string
+  /** Distingue botones iguales de una misma lista. */
+  nombreAccesible?: string
   confirmar: string
   rutaDestino: string
   fechaInicial: string
@@ -50,10 +52,11 @@ export function EmitirDocumento({ etiqueta, confirmar, rutaDestino, fechaInicial
   }
 
   if (!abierto) {
-    return <button ref={boton} type="button" className="al-command" onClick={() => setAbierto(true)}>{etiqueta}</button>
+    return <button ref={boton} type="button" className="al-command" aria-label={nombreAccesible}
+      onClick={() => setAbierto(true)}>{etiqueta}</button>
   }
   return (
-    <form className="al-confirm-inline" aria-label={etiqueta} onSubmit={enviar} onKeyDown={onKeyDown}>
+    <form className="al-confirm-inline" aria-label={nombreAccesible ?? etiqueta} onSubmit={enviar} onKeyDown={onKeyDown}>
       {pedirCliente && <SelectorCliente />}
       <label className="al-confirm-inline-texto">Fecha{' '}
         <input type="date" name="fecha" required autoFocus defaultValue={fechaInicial} min={fechaMinima}

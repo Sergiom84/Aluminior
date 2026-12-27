@@ -1,6 +1,9 @@
 import { and, asc, eq } from 'drizzle-orm'
 import { schema } from '@aluminior/db'
 import { recibidoACuenta, vencimientoFactura } from '@aluminior/core/facturacion'
+import {
+  anticiposDe, claveDocumento, clienteDeCadena, delDocumento, facturasConCopia, type Consulta,
+} from './cadena-cobros.ts'
 import { documentoSiguiente, type Lector } from './documento-siguiente.ts'
 import type { Db, Tx } from './tipos.ts'
 import { esquemaCobro, esquemaEliminarCobro } from './validar.ts'
@@ -11,8 +14,6 @@ export type TipoDocumentoCobro = 'presupuesto' | 'pedido' | 'albaran' | 'factura
 export interface DocumentoCobro { readonly tipo: TipoDocumentoCobro; readonly id: string }
 export type ResultadoCobro = { readonly ok: true } | { readonly ok: false; readonly mensaje: string }
 
-const CLAVES = { presupuesto: 'presupuestoId', pedido: 'pedidoId', albaran: 'albaranId', factura: 'facturaId' } as const
-const delDocumento = ({ tipo, id }: DocumentoCobro) => eq(cobros[CLAVES[tipo]], id)
 const rechazo = (mensaje: string): ResultadoCobro => ({ ok: false, mensaje })
 
 /** Motivo por el que el documento no admite cambios en sus cobros; null si los admite. */
@@ -41,19 +42,19 @@ async function motivoCerrado(lector: Lector, { tipo, id }: DocumentoCobro): Prom
 }
 
 /** El mismo bloqueo que toman el pedido, el albarán y la factura al copiar los cobros. */
-async function bloquear(tx: Tx, { tipo, id }: DocumentoCobro) {
+export async function bloquear(tx: Tx, { tipo, id }: DocumentoCobro) {
   const tabla = { presupuesto: presupuestos, pedido: pedidos, albaran: albaranes, factura: facturas }[tipo]
   await tx.select({ id: tabla.id }).from(tabla).where(eq(tabla.id, id)).for('update')
 }
 
-const importesDe = async (lector: Lector, documento: DocumentoCobro) =>
-  (await lector.select({ importe: cobros.importe }).from(cobros).where(delDocumento(documento))).map(c => c.importe)
-
-/** Crea o recalcula el único vencimiento de la factura. */
+/** Crea o recalcula el único vencimiento de la factura. El cobro ya facturado como anticipo no vuelve a restar. */
 export async function guardarVencimiento(tx: Tx, facturaId: string) {
   const [f] = await tx.select({ fecha: facturas.fecha, total: facturas.total }).from(facturas)
     .where(eq(facturas.id, facturaId))
-  const vencimiento = vencimientoFactura(f!, await importesDe(tx, { tipo: 'factura', id: facturaId }))
+  const documento = { tipo: 'factura', id: facturaId } as const
+  const facturados = new Set((await anticiposDe(tx, documento)).map(a => a.cobroId))
+  const filas = await tx.select({ id: cobros.id, importe: cobros.importe }).from(cobros).where(delDocumento(documento))
+  const vencimiento = vencimientoFactura(f!, filas.filter(c => !facturados.has(c.id)).map(c => c.importe))
   await tx.insert(vencimientos).values({ facturaId, orden: 1, ...vencimiento })
     .onConflictDoUpdate({ target: [vencimientos.facturaId, vencimientos.orden], set: vencimiento })
 }
@@ -63,7 +64,7 @@ export async function copiarCobros(tx: Tx, origen: DocumentoCobro, destino: Docu
   const filas = await tx.select().from(cobros).where(delDocumento(origen))
   if (!filas.length) return
   await tx.insert(cobros).values(filas.map(({ id, fecha, importe }) =>
-    ({ [CLAVES[destino.tipo]]: destino.id, fecha, importe, origenId: id, creadoPor: usuario })))
+    ({ [claveDocumento(destino.tipo)]: destino.id, fecha, importe, origenId: id, creadoPor: usuario })))
 }
 
 export async function apuntarCobro(db: Db, entrada: unknown, usuario: string): Promise<ResultadoCobro> {
@@ -74,7 +75,7 @@ export async function apuntarCobro(db: Db, entrada: unknown, usuario: string): P
     await bloquear(tx, documento)
     const cerrado = await motivoCerrado(tx, documento)
     if (cerrado) return rechazo(cerrado)
-    await tx.insert(cobros).values({ [CLAVES[documento.tipo]]: documento.id, fecha, importe, creadoPor: usuario })
+    await tx.insert(cobros).values({ [claveDocumento(documento.tipo)]: documento.id, fecha, importe, creadoPor: usuario })
     if (documento.tipo === 'factura') await guardarVencimiento(tx, documento.id)
     return { ok: true }
   })
@@ -92,20 +93,36 @@ export async function eliminarCobro(db: Db, entrada: unknown): Promise<Resultado
       .where(and(eq(cobros.id, cobroId), delDocumento(documento)))
     if (!cobro) return rechazo('El cobro no existe o ya se ha eliminado')
     if (cobro.origenId) return rechazo('El cobro viene del documento anterior y no se puede eliminar')
+    const [anticipo] = await tx.select({ numero: facturas.numero }).from(facturas)
+      .where(eq(facturas.cobroAnticipoId, cobroId))
+    if (anticipo) return rechazo(`El cobro está facturado en la factura ${anticipo.numero} y no se puede eliminar`)
     await tx.delete(cobros).where(eq(cobros.id, cobroId))
     if (documento.tipo === 'factura') await guardarVencimiento(tx, documento.id)
     return { ok: true }
   })
 }
 
-export async function leerCobros(db: Lector, documento: DocumentoCobro) {
-  const [filas, cerrado, [vencimiento]] = await Promise.all([
+export async function leerCobros(db: Consulta, documento: DocumentoCobro) {
+  const [filas, cerrado, [vencimiento], anticipos] = await Promise.all([
     db.select({ id: cobros.id, fecha: cobros.fecha, importe: cobros.importe, origenId: cobros.origenId })
       .from(cobros).where(delDocumento(documento)).orderBy(asc(cobros.fecha), asc(cobros.creadoEn), asc(cobros.id)),
     motivoCerrado(db, documento),
     documento.tipo === 'factura' ? db.select({ fecha: vencimientos.fecha, importe: vencimientos.importe })
       .from(vencimientos).where(eq(vencimientos.facturaId, documento.id)).orderBy(asc(vencimientos.orden)).limit(1) : [],
+    anticiposDe(db, documento),
   ])
-  return { cobros: filas.map(({ origenId, ...c }) => ({ ...c, copiado: origenId !== null })),
-    recibido: recibidoACuenta(filas.map(c => c.importe)), vencimiento: vencimiento ?? null, editable: cerrado === null }
+  const [anulado] = documento.tipo === 'presupuesto' ? await db.select({ estado: presupuestos.estado })
+    .from(presupuestos).where(eq(presupuestos.id, documento.id)) : []
+  const originales = documento.tipo === 'factura' || anulado?.estado === 'RECHAZADO' || anulado?.estado === 'ANULADO'
+    ? [] : filas.filter(c => c.origenId === null).map(c => c.id)
+  const enFactura = await facturasConCopia(db, originales)
+  const lista = filas.map(({ origenId, ...c }) => {
+    const anticipo = anticipos.find(a => a.cobroId === c.id)
+    return { ...c, copiado: origenId !== null,
+      anticipo: anticipo ? { id: anticipo.id, serie: anticipo.serie, numero: anticipo.numero } : null,
+      facturable: originales.includes(c.id) && !anticipo && !enFactura.has(c.id) }
+  })
+  return { cobros: lista, recibido: recibidoACuenta(filas.map(c => c.importe)), vencimiento: vencimiento ?? null,
+    editable: cerrado === null,
+    sinCliente: lista.some(c => c.facturable) && !await clienteDeCadena(db, documento) && !anticipos.length }
 }

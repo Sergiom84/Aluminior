@@ -16,6 +16,20 @@ export const esquemaFactura = z.object({
   clienteCodigo,
 })
 
+export const esquemaAnticipo = z.object({ ...comun, cobroId: z.uuid('Cobro no válido'), clienteCodigo })
+
+/** Sin separador de millar: «1.500» sería ambiguo y se rechaza. */
+const numeroPositivo = (nombre: string, enteros: number, decimales: number) => z.string(`${nombre} no válido`).trim()
+  .regex(new RegExp(`^\\d{1,${enteros}}([.,]\\d{1,${decimales}})?$`), `${nombre} no válido`)
+  .transform(v => v.replace(',', '.'))
+  .refine(v => Number(v) > 0, `${nombre} tiene que ser mayor que 0`)
+export const esquemaLineaPedido = z.object({
+  pedidoId: z.uuid('Pedido no válido'),
+  descripcion: z.string('Falta la descripción').trim().min(1, 'Falta la descripción').max(2000, 'Descripción demasiado larga'),
+  cantidad: numeroPositivo('Cantidad', 8, 2),
+  precio: numeroPositivo('Precio', 8, 4),
+})
+
 const documento = z.object({
   tipo: z.enum(['presupuesto', 'pedido', 'albaran', 'factura'], 'Documento no válido'),
   id: z.uuid('Documento no válido'),

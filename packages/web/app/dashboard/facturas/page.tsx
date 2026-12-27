@@ -10,7 +10,7 @@ export default async function Facturas() {
   const filas = await listarFacturas(crearDb())
   return <Shell moduloActivo="facturas">
     <ListaDocumentosVenta titulo="Facturas de Clientes" ruta="/dashboard/facturas" columnaRelacion="Albarán"
-      vacio="Todavía no hay facturas." filas={filas.map(f => ({ ...f, relacionado: {
-        href: `/dashboard/albaranes/${f.origenId}`, texto: referenciaDocumento(f.serie, f.origenNumero) } }))} />
+      vacio="Todavía no hay facturas." filas={filas.map(f => ({ ...f, relacionado: f.origenId && f.origenNumero
+        ? { href: `/dashboard/albaranes/${f.origenId}`, texto: referenciaDocumento(f.serie, f.origenNumero) } : null }))} />
   </Shell>
 }

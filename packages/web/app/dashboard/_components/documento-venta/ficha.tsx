@@ -6,7 +6,8 @@ import { fechaDocumento, importe } from './formato.ts'
 import styles from './documento-venta.module.css'
 
 type Cabecera = Omit<typeof schema.albaranes.$inferSelect, 'presupuestoId' | 'pedidoId'>
-type Linea = Omit<typeof schema.albaranesLineas.$inferSelect, 'albaranId' | 'lineaPresupuestoId' | 'lineaPedidoId'>
+type Linea = Omit<typeof schema.albaranesLineas.$inferSelect, 'tipo' | 'albaranId' | 'lineaPresupuestoId' | 'lineaPedidoId'>
+  & { tipo: schema.TipoLineaFactura }
 
 const COLUMNAS = ['Artículo', 'Descripción', 'Referencia', 'Cdad.', 'Ancho(mm)', 'Alto(mm)', 'Precio', 'Dto', 'Total']
 
