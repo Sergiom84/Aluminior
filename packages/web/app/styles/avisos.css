@@ -4,3 +4,11 @@
 .al-aviso-acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 18px; }
 /* Botones de una línea del presupuesto: Editar a la izquierda, junto al código. */
 .al-linea-editar { display: block; margin-top: 6px; min-height: 32px; white-space: nowrap; font-family: var(--al-font); }
+/* «¿Ha salido bien?»: dos campos de texto libre. */
+.al-salio-bien-campos { display: grid; gap: 12px; }
+.al-salio-bien-campos label { display: grid; gap: 4px; color: var(--al-text-muted); font-size: 12px; }
+.al-salio-bien-campos textarea {
+  width: 100%; min-width: 0; resize: vertical; padding: 6px 8px; font: inherit; font-size: 14px;
+  color: var(--al-text); background: var(--al-surface);
+  border: 1px solid var(--al-border-strong); border-radius: var(--al-radius-sm);
+}

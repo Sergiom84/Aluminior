@@ -330,6 +330,13 @@
       "when": 1798588800000,
       "tag": "0046_nombre_serie",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798675200000,
+      "tag": "0047_respuestas_operador",
+      "breakpoints": true
     }
   ]
 }

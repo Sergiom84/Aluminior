@@ -112,6 +112,32 @@ test('medidas con decimales: se guardan al milímetro, reabren y emiten PDF', as
   expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: info.outputPath('medidas-decimales.png'), fullPage: true })
+
+  // «¿Ha salido bien?»: Escape deja la ficha abierta; con «No» se guarda lo escrito y no se repite.
+  const pregunta = page.getByRole('dialog', { name: '¿Ha salido bien?' })
+  const cerrar = page.getByRole('link', { name: 'Cerrar', exact: true })
+  await cerrar.press('Enter')
+  await expect(pregunta.getByRole('button', { name: 'Sí', exact: true })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(pregunta).toBeHidden()
+  await expect(cerrar).toBeFocused()
+  await page.reload()
+  await cerrar.click()
+  await pregunta.getByRole('button', { name: 'No', exact: true }).press('Enter')
+  await expect(pregunta.getByLabel('Qué ha salido mal')).toBeFocused()
+  await page.keyboard.type('Línea 1: alto 2000')
+  await page.keyboard.press('Enter')
+  await expect(pregunta.getByLabel('Cómo sería lo correcto')).toBeFocused()
+  await page.keyboard.type('1999')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.screenshot({ path: info.outputPath('ha-salido-bien.png') })
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/dashboard\/presupuestos$/)
+  const respuestas = await sql`select correcto, problema, solucion from respuestas_operador where presupuesto_id = ${id}`
+  expect(respuestas).toEqual([{ correcto: false, problema: 'Línea 1: alto 2000', solucion: '1999' }])
+  await page.goto(`/dashboard/presupuestos/${id}`)
+  await cerrar.click()
+  await expect(page).toHaveURL(/\/dashboard\/presupuestos$/)
 })
 
 test('el catálogo bloquea guardar durante latencia y permite reintentar un fallo', async ({ page }, info) => {
