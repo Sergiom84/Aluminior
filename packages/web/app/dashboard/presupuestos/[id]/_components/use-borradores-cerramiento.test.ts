@@ -21,6 +21,20 @@ describe('aplicación explícita del cerramiento', () => {
       expect(resultado.modulos[0]).toMatchObject({ estructuraCodigo: codigo, altoMm: 1800 })
       expect(esConfiguracionCerramiento(resultado)).toBe(true)
     })
+  it('redondea al milímetro las medidas tecleadas, como Productor', () => {
+    const borradores = vacios()
+    borradores.modulos['modulo-1'] = { anchoMm: 1234.5, altoMm: 1199.5 }
+    const resultado = aplicarBorrador(crear(), borradores, 'modulos', 'modulo-1')!
+    expect(resultado.modulos[0]).toMatchObject({ anchoMm: 1235, altoMm: 1200 })
+  })
+  it('no redondea la medida guardada que el operador no ha tocado', () => {
+    const base = crear()
+    const original = { ...base, modulos: base.modulos.map(m => ({ ...m, altoMm: 1199.5 })) }
+    const borradores = vacios()
+    borradores.modulos['modulo-1'] = { anchoMm: 1450 }
+    const resultado = aplicarBorrador(original, borradores, 'modulos', 'modulo-1')!
+    expect(resultado.modulos[0]).toMatchObject({ anchoMm: 1450, altoMm: 1199.5 })
+  })
   it('aplica solo el módulo solicitado sin mutar el original ni otro borrador', () => {
     const original = crear()
     const borradores = vacios()

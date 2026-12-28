@@ -96,7 +96,7 @@ cada ronda nueva trae el mismo número de fallos, se están arreglando casos sue
 - «Cuchillo» son fijos con forma inclinada.
 - Una pilastra dibujada a mano (diseño específico) puede no figurar en el texto.
 - Productor puede anunciar una mosquitera en el texto y no cobrarla.
-- `COM009` tiene tarifa nueva desde el 17/12.
+- `COM009` tiene tarifa nueva desde el 17/12, y `PSM001` a `PSM003` desde el 16/12. La 0017 conserva las anteriores.
 - La junta `V1000` es el marcador «sin junquillos».
 
 Decidido por Sergio el 27/12, no tocar sin que lo pida: en el cruce de los 37, `Nombre5`, `Nombre13`, `Nombre19`,
