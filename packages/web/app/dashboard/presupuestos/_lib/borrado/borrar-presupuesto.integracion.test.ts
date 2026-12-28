@@ -104,10 +104,11 @@ describe('borrarPresupuesto contra PostgreSQL', () => {
 })
 
 describe('integridad referencial del borrado', () => {
-  it('toda clave ajena que llega, directa o transitivamente, a presupuestos es ON DELETE CASCADE, salvo la facturación', async () => {
+  it('toda clave ajena que llega, directa o transitivamente, a presupuestos es ON DELETE CASCADE, salvo la facturación y la respuesta del operador', async () => {
     // Barrido del catálogo de PostgreSQL, no una lista escrita a mano: una
     // tabla nueva que referencie el documento sin cascada hace fallar esto.
     // Pedidos, albaranes, facturas y cobros a cuenta bloquean el borrado a propósito: no forman parte del presupuesto.
+    // La respuesta del operador se queda (SET NULL): lo que escribió que estaba mal no se va con el documento.
     // La referencia de una copia a su origen apunta a otro documento, que no se borra.
     const filas = (await db.execute<{ hija: string; padre: string; borrado: string }>(sql`
       WITH RECURSIVE dependientes(tabla) AS (
@@ -115,11 +116,11 @@ describe('integridad referencial del borrado', () => {
         UNION
         SELECT c.conrelid::regclass FROM pg_constraint c
         JOIN dependientes d ON c.confrelid = d.tabla
-        WHERE c.contype = 'f' AND c.conrelid NOT IN ('pedidos'::regclass, 'pedidos_lineas'::regclass, 'albaranes'::regclass, 'albaranes_lineas'::regclass, 'cobros_a_cuenta'::regclass)
+        WHERE c.contype = 'f' AND c.conrelid NOT IN ('pedidos'::regclass, 'pedidos_lineas'::regclass, 'albaranes'::regclass, 'albaranes_lineas'::regclass, 'cobros_a_cuenta'::regclass, 'respuestas_operador'::regclass)
       )
       SELECT c.conrelid::regclass::text AS hija, c.confrelid::regclass::text AS padre, c.confdeltype AS borrado
       FROM pg_constraint c JOIN dependientes d ON c.confrelid = d.tabla
-      WHERE c.contype = 'f' AND c.conrelid NOT IN ('pedidos'::regclass, 'pedidos_lineas'::regclass, 'albaranes'::regclass, 'albaranes_lineas'::regclass, 'cobros_a_cuenta'::regclass)
+      WHERE c.contype = 'f' AND c.conrelid NOT IN ('pedidos'::regclass, 'pedidos_lineas'::regclass, 'albaranes'::regclass, 'albaranes_lineas'::regclass, 'cobros_a_cuenta'::regclass, 'respuestas_operador'::regclass)
         AND c.conrelid <> 'presupuestos'::regclass
     `)) as unknown as { hija: string; padre: string; borrado: string }[]
 

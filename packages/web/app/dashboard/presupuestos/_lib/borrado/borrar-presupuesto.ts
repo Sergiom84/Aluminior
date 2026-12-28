@@ -16,6 +16,8 @@
  * alta confirmada sobrevive al borrado para que repetir la misma petición no
  * vuelva a crear el documento.
  *
+ * `respuestas_operador` queda con SET NULL: el texto del operador no se pierde.
+ *
  * El estado se lee con la fila bloqueada (FOR UPDATE) dentro de la misma
  * transacción que borra: nadie puede aceptarlo entre leerlo y borrarlo.
  */

@@ -3,7 +3,6 @@ import { AtajosPresupuesto } from './_components/atajos-presupuesto.tsx'
 import { resolverDestinatarioPresupuesto } from '../_lib/destinatario'
 import { leerResultadoCerramiento } from '../_lib/cerramientos/resultado-persistido.ts'
 import { notFound } from 'next/navigation'
-import Link from 'next/link'
 import { asc, eq, inArray } from 'drizzle-orm'
 import { crearDb, schema } from '@aluminior/db'
 import { CATALOGO_SNAPSHOT, esConfiguracionCerramiento, ordenarPorUso } from '@aluminior/core/estructuras'
@@ -41,6 +40,9 @@ import { AceptarPresupuesto } from './_components/aceptar-presupuesto.tsx'
 import styles from './presupuesto-movil.module.css'
 import { eur } from '../../../../lib/formato-importe.ts'
 import { NombresSerie } from './_components/nombres-serie.tsx'
+import { PreguntaSalida } from './_components/salio-bien/pregunta-salida.tsx'
+import { EnlaceCerrar, EnlaceEmitir } from './_components/salio-bien/enlaces-salida.tsx'
+import { tieneRespuesta } from '../_lib/respuesta-operador/respuestas.ts'
 
 export const dynamic = 'force-dynamic'
 
@@ -138,6 +140,7 @@ export default async function DetallePresupuesto({ params, searchParams }: {
   const facturacion = await leerFacturacion(db, id)
   const gastos = pagina === 'gastos' ? await leerGastos(db, id) : null
   const p = presupuesto
+  const preguntarAlSalir = p.estado === 'PENDIENTE' && lineas.length > 0 && !await tieneRespuesta(db, id)
 
   const destinatario = resolverDestinatarioPresupuesto({
     clienteNombre: cliente?.nombre, potencialNombre: potencial?.nombre, nombreLibre: presupuesto.nombreLibre,
@@ -151,17 +154,18 @@ export default async function DetallePresupuesto({ params, searchParams }: {
           <h2 id="titulo-presupuesto">Presupuestos de Clientes. Detalle</h2>
         </header>
 
+        <PreguntaSalida key={id} presupuestoId={id} pendiente={preguntarAlSalir}>
         <div className="al-commandbar" aria-label="Acciones del presupuesto">
           <AceptarPresupuesto presupuestoId={id} disponible={facturacion.disponible} conFactura={facturacion.conFactura} />
-          <Link href="/dashboard/presupuestos" className="al-command">Cerrar</Link>
-          <a href={`/dashboard/presupuestos/${id}/pdf`} target="_blank" rel="noopener"
-            className={`${styles.pdfAction} al-command`}>Emitir</a>
+          <EnlaceCerrar />
+          <EnlaceEmitir presupuestoId={id} className={`${styles.pdfAction} al-command`} />
           <AccionesPagoGuardado presupuestoId={id} estado={p.estado} metodoPago={p.metodoPago} />
           <PasoSiguiente presupuestoId={id} estado={p.estado} conCliente={p.clienteCodigo !== null} siguiente={siguiente} />
           <EliminarPresupuestoBoton presupuestoId={id} numero={p.numero} revision={p.revision}
             estado={p.estado} origen="detalle" />
           <span className="al-status" data-status={presupuesto.estado}>{presupuesto.estado}</span>
         </div>
+        </PreguntaSalida>
 
         <div className={`${styles.headerRow} al-ficha-meta`}>
           <span>Nº <strong className="cifra">{referenciaPresupuesto(p.numero, p.revision)}</strong></span>
