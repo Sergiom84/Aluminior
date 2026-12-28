@@ -76,7 +76,7 @@ test('alta y ambas copias recuperan el mismo documento tras perder respuesta', a
   expect(await documento(nombre)).toHaveLength(3)
 })
 
-test('medidas fraccionarias: guardar, reabrir y emitir PDF', async ({ page }, info) => {
+test('medidas con decimales: se guardan al milímetro, reabren y emiten PDF', async ({ page }, info) => {
   const nombre = `QA CI decimales ${info.project.name} ${Date.now()}`
   await alta(page, nombre)
   await expect(page).toHaveURL(/\/presupuestos\/[0-9a-f-]{36}(#configurador)?$/)
@@ -91,21 +91,21 @@ test('medidas fraccionarias: guardar, reabrir y emitir PDF', async ({ page }, in
   await page.locator('#vidrioCodigo').fill('QA-E2E-VIDRIO')
   await page.locator('#acabadoCodigo').selectOption('QA-J04-L')
   await page.getByRole('button', { name: 'Aceptar', exact: true }).click()
-  await expect(page.getByRole('cell', { name: '439.5', exact: true })).toBeVisible()
+  await expect(page.getByRole('cell', { name: '440', exact: true })).toBeVisible()
   await page.reload()
-  await expect(page.getByRole('cell', { name: '970.25', exact: true })).toBeVisible()
+  await expect(page.getByRole('cell', { name: '970', exact: true })).toBeVisible()
   const [linea] = await sql`select id, ancho_mm, alto_mm, precio_unitario from lineas where presupuesto_id = ${id}`
-  expect(linea).toMatchObject({ ancho_mm: 970.25, alto_mm: 439.5, precio_unitario: null })
+  expect(linea).toMatchObject({ ancho_mm: 970, alto_mm: 440, precio_unitario: null })
   await page.getByRole('button', { name: 'Editar', exact: true }).click()
-  await expect(page.getByLabel('Alto elemento', { exact: true })).toHaveValue('439.5')
+  await expect(page.getByLabel('Alto elemento', { exact: true })).toHaveValue('440')
   await page.getByLabel('Alto elemento', { exact: true }).fill('1999.5')
   await page.getByRole('button', { name: 'Actualizar elemento', exact: true }).press('Enter')
   await page.getByRole('button', { name: 'Guardar cambios', exact: true }).click()
-  await expect(page.getByRole('cell', { name: '1999.5', exact: true })).toBeVisible()
+  await expect(page.getByRole('cell', { name: '2000', exact: true })).toBeVisible()
   await page.reload()
   const filas = await sql`select id, ancho_mm, alto_mm from lineas where presupuesto_id = ${id}`
   expect(filas).toHaveLength(1)
-  expect(filas[0]).toMatchObject({ id: linea.id, ancho_mm: 970.25, alto_mm: 1999.5 })
+  expect(filas[0]).toMatchObject({ id: linea.id, ancho_mm: 970, alto_mm: 2000 })
   const pdf = await page.request.get(`/dashboard/presupuestos/${id}/pdf`)
   expect(pdf.status()).toBe(200)
   expect(pdf.headers()['content-type']).toContain('application/pdf')
@@ -157,5 +157,5 @@ test('el catálogo bloquea guardar durante latencia y permite reintentar un fall
   await page.locator('#vidrioCodigo').fill('QA-E2E-VIDRIO')
   await page.locator('#acabadoCodigo').selectOption('QA-J04-L')
   await page.getByRole('button', { name: 'Aceptar', exact: true }).press('Enter')
-  await expect(page.getByRole('cell', { name: '439.5', exact: true })).toBeVisible()
+  await expect(page.getByRole('cell', { name: '440', exact: true })).toBeVisible()
 })
