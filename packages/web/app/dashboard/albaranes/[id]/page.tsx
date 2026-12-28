@@ -6,6 +6,7 @@ import { leerAlbaran } from '../../../../lib/facturacion/index.ts'
 import { EmitirDocumento } from '../../_components/documento-venta/emitir-documento.tsx'
 import { CobrosDocumento } from '../../_components/documento-venta/cobros-documento.tsx'
 import { FichaDocumentoVenta } from '../../_components/documento-venta/ficha.tsx'
+import { usuarioActual } from '../../presupuestos/_lib/usuario-actual.ts'
 import { Shell } from '../../_components/shell.tsx'
 import { emitirFacturaAction } from '../../facturas/_lib/acciones.ts'
 import { referenciaPresupuesto } from '../../presupuestos/_lib/identidad-documento.ts'
@@ -13,7 +14,7 @@ import { referenciaPresupuesto } from '../../presupuestos/_lib/identidad-documen
 export const dynamic = 'force-dynamic'
 
 export default async function DetalleAlbaran({ params }: { params: Promise<{ id: string }> }) {
-  const datos = await leerAlbaran(crearDb(), (await params).id)
+  const datos = await leerAlbaran(crearDb(), (await params).id, await usuarioActual())
   if (!datos) notFound()
   const { cabecera, lineas, presupuesto, pedido, factura, nifFicha } = datos
   return <Shell moduloActivo="albaranes">

@@ -43,6 +43,7 @@ import { NombresSerie } from './_components/nombres-serie.tsx'
 import { PreguntaSalida } from './_components/salio-bien/pregunta-salida.tsx'
 import { EnlaceCerrar, EnlaceEmitir } from './_components/salio-bien/enlaces-salida.tsx'
 import { tieneRespuesta } from '../_lib/respuesta-operador/respuestas.ts'
+import { esPropio } from '../../_lib/propiedad/propiedad.ts'
 
 export const dynamic = 'force-dynamic'
 
@@ -54,7 +55,7 @@ export default async function DetallePresupuesto({ params, searchParams }: {
   const db = crearDb()
   const [presupuesto] = await db.select().from(schema.presupuestos)
     .where(eq(schema.presupuestos.id, id)).limit(1)
-  if (!presupuesto) notFound()
+  if (!esPropio(presupuesto, await usuarioActual())) notFound()
   const plantillas = await asegurarCatalogoDiseno(db)
   const sinDibujo = await leerEstructurasSinDibujo(db)
   const catalogoUniones = (await leerCatalogoUniones()).uniones

@@ -3,6 +3,7 @@
 import { ErrorOperacionCerramiento } from './cerramientos/error-operativo.ts'
 import { revalidatePath } from 'next/cache'
 import { crearDb } from '@aluminior/db'
+import { presupuestoPropio } from './propiedad-presupuesto.ts'
 import { usuarioActual } from './usuario-actual.ts'
 import { registrarFallo } from './errores.ts'
 import { esquemaLinea } from './lineas/esquema-linea.ts'
@@ -29,6 +30,7 @@ export async function editarCerramiento(
 
   try {
     if (!await usuarioActual()) return { ok: false, errores: {}, mensaje: 'Sesión no válida' }
+    if (!await presupuestoPropio(p.data.presupuestoId)) return { ok: false, errores: {}, mensaje: 'Presupuesto no encontrado' }
     const db = crearDb()
     await asegurarCatalogoDiseno(db)
     const resultado = await actualizarCerramiento(db, {

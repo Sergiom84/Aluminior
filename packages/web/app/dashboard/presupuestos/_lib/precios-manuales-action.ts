@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { crearDb } from '@aluminior/db'
 import { UNIDADES_PRECIO_MANUAL } from '@aluminior/core/precios'
+import { presupuestoPropio } from './propiedad-presupuesto.ts'
 import { usuarioActual } from './usuario-actual.ts'
 import { registrarFallo } from './errores.ts'
 import { ErrorOperacionCerramiento } from './cerramientos/error-operativo.ts'
@@ -31,6 +32,7 @@ export async function ponerPreciosLinea(entrada: unknown): Promise<EstadoPrecios
   if (!p.success) return { ok: false, mensaje: 'Revisa los precios: deben ser mayores que cero' }
   try {
     if (!await usuarioActual()) return { ok: false, mensaje: 'Sesión no válida' }
+    if (!await presupuestoPropio(p.data.presupuestoId)) return { ok: false, mensaje: 'Presupuesto no encontrado' }
     const db = crearDb()
     await asegurarCatalogoDiseno(db)
     const resultado = await aplicarPreciosLinea(db, { ...p.data, catalogoUniones: (await leerCatalogoUniones()).uniones })

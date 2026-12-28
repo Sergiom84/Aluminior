@@ -12,7 +12,7 @@ function falsas(opciones: {
 } = {}) {
   const repositorio = {
     bloquear: vi.fn<RepositorioBorrado['bloquear']>(async () =>
-      opciones.fila === undefined ? { numero: 260012, revision: 0, serie: 'A', estado: 'PENDIENTE' } : opciones.fila),
+      opciones.fila === undefined ? { creadoPor: 'operador@aluminior', numero: 260012, revision: 0, serie: 'A', estado: 'PENDIENTE' } : opciones.fila),
     borrar: vi.fn<RepositorioBorrado['borrar']>(async () => opciones.borrado ?? true),
   }
   const enTransaccion = vi.fn(async (trabajo: (r: RepositorioBorrado) => Promise<unknown>) => trabajo(repositorio))
@@ -47,7 +47,7 @@ describe('borrarPresupuesto', () => {
   })
 
   it.each(['ACEPTADO', 'RECHAZADO', 'ANULADO'])('rechaza un presupuesto %s sin borrar', async (estado) => {
-    const { dependencias, repositorio } = falsas({ fila: { numero: 260012, revision: 1, serie: 'A', estado } })
+    const { dependencias, repositorio } = falsas({ fila: { creadoPor: 'operador@aluminior', numero: 260012, revision: 1, serie: 'A', estado } })
 
     const resultado = await borrarPresupuesto(dependencias, ID)
 
@@ -58,6 +58,13 @@ describe('borrarPresupuesto', () => {
 
   it('id inexistente: no encontrado y sin borrar', async () => {
     const { dependencias, repositorio } = falsas({ fila: null })
+
+    expect(await borrarPresupuesto(dependencias, ID)).toMatchObject({ ok: false, motivo: 'NO_ENCONTRADO' })
+    expect(repositorio.borrar).not.toHaveBeenCalled()
+  })
+
+  it('no borra el presupuesto de otro usuario y no revela que existe', async () => {
+    const { dependencias, repositorio } = falsas({ usuario: 'otro@aluminior' })
 
     expect(await borrarPresupuesto(dependencias, ID)).toMatchObject({ ok: false, motivo: 'NO_ENCONTRADO' })
     expect(repositorio.borrar).not.toHaveBeenCalled()

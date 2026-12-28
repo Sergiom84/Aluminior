@@ -36,7 +36,7 @@ afterAll(async () => { await limpiar(); await db.$client.end({ timeout: 5 }) })
 
 /** La línea de 1.603,05 € de la 260232. */
 async function presupuesto(cambios: Partial<typeof presupuestos.$inferInsert> = {}) {
-  const [p] = await db.insert(presupuestos).values({ numero: siguiente++, serie: SERIE, fecha: '2093-11-26',
+  const [p] = await db.insert(presupuestos).values({ numero: siguiente++, serie: SERIE, creadoPor: USUARIO, fecha: '2093-11-26',
     clienteCodigo: CLIENTE, obraTexto: 'CRISTALES', tarifa: 1, subtotal: '1603.05', baseImponible: '1603.05',
     cuotaIva: '336.64', total: '1939.69', ...cambios }).returning()
   await db.insert(schema.lineas).values({ presupuestoId: p!.id, orden: 1, tipo: 'ARTICULO', descripcion: 'Cristales QA',
@@ -58,7 +58,7 @@ const directo = (presupuestoId: string) => crearAlbaran(db, { presupuestoId, fec
 const factura = (albaranId: string, clienteCodigo?: string) =>
   emitirFactura(db, { albaranId, fecha: '2093-12-15', clienteCodigo }, USUARIO)
 const anadir = (pedidoId: string, cambios: Record<string, string> = {}) =>
-  anadirLineaPedido(db, { pedidoId, descripcion: 'CRISTAL ARMADO', cantidad: '1', precio: '99', ...cambios })
+  anadirLineaPedido(db, { pedidoId, descripcion: 'CRISTAL ARMADO', cantidad: '1', precio: '99', ...cambios }, USUARIO)
 const lineasDe = (id: string) => db.select().from(facturasLineas).where(eq(facturasLineas.facturaId, id))
   .orderBy(asc(facturasLineas.orden))
 const cabecera = async (id: string) => (await db.select().from(facturas).where(eq(facturas.id, id)))[0]!
@@ -76,11 +76,11 @@ describe('la cadena de la 260225 y la 260232', () => {
         `COBRO A CUENTA SEGÚN Presupuesto, Nº ${p.numero},FECHA 26/11/2093, OBRA CRISTALES`]])
     expect(await leerCobros(db, { tipo: 'factura', id: anticipo.id }))
       .toMatchObject({ recibido: '0.00', vencimiento: { importe: '969.85' } })
-    expect((await leerFactura(db, anticipo.id))!.origen).toMatchObject({ tipo: 'presupuesto', numero: p.numero })
+    expect((await leerFactura(db, anticipo.id, USUARIO))!.origen).toMatchObject({ tipo: 'presupuesto', numero: p.numero })
 
     const ped = ok(await pedido(p.id))
     expect(await anadir(ped.id)).toEqual({ ok: true })
-    expect((await leerPedido(db, ped.id))!.cabecera)
+    expect((await leerPedido(db, ped.id, USUARIO))!.cabecera)
       .toMatchObject({ baseImponible: '1702.05', cuotaIva: '357.43', total: '2059.48' })
     const alb = ok(await albaran(ped.id))
     const fin = ok(await factura(alb.id))
@@ -99,7 +99,7 @@ describe('la cadena de la 260225 y la 260232', () => {
       expect((await leerCobros(db, documento)).cobros).toMatchObject(
         [{ anticipo: { numero: anticipo.numero }, facturable: false }])
     }
-    expect((await listarFacturas(db)).find(f => f.id === anticipo.id)).toMatchObject({ origenId: null })
+    expect((await listarFacturas(db, USUARIO)).find(f => f.id === anticipo.id)).toMatchObject({ origenId: null })
   })
 
   it('el cobro sin facturar sí rebaja el vencimiento, también uno apuntado después en la factura', async () => {
@@ -134,7 +134,7 @@ describe('un anticipo se factura y se descuenta una sola vez', () => {
     expect(intentos.filter(r => r.ok)).toHaveLength(1)
     const { numero } = ok(intentos.find(r => r.ok)!)
     expect(await anticipar(apunte)).toEqual({ ok: false, mensaje: `El cobro ya está facturado en la factura ${numero}` })
-    expect(await eliminarCobro(db, { documento: p, cobroId: apunte }))
+    expect(await eliminarCobro(db, { documento: p, cobroId: apunte }, USUARIO))
       .toEqual({ ok: false, mensaje: `El cobro está facturado en la factura ${numero} y no se puede eliminar` })
 
     const sinFacturar = await cobro(p, '10')
@@ -229,7 +229,7 @@ describe('cuándo no se puede', () => {
     const doc = { tipo: 'pedido' as const, id: ped.id }
     const anticipo = ok(await anticipar(await cobro(doc, '121')))
     expect((await lineasDe(anticipo.id))[0]!.descripcion).toContain(`Pedido, Nº ${ped.numero},`)
-    expect((await leerFactura(db, anticipo.id))!.origen).toMatchObject({ tipo: 'pedido', numero: ped.numero })
+    expect((await leerFactura(db, anticipo.id, USUARIO))!.origen).toMatchObject({ tipo: 'pedido', numero: ped.numero })
     const fin = ok(await factura(ok(await albaran(ped.id)).id))
     expect((await cabecera(fin.id)).baseImponible).toBe('1503.05')
   })
@@ -243,7 +243,7 @@ describe('línea añadida en el pedido', () => {
       expect((await anadir(ped.id, mala)).ok).toBe(false)
     }
     expect(await anadir(ped.id, { cantidad: '3', precio: '33,335' })).toEqual({ ok: true })
-    expect((await leerPedido(db, ped.id))!.cabecera).toMatchObject({ baseImponible: '1703.06', total: '2060.70' })
+    expect((await leerPedido(db, ped.id, USUARIO))!.cabecera).toMatchObject({ baseImponible: '1703.06', total: '2060.70' })
     const alb = ok(await albaran(ped.id))
     expect(await anadir(ped.id)).toEqual({ ok: false, mensaje: `El pedido ya tiene el albarán ${alb.numero}` })
   })

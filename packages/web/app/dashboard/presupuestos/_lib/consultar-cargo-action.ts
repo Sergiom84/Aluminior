@@ -1,10 +1,11 @@
 'use server'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { crearDb, schema } from '@aluminior/db'
 import type { ReglaMetraje } from '@aluminior/core/precios'
 import { leerReglasMetraje } from './articulos/regla-metraje.ts'
 import { usuarioActual } from './usuario-actual.ts'
+import { filtroPropio } from '../../_lib/propiedad/propiedad.ts'
 import { registrarFallo } from './errores.ts'
 import { precioSuelto } from './articulos/precio-suelto.ts'
 import { ELEMENTOS_SUELTOS_CON_CARGO } from './articulos/elemento-suelto.ts'
@@ -21,9 +22,10 @@ const esquemaFicha = z.object({ presupuestoId: z.string().uuid(), articuloCodigo
 const esquemaVista = z.object({ presupuestoId: z.string().uuid(), codigo, acabadoCodigo: acabado,
   anchoMm: medida, altoMm: medida, cargos: campoCargos })
 
-async function tarifaDe(db: ReturnType<typeof crearDb>, presupuestoId: string) {
+/** Tarifa del presupuesto, solo si lo creó `usuario`; si no, null (como si no existiera). */
+async function tarifaDe(db: ReturnType<typeof crearDb>, presupuestoId: string, usuario: string) {
   const [p] = await db.select({ tarifa: schema.presupuestos.tarifa }).from(schema.presupuestos)
-    .where(eq(schema.presupuestos.id, presupuestoId)).limit(1)
+    .where(and(eq(schema.presupuestos.id, presupuestoId), filtroPropio(schema.presupuestos.creadoPor, usuario))).limit(1)
   return p?.tarifa ?? null
 }
 
@@ -32,9 +34,10 @@ export async function consultarCargo(entrada: unknown): Promise<FichaCargo> {
   const p = esquemaFicha.safeParse(entrada)
   if (!p.success) return { ok: false, mensaje: 'Indica el artículo del cargo' }
   try {
-    if (!await usuarioActual()) return { ok: false, mensaje: 'Sesión no válida' }
+    const usuario = await usuarioActual()
+    if (!usuario) return { ok: false, mensaje: 'Sesión no válida' }
     const db = crearDb()
-    const tarifa = await tarifaDe(db, p.data.presupuestoId)
+    const tarifa = await tarifaDe(db, p.data.presupuestoId, usuario)
     if (tarifa === null) return { ok: false, mensaje: 'Presupuesto no encontrado' }
     const r = await valorarCargos(db, tarifa, [{ articuloCodigo: p.data.articuloCodigo, acabadoCodigo: p.data.acabadoCodigo,
       cantidad: '1', anchoMm: null, largoMm: null, precio: null, respetarPrecio: false }])
@@ -50,9 +53,10 @@ export async function consultarPrecioSuelto(entrada: unknown): Promise<VistaPrec
   const p = esquemaVista.safeParse(entrada)
   if (!p.success || !ELEMENTOS_SUELTOS_CON_CARGO.includes(p.data.codigo)) return null
   try {
-    if (!await usuarioActual()) return null
+    const usuario = await usuarioActual()
+    if (!usuario) return null
     const db = crearDb()
-    const tarifa = await tarifaDe(db, p.data.presupuestoId)
+    const tarifa = await tarifaDe(db, p.data.presupuestoId, usuario)
     if (tarifa === null) return null
     const r = await precioSuelto(db, { ...p.data, tarifa, cargos: p.data.cargos ?? [] })
     return r.ok ? { base: r.base, importeCargos: r.importeCargos, comisionPorc: r.comisionPorc ?? null, precio: r.precio } : null

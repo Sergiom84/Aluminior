@@ -26,6 +26,7 @@ import { leerCatalogoUniones } from '../../../../lib/catalogo-uniones/leer.ts'
 import { borrarLineaDePresupuesto, type ResultadoBorradoLinea } from './lineas/borrar-linea.ts'
 import { opcionesHerrajeDe as opcionesDeHerrajeOfrecidas, type GrupoOpcionesHerraje } from './estructuras/index.ts'
 import { asegurarCatalogoDiseno, necesitaCatalogoDiseno } from './catalogo-diseno/index.ts'
+import { presupuestoPropio } from './propiedad-presupuesto.ts'
 
 export type Estado =
   | { ok: true; id: string; mensaje?: string; incompleta?: boolean; pidePrecio?: boolean }
@@ -110,6 +111,7 @@ export async function anyadirLinea(_previo: Estado, datos: FormData): Promise<Es
   let resultado: Awaited<ReturnType<typeof altaLinea>>
   try {
     if (!await usuarioActual()) return { ok: false, errores: {}, mensaje: 'Sesión no válida' }
+    if (!await presupuestoPropio(p.data.presupuestoId)) return { ok: false, errores: {}, mensaje: 'Presupuesto no encontrado' }
     const catalogoUniones = p.data.tipo === 'CERRAMIENTO' ? (await leerCatalogoUniones()).uniones : undefined
     const db = crearDb()
     if (cargarCatalogo) await asegurarCatalogoDiseno(db)
@@ -126,6 +128,7 @@ export async function borrarLinea(lineaId: string, presupuestoId: string): Promi
   let resultado: ResultadoBorradoLinea
   try {
     if (!await usuarioActual()) return { ok: false, mensaje: 'Sesión no válida' }
+    if (!await presupuestoPropio(presupuestoId)) return { ok: false, mensaje: 'Presupuesto no encontrado' }
     resultado = await borrarLineaDePresupuesto(crearDb(), lineaId, presupuestoId)
   } catch (e) {
     return { ok: false, mensaje: registrarFallo('borrarLinea', e) }
@@ -145,5 +148,6 @@ function revalidarTrasEscritura(contexto: string, ...rutas: string[]) {
 
 /** Recálculo de totales como acción suelta. La regla vive en `totales.ts`. */
 export async function recalcularTotales(presupuestoId: string) {
+  if (!await presupuestoPropio(presupuestoId)) return
   await actualizarTotales(crearDb(), presupuestoId)
 }

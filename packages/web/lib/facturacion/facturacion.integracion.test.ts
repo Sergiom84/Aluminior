@@ -27,7 +27,7 @@ beforeEach(async () => {
 afterAll(async () => { await limpiar(); await db.$client.end({ timeout: 5 }) })
 
 async function presupuesto(cambios: Partial<typeof schema.presupuestos.$inferInsert> = {}, valorada = true) {
-  const [p] = await db.insert(schema.presupuestos).values({ numero: siguiente++, serie: SERIE, fecha: '2096-02-10',
+  const [p] = await db.insert(schema.presupuestos).values({ numero: siguiente++, serie: SERIE, creadoPor: USUARIO, fecha: '2096-02-10',
     clienteCodigo: CLIENTE, obraTexto: 'Obra QA', tarifa: 1, subtotal: '692.31', baseImponible: '692.31',
     cuotaIva: '145.39', total: '837.70', ...cambios }).returning()
   await db.insert(schema.lineas).values([

@@ -5,6 +5,7 @@ import { referenciaDocumento } from '@aluminior/core/facturacion'
 import { leerFactura } from '../../../../lib/facturacion/index.ts'
 import { CobrosDocumento } from '../../_components/documento-venta/cobros-documento.tsx'
 import { FichaDocumentoVenta } from '../../_components/documento-venta/ficha.tsx'
+import { usuarioActual } from '../../presupuestos/_lib/usuario-actual.ts'
 import { Shell } from '../../_components/shell.tsx'
 import { referenciaPresupuesto } from '../../presupuestos/_lib/identidad-documento.ts'
 
@@ -18,7 +19,7 @@ function textoOrigen(o: NonNullable<Awaited<ReturnType<typeof leerFactura>>>['or
 const RUTAS = { presupuesto: 'presupuestos', pedido: 'pedidos', albaran: 'albaranes' } as const
 
 export default async function DetalleFactura({ params }: { params: Promise<{ id: string }> }) {
-  const datos = await leerFactura(crearDb(), (await params).id)
+  const datos = await leerFactura(crearDb(), (await params).id, await usuarioActual())
   if (!datos) notFound()
   const { cabecera, lineas, origen } = datos
   return <Shell moduloActivo="facturas">

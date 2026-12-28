@@ -10,3 +10,4 @@ export { leerAlbaran, leerFactura, leerPedido, listarAlbaranes, listarFacturas, 
 export type { ResultadoEmision } from './tipos.ts'
 export { apuntarCobro, eliminarCobro, leerCobros } from './cobros.ts'
 export type { DocumentoCobro, ResultadoCobro } from './cobros.ts'
+export { documentoDe, propietarioDe } from './propiedad.ts'

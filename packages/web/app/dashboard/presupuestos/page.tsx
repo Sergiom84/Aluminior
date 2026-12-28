@@ -6,6 +6,8 @@ import { ListaPresupuestos } from './_components/lista-presupuestos.tsx'
 import { BuscadorPresupuestos } from './_components/buscador-presupuestos.tsx'
 import { filtroClienteSeleccionado } from './_lib/busqueda-listado.ts'
 import { etiquetaTipoBusqueda, filtroPorPlan, leerTipoBusqueda, planBusqueda } from './_lib/busqueda-tipo/index.ts'
+import { usuarioActual } from './_lib/usuario-actual.ts'
+import { filtroPropio } from '../_lib/propiedad/propiedad.ts'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,7 +32,9 @@ export default async function Presupuestos({
   const errorBusqueda = plan && 'error' in plan ? plan.error : null
   const filtroTexto = plan ? filtroPorPlan(plan) : undefined
   const filtroCliente = clienteSeleccionado ? filtroClienteSeleccionado(clienteSeleccionado) : undefined
-  const filtro = filtroTexto && filtroCliente ? and(filtroTexto, filtroCliente) : filtroTexto ?? filtroCliente
+  const usuario = await usuarioActual()
+  const filtroDeUsuario = filtroPropio(schema.presupuestos.creadoPor, usuario)
+  const filtro = and(filtroDeUsuario, filtroTexto, filtroCliente)
 
   const filas = await db
     .select({

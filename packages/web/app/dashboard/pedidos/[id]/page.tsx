@@ -6,6 +6,7 @@ import { leerPedido } from '../../../../lib/facturacion/index.ts'
 import { CobrosDocumento } from '../../_components/documento-venta/cobros-documento.tsx'
 import { EmitirDocumento } from '../../_components/documento-venta/emitir-documento.tsx'
 import { FichaDocumentoVenta } from '../../_components/documento-venta/ficha.tsx'
+import { usuarioActual } from '../../presupuestos/_lib/usuario-actual.ts'
 import { Shell } from '../../_components/shell.tsx'
 import { crearAlbaranDePedidoAction } from '../../albaranes/_lib/acciones.ts'
 import { AnadirLinea } from '../_components/anadir-linea.tsx'
@@ -15,7 +16,7 @@ import { referenciaPresupuesto } from '../../presupuestos/_lib/identidad-documen
 export const dynamic = 'force-dynamic'
 
 export default async function DetallePedido({ params }: { params: Promise<{ id: string }> }) {
-  const datos = await leerPedido(crearDb(), (await params).id)
+  const datos = await leerPedido(crearDb(), (await params).id, await usuarioActual())
   if (!datos) notFound()
   const { cabecera, lineas, presupuesto, albaran } = datos
   const hoy = fechaLocalMadrid()

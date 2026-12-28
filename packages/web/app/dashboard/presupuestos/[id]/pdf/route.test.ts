@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+vi.mock('../../_lib/propiedad-presupuesto.ts', () => ({ presupuestoPropio: async () => true }))
 
 const mocks = vi.hoisted(() => ({
   crearDb: vi.fn(() => ({ marcador: 'db' })),

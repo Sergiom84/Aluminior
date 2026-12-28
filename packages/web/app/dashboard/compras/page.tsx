@@ -1,8 +1,10 @@
 import Link from 'next/link'
-import { desc, sql, or, ilike, eq } from 'drizzle-orm'
+import { and, desc, sql, or, ilike, eq } from 'drizzle-orm'
 import { crearDb, schema } from '@aluminior/db'
 import { Shell } from '../_components/shell.tsx'
 import { eur } from '../../../lib/formato-importe.ts'
+import { usuarioActual } from '../presupuestos/_lib/usuario-actual.ts'
+import { filtroPropio } from '../_lib/propiedad/propiedad.ts'
 
 export const dynamic = 'force-dynamic'
 
@@ -40,7 +42,7 @@ export default async function Compras({
     })
     .from(schema.pedidosCompra)
     .leftJoin(schema.proveedores, eq(schema.proveedores.codigo, schema.pedidosCompra.proveedorCodigo))
-    .where(filtro)
+    .where(and(filtroPropio(schema.pedidosCompra.creadoPor, await usuarioActual()), filtro))
     .orderBy(desc(schema.pedidosCompra.numero))
     .limit(100)
 

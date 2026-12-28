@@ -23,6 +23,8 @@
  */
 
 export interface PresupuestoBloqueado {
+  /** Propietario (email de la sesión que lo creó). Solo lo borra él. */
+  readonly creadoPor: string | null
   readonly numero: number
   readonly revision: number
   readonly serie: string
@@ -62,11 +64,14 @@ export async function borrarPresupuesto(
   if (typeof presupuestoId !== 'string' || !UUID.test(presupuestoId)) {
     return rechazo('ID_INVALIDO', 'Presupuesto no válido')
   }
-  if (!await dependencias.usuarioActual()) return rechazo('SIN_SESION', 'Sesión no válida')
+  const usuario = await dependencias.usuarioActual()
+  if (!usuario) return rechazo('SIN_SESION', 'Sesión no válida')
 
   return dependencias.enTransaccion(async (repositorio) => {
     const presupuesto = await repositorio.bloquear(presupuestoId)
-    if (!presupuesto) return rechazo('NO_ENCONTRADO', 'El presupuesto no existe o ya se ha eliminado')
+    if (!presupuesto || presupuesto.creadoPor !== usuario) {
+      return rechazo('NO_ENCONTRADO', 'El presupuesto no existe o ya se ha eliminado')
+    }
     if (presupuesto.estado !== ESTADO_BORRABLE) {
       return rechazo('ESTADO_NO_BORRABLE',
         `Sólo se puede eliminar un presupuesto pendiente; este está ${presupuesto.estado}`)

@@ -14,7 +14,7 @@ export async function crearPedido(db: Db, entrada: unknown, usuario: string): Pr
 
   return db.transaction(async tx => {
     const p = await bloquearPresupuesto(tx, presupuestoId)
-    if (!p) return rechazo('El presupuesto no existe')
+    if (!p || p.creadoPor !== usuario) return rechazo('El presupuesto no existe')
     const previo = await documentoSiguiente(tx, p.id)
     if (previo) return rechazo(`El presupuesto ya tiene el ${previo.nombre} ${previo.numero}`)
 

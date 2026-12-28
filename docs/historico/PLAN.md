@@ -5143,8 +5143,8 @@ razonable** para cada una, pero **la elección es del titular**:
    el uso actual sugieren.
 2. **¿Hacen falta roles/permisos diferenciados o basta un login único?**
    (p. ej. comercial que cotiza vs. taller que ve producción vs. administración
-   que ve costes/márgenes). **Default propuesto: login único con acceso total
-   para el primer corte** (pocos usuarios internos, todos de confianza), dejando
+   que ve costes/márgenes). **Default propuesto (superado 2026-12-28: cada usuario ve solo lo suyo; ver nota al final del anexo T.61):** login único con acceso total
+   para el primer corte (pocos usuarios internos, todos de confianza), dejando
    un campo `rol` en el modelo de usuario para diferenciar más adelante sin
    migración dolorosa. Si el titular ya quiere separar "ve costes" de "no ve
    costes", eso es una decisión a tomar ANTES de codificar.
@@ -5222,9 +5222,10 @@ redirige (nunca se deja pasar ante la duda; la app sirve NIF). `/login` es la
 1:1 con `auth.users(id)` (FK `ON DELETE CASCADE`): `id, email, rol` (default
 `'empleado'`), `creado_en`. **No en `user_metadata`**: ese campo es editable por
 el propio usuario y no vale para autorización (regla de seguridad de Supabase).
-Hoy el `rol` **se persiste pero NO se usa para permisos** (login único, acceso
-total — decisión del titular); la tabla lo deja listo para cuando haga falta, sin
+Hoy el `rol` **se persiste pero NO se usa para permisos**; la tabla lo deja listo para cuando haga falta, sin
 depender de un claim manipulable ni de la frescura del JWT.
+
+> **Revisado 2026-12-28 (decisión del titular, vigente):** ya no hay login único con acceso total. Cada usuario ve solo lo que genera él (presupuestos, albaranes, pedidos, facturas, cobros, compras, agenda, avisos y envíos futuros). Clientes, artículos, tarifas y catálogos siguen compartidos. El propietario se guarda en `propietario` (email de la sesión). Este párrafo se conserva como historia.
 
 **Por qué sin RLS y sin signup** (T.60.4, no re-litigado): todo el acceso a datos
 está mediado por server actions con `DATABASE_URL`; la app es la única puerta, así

@@ -11,7 +11,7 @@ export function repositorioBorradoDrizzle(cliente: ClienteEscritura): Repositori
   return {
     async bloquear(presupuestoId) {
       const filas = (await cliente.execute<FilaBloqueada>(sql`
-        SELECT numero, revision, serie, estado,
+        SELECT creado_por AS "creadoPor", numero, revision, serie, estado,
           EXISTS (SELECT 1 FROM cobros_a_cuenta WHERE presupuesto_id = presupuestos.id) AS "conCobros"
         FROM presupuestos
         WHERE id = ${presupuestoId}
@@ -19,7 +19,7 @@ export function repositorioBorradoDrizzle(cliente: ClienteEscritura): Repositori
       `)) as unknown as FilaBloqueada[]
       const fila = filas[0]
       return fila ? { numero: Number(fila.numero), revision: Number(fila.revision),
-        serie: fila.serie, estado: fila.estado, conCobros: fila.conCobros } : null
+        creadoPor: fila.creadoPor, serie: fila.serie, estado: fila.estado, conCobros: fila.conCobros } : null
     },
     async borrar(presupuestoId) {
       // Las copias de este pasan a colgar de su origen: F4 sigue la cadena.

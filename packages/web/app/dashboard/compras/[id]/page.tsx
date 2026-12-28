@@ -5,6 +5,8 @@ import { crearDb, schema } from '@aluminior/db'
 import { Shell } from '../../_components/shell.tsx'
 import { AnyadirLinea, BotonBorrarLinea, SelectorEstado } from './_components/anyadir-linea.tsx'
 import { eur } from '../../../../lib/formato-importe.ts'
+import { usuarioActual } from '../../presupuestos/_lib/usuario-actual.ts'
+import { esPropio } from '../../_lib/propiedad/propiedad.ts'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,7 +20,7 @@ export default async function DetallePedido({
 
   const [p] = await db.select().from(schema.pedidosCompra)
     .where(eq(schema.pedidosCompra.id, id)).limit(1)
-  if (!p) notFound()
+  if (!esPropio(p, await usuarioActual())) notFound()
 
   const [proveedor] = await db.select({ nombre: schema.proveedores.nombre })
     .from(schema.proveedores).where(eq(schema.proveedores.codigo, p.proveedorCodigo)).limit(1)

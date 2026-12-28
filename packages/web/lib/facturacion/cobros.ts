@@ -5,6 +5,7 @@ import {
   anticiposDe, claveDocumento, clienteDeCadena, delDocumento, facturasConCopia, type Consulta,
 } from './cadena-cobros.ts'
 import { documentoSiguiente, type Lector } from './documento-siguiente.ts'
+import { documentoDe } from './propiedad.ts'
 import type { Db, Tx } from './tipos.ts'
 import { esquemaCobro, esquemaEliminarCobro } from './validar.ts'
 
@@ -73,6 +74,7 @@ export async function apuntarCobro(db: Db, entrada: unknown, usuario: string): P
   const { documento, fecha, importe } = validada.data
   return db.transaction(async tx => {
     await bloquear(tx, documento)
+    if (!await documentoDe(tx, documento, usuario)) return rechazo('El documento no existe')
     const cerrado = await motivoCerrado(tx, documento)
     if (cerrado) return rechazo(cerrado)
     await tx.insert(cobros).values({ [claveDocumento(documento.tipo)]: documento.id, fecha, importe, creadoPor: usuario })
@@ -81,12 +83,13 @@ export async function apuntarCobro(db: Db, entrada: unknown, usuario: string): P
   })
 }
 
-export async function eliminarCobro(db: Db, entrada: unknown): Promise<ResultadoCobro> {
+export async function eliminarCobro(db: Db, entrada: unknown, usuario: string): Promise<ResultadoCobro> {
   const validada = esquemaEliminarCobro.safeParse(entrada)
   if (!validada.success) return rechazo(validada.error.issues[0]!.message)
   const { documento, cobroId } = validada.data
   return db.transaction(async tx => {
     await bloquear(tx, documento)
+    if (!await documentoDe(tx, documento, usuario)) return rechazo('El documento no existe')
     const cerrado = await motivoCerrado(tx, documento)
     if (cerrado) return rechazo(cerrado)
     const [cobro] = await tx.select({ origenId: cobros.origenId }).from(cobros)

@@ -34,7 +34,7 @@ afterAll(async () => { await limpiar(); await db.$client.end({ timeout: 5 }) })
 
 /** Importes de la 260227. */
 async function presupuesto(cambios: Partial<typeof presupuestos.$inferInsert> = {}, valorada = true) {
-  const [p] = await db.insert(presupuestos).values({ numero: siguiente++, serie: SERIE, fecha: '2094-11-19',
+  const [p] = await db.insert(presupuestos).values({ numero: siguiente++, serie: SERIE, creadoPor: USUARIO, fecha: '2094-11-19',
     clienteCodigo: CLIENTE, obraTexto: 'Obra QA', tarifa: 1, subtotal: '612.09', baseImponible: '612.09',
     cuotaIva: '128.54', total: '740.63', ...cambios }).returning()
   await db.insert(schema.lineas).values([
@@ -80,8 +80,8 @@ describe('presupuesto → pedido → albarán → factura', () => {
     expect(await leerCobros(db, { tipo: 'factura', id: f.id }))
       .toMatchObject({ recibido: '740.64', vencimiento: { fecha: '2094-12-10', importe: '-0.01' } })
     expect((await db.select().from(presupuestos).where(eq(presupuestos.id, id)))[0]!.estado).toBe('ACEPTADO')
-    expect((await leerPedido(db, p.id))?.albaran?.numero).toBe(940001)
-    expect((await leerAlbaran(db, a.id))?.pedido?.numero).toBe(940001)
+    expect((await leerPedido(db, p.id, USUARIO))?.albaran?.numero).toBe(940001)
+    expect((await leerAlbaran(db, a.id, USUARIO))?.pedido?.numero).toBe(940001)
   })
 
   it('el albarán copia el pedido, aunque después cambien el presupuesto o el cliente', async () => {
@@ -91,7 +91,7 @@ describe('presupuesto → pedido → albarán → factura', () => {
     await db.update(schema.lineas).set({ descripcion: 'Otra', total: '1' }).where(eq(schema.lineas.presupuestoId, id))
     await db.update(schema.clientes).set({ nombre: 'Otro' }).where(eq(schema.clientes.codigo, CLIENTE))
     const a = ok(await albaran(p.id))
-    const { cabecera, lineas } = (await leerAlbaran(db, a.id))!
+    const { cabecera, lineas } = (await leerAlbaran(db, a.id, USUARIO))!
     expect(cabecera).toMatchObject({ obra: 'Obra QA', clienteNombre: 'Cliente QA', total: '740.63' })
     expect(lineas.map(l => l.descripcion).slice(2)).toEqual(['Persiana QA', 'Motor QA'])
     expect(lineas.slice(1).every(l => l.lineaPedidoId !== null)).toBe(true)
@@ -153,13 +153,13 @@ describe('fechas y cliente', () => {
     const f = ok(await factura(ok(await albaran(p.id)).id))
     expect((await db.select().from(facturas).where(eq(facturas.id, f.id)))[0]).toMatchObject({ clienteCodigo: CLIENTE })
     const suelto = ok(await pedido(await presupuesto(sinFicha)))
-    expect((await leerPedido(db, suelto.id))!.cabecera).toMatchObject({ clienteCodigo: null, clienteNombre: 'Nombre suelto' })
+    expect((await leerPedido(db, suelto.id, USUARIO))!.cabecera).toMatchObject({ clienteCodigo: null, clienteNombre: 'Nombre suelto' })
   })
 
   it('el cliente del presupuesto manda sobre el elegido', async () => {
     await db.insert(schema.clientes).values({ codigo: 'QAPED2', nombre: 'Otro' })
     const p = ok(await pedido(await presupuesto(), undefined, 'QAPED2'))
-    expect((await leerPedido(db, p.id))!.cabecera.clienteCodigo).toBe(CLIENTE)
+    expect((await leerPedido(db, p.id, USUARIO))!.cabecera.clienteCodigo).toBe(CLIENTE)
   })
 })
 
@@ -173,7 +173,7 @@ describe('cobros del pedido', () => {
     expect(await apuntar(doc, '100', '2094-11-25')).toEqual({ ok: true })
     expect(await apuntar(doc, '7', '2094-11-25')).toEqual({ ok: true })
     const siete = (await leerCobros(db, doc)).cobros.find(c => c.importe === '7.00')!
-    expect(await eliminarCobro(db, { documento: doc, cobroId: siete.id })).toEqual({ ok: true })
+    expect(await eliminarCobro(db, { documento: doc, cobroId: siete.id }, USUARIO)).toEqual({ ok: true })
     const f = ok(await factura(ok(await albaran(p.id)).id))
     expect(await leerCobros(db, { tipo: 'factura', id: f.id })).toMatchObject({ recibido: '100.00', vencimiento: { importe: '640.63' } })
     expect(await apuntar(doc, '5', '2094-12-14')).toEqual({ ok: false, mensaje: 'El pedido ya tiene el albarán 940001' })
@@ -194,10 +194,10 @@ describe('la base lo impide aunque se salte el servicio', () => {
   it('segundo pedido, segundo albarán y pedido de otro presupuesto', async () => {
     const [uno, otro] = [await presupuesto(), await presupuesto()]
     const p = ok(await pedido(uno))
-    const { id: _p, ...copiaPedido } = (await leerPedido(db, p.id))!.cabecera
+    const { id: _p, ...copiaPedido } = (await leerPedido(db, p.id, USUARIO))!.cabecera
     expect(await restriccion(db.insert(pedidos).values({ ...copiaPedido, numero: 940099 }))).toBe('pedidos_presupuesto_uq')
     const a = ok(await albaran(p.id))
-    const { id: _a, ...copia } = (await leerAlbaran(db, a.id))!.cabecera
+    const { id: _a, ...copia } = (await leerAlbaran(db, a.id, USUARIO))!.cabecera
     expect(await restriccion(db.insert(albaranes).values({ ...copia, numero: 940099, presupuestoId: otro })))
       .toBe('albaranes_pedido_uq')
     const q = ok(await pedido(await presupuesto()))

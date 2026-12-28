@@ -9,6 +9,7 @@ import { FormularioParametros, type ConsultaParametros } from '../_components/pa
 import { HojaCorteVista } from '../_components/hoja-corte'
 import { HojaProduccionVista } from '../_components/hoja-produccion'
 import { DespunteVista } from '../_components/despunte'
+import { presupuestoPropio } from '../../presupuestos/_lib/propiedad-presupuesto.ts'
 
 export const dynamic = 'force-dynamic'
 export default async function ProduccionDocumento({ params, searchParams }: {
@@ -16,6 +17,7 @@ export default async function ProduccionDocumento({ params, searchParams }: {
 }) {
   const { id } = await params
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) notFound()
+  if (!await presupuestoPropio(id)) notFound()
   const consulta = await searchParams
   const datos = await cargarProduccion(crearDb(), id)
   if (!datos) notFound()

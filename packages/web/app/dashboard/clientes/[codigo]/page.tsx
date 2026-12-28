@@ -1,10 +1,12 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { eq, asc, desc, sql } from 'drizzle-orm'
+import { and, eq, asc, desc, sql } from 'drizzle-orm'
 import { crearDb, schema } from '@aluminior/db'
 import { Shell } from '../../_components/shell.tsx'
 import { FormularioCliente } from '../_components/formulario.tsx'
 import { filtroClienteSeleccionado } from '../../presupuestos/_lib/busqueda-listado.ts'
+import { usuarioActual } from '../../presupuestos/_lib/usuario-actual.ts'
+import { filtroPropio } from '../../_lib/propiedad/propiedad.ts'
 import { textoTotalListado } from '../../presupuestos/_lib/listado-presupuestos.ts'
 import { eur } from '../../../../lib/formato-importe.ts'
 
@@ -52,7 +54,7 @@ export default async function EditarCliente({
       )`,
     })
     .from(schema.presupuestos)
-    .where(filtroClienteSeleccionado(cliente))
+    .where(and(filtroClienteSeleccionado(cliente), filtroPropio(schema.presupuestos.creadoPor, await usuarioActual())))
     .orderBy(desc(schema.presupuestos.numero))
     .limit(50)
 
