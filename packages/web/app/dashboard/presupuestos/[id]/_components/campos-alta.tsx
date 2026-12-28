@@ -29,9 +29,10 @@ export function CamposCerramiento({
   vidrio: string
   setVidrio: (valor: string) => void
   /**
-   * Cambia tras cada alta. Ubicación, Cdad., horas, PVP manual y Aca. Acc. son
-   * de la línea, no de la sesión: si sobrevivieran, la siguiente ventana
-   * heredaría unidades, mano de obra o un precio fijo sin que nadie lo vea.
+   * Cambia tras cada alta. Ubicación, Cdad., horas y PVP manual son de la
+   * línea, no de la sesión: si sobrevivieran, la siguiente ventana heredaría
+   * unidades, mano de obra o un precio fijo sin que nadie lo vea. Aca. Acc. sí
+   * pasa a la línea siguiente, como en Productor (0017, 27/12).
    */
   reinicio?: number
   /** Con varios elementos estos materiales son los generales: cada elemento puede llevar los suyos. */
@@ -92,7 +93,7 @@ export function CamposCerramiento({
       </div>
       <div>
         <label htmlFor="acabadoAccesoriosCodigo">Aca. Acc.</label>
-        <select key={`acc-${reinicio}`} id="acabadoAccesoriosCodigo" name="acabadoAccesoriosCodigo" defaultValue=""
+        <select id="acabadoAccesoriosCodigo" name="acabadoAccesoriosCodigo" defaultValue=""
           className={entrada} style={estilo}>
           <option value="">Según acabado</option>
           {acabados.map((item) => (
