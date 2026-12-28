@@ -16,7 +16,7 @@ Cinco recorridos por proyecto (diez en total), escritorio 1440×900 y móvil 390
 
 - Alta y copia en los dos destinos tras perder la respuesta completa del POST;
   recarga/Enter en alta y Enter en copia, igualdad de IDs y conteos en Postgres.
-- Medidas fraccionarias de GRUPO: entrada, guardado, recarga, edición sobre la
+- Medidas de GRUPO tecleadas con decimales: se guardan al milímetro; recarga, edición sobre la
   misma línea, descarga PDF y ausencia de overflow exterior. La prueba de
   integración comprueba además las medidas suministradas al modelo PDF.
 - Catálogo de estructura: consulta retenida (latencia), fallo de transporte,
