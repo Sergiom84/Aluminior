@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+vi.mock('../propiedad-presupuesto.ts', () => ({ presupuestoPropio: async () => true }))
 
 /**
  * `copiarIdentica`, en sus caminos de guarda y de error (T.72.2). Es la

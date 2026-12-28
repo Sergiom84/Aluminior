@@ -26,5 +26,5 @@ export async function apuntarCobroAction(
 }
 
 export async function eliminarCobroAction(documento: DocumentoCobro, cobroId: string): Promise<ResultadoCobro> {
-  return ejecutar('eliminarCobroAction', () => eliminarCobro(crearDb(), { documento, cobroId }))
+  return ejecutar('eliminarCobroAction', usuario => eliminarCobro(crearDb(), { documento, cobroId }, usuario))
 }

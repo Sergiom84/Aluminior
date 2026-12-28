@@ -19,7 +19,7 @@ export async function crearAlbaran(db: Db, entrada: unknown, usuario: string): P
 
   return db.transaction(async tx => {
     const p = await bloquearPresupuesto(tx, presupuestoId)
-    if (!p) return rechazo('El presupuesto no existe')
+    if (!p || p.creadoPor !== usuario) return rechazo('El presupuesto no existe')
     const previo = await documentoSiguiente(tx, p.id)
     if (previo) return rechazo(`El presupuesto ya tiene el ${previo.nombre} ${previo.numero}`)
 
@@ -44,7 +44,7 @@ export async function crearAlbaranDePedido(db: Db, entrada: unknown, usuario: st
 
   return db.transaction(async tx => {
     const [pedido] = await tx.select().from(schema.pedidos).where(eq(schema.pedidos.id, pedidoId)).for('update')
-    if (!pedido) return rechazo('El pedido no existe')
+    if (!pedido || pedido.creadoPor !== usuario) return rechazo('El pedido no existe')
     const [previo] = await tx.select({ numero: schema.albaranes.numero }).from(schema.albaranes)
       .where(eq(schema.albaranes.pedidoId, pedido.id)).limit(1)
     if (previo) return rechazo(`El pedido ya tiene el albarán ${previo.numero}`)

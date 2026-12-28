@@ -7,6 +7,7 @@ import {
 import { motivoAnticipoAjeno, motivoRevisionEnMarcha, presupuestoDe } from './anticipo-familia.ts'
 import { anticiposDe, clienteDeCadena, facturasConCopia } from './cadena-cobros.ts'
 import { bloquear, guardarVencimiento, type DocumentoCobro } from './cobros.ts'
+import { documentoDe } from './propiedad.ts'
 import { reservarNumeroFactura } from './numeracion.ts'
 import { copiaCliente, rechazo, type Db, type ResultadoEmision, type Tx } from './tipos.ts'
 import { esquemaAnticipo } from './validar.ts'
@@ -51,6 +52,7 @@ export async function facturarAnticipo(db: Db, entrada: unknown, usuario: string
     if (!documento) return rechazo('Un cobro apuntado en una factura no se puede facturar como anticipo')
     // El documento y después el apunte: el mismo orden que sigue la factura del albarán.
     await bloquear(tx, documento)
+    if (!await documentoDe(tx, documento, usuario)) return yaNoEsta
     const presupuestoId = await presupuestoDe(tx, documento)
     const ajeno = await motivoAnticipoAjeno(tx, presupuestoId) ?? await motivoRevisionEnMarcha(tx, presupuestoId)
     if (ajeno) return rechazo(ajeno)

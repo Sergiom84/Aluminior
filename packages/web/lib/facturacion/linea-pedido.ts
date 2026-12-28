@@ -9,7 +9,7 @@ const { pedidos, pedidosLineas, albaranes } = schema
 
 export type ResultadoLinea = { readonly ok: true } | { readonly ok: false; readonly mensaje: string }
 
-export async function anadirLineaPedido(db: Db, entrada: unknown): Promise<ResultadoLinea> {
+export async function anadirLineaPedido(db: Db, entrada: unknown, usuario: string): Promise<ResultadoLinea> {
   const validada = esquemaLineaPedido.safeParse(entrada)
   if (!validada.success) return rechazo(validada.error.issues[0]!.message)
   const { pedidoId, descripcion, cantidad, precio } = validada.data
@@ -17,7 +17,7 @@ export async function anadirLineaPedido(db: Db, entrada: unknown): Promise<Resul
   return db.transaction(async tx => {
     // El mismo bloqueo que toma el albarán: o la copia con la línea o ésta se rechaza.
     const [pedido] = await tx.select().from(pedidos).where(eq(pedidos.id, pedidoId)).for('update')
-    if (!pedido) return rechazo('El pedido no existe')
+    if (!pedido || pedido.creadoPor !== usuario) return rechazo('El pedido no existe')
     const [albaran] = await tx.select({ numero: albaranes.numero }).from(albaranes)
       .where(eq(albaranes.pedidoId, pedido.id)).limit(1)
     if (albaran) return rechazo(`El pedido ya tiene el albarán ${albaran.numero}`)

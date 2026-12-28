@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { crearDb } from '@aluminior/db'
+import { presupuestoPropio } from './propiedad-presupuesto.ts'
 import { usuarioActual } from './usuario-actual.ts'
 import { registrarFallo } from './errores.ts'
 import { guardarRespuesta } from './respuesta-operador/respuestas.ts'
@@ -22,6 +23,7 @@ export async function responderSalioBien(entrada: unknown): Promise<EstadoRespue
   try {
     const usuario = await usuarioActual()
     if (!usuario) return { ok: false, mensaje: 'Sesión no válida' }
+    if (!await presupuestoPropio(p.data.presupuestoId)) return { ok: false, mensaje: 'Presupuesto no encontrado' }
     await guardarRespuesta(crearDb(), p.data, usuario)
     revalidatePath(`/dashboard/presupuestos/${p.data.presupuestoId}`)
     return { ok: true }

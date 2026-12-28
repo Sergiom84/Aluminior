@@ -16,6 +16,7 @@ import { documentoPresupuesto } from './documento.tsx'
 import { DatosPdfIncoherentes } from './cerramiento-pdf'
 import { nombreArchivoPresupuestoPdf } from './identidad'
 import { asegurarCatalogoDiseno } from '../../_lib/catalogo-diseno/index.ts'
+import { presupuestoPropio } from '../../_lib/propiedad-presupuesto.ts'
 
 // @react-pdf/renderer no es compatible con el runtime Edge.
 export const runtime = 'nodejs'
@@ -27,7 +28,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params
-  if (!UUID.test(id)) {
+  if (!UUID.test(id) || !await presupuestoPropio(id)) {
     return new Response('Presupuesto no encontrado', {
       status: 404, headers: { 'Cache-Control': 'no-store' },
     })

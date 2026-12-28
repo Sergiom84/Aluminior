@@ -37,7 +37,7 @@ beforeEach(async () => {
 afterAll(async () => { await limpiar(); await db.$client.end({ timeout: 5 }) })
 
 async function presupuesto() {
-  const [p] = await db.insert(presupuestos).values({ numero: siguiente++, serie: SERIE, fecha: '2094-11-26',
+  const [p] = await db.insert(presupuestos).values({ numero: siguiente++, serie: SERIE, creadoPor: USUARIO, fecha: '2094-11-26',
     clienteCodigo: CLIENTE, obraTexto: 'CRISTALES', tarifa: 1, subtotal: '1000', baseImponible: '1000',
     cuotaIva: '210', total: '1210' }).returning()
   await db.insert(schema.lineas).values({ presupuestoId: p!.id, orden: 1, tipo: 'ARTICULO', descripcion: 'Cristales QA',

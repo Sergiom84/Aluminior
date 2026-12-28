@@ -7,6 +7,7 @@ import { fechaMadrid, rangoVisible, seleccionAgenda } from '@aluminior/core/agen
 import { Shell, MODULOS } from './_components/shell.tsx'
 import { PanelAgenda } from './agenda/_components/panel.tsx'
 import { leerAgenda } from './agenda/_lib/consultas.ts'
+import { usuarioActual } from './presupuestos/_lib/usuario-actual.ts'
 
 export const dynamic = 'force-dynamic'
 
@@ -35,7 +36,7 @@ export default async function Dashboard({
   const seleccion = seleccionAgenda(hoy, dia, mes)
   const rango = seleccion ? rangoVisible(seleccion.dia, seleccion.mes) : null
   const datos = rango
-    ? await leerAgenda(rango.desde, rango.hasta)
+    ? await leerAgenda(rango.desde, rango.hasta, await usuarioActual())
     : { ok: false as const, mensaje: 'No se pudo abrir la agenda' }
 
   return (

@@ -32,7 +32,7 @@ beforeEach(async () => {
 afterAll(async () => { await limpiar(); await db.$client.end({ timeout: 5 }) })
 
 async function presupuesto(estado = 'PENDIENTE'): Promise<DocumentoCobro> {
-  const [p] = await db.insert(presupuestos).values({ numero: siguiente++, serie: SERIE, fecha: '2095-11-05', estado,
+  const [p] = await db.insert(presupuestos).values({ numero: siguiente++, serie: SERIE, creadoPor: USUARIO, fecha: '2095-11-05', estado,
     clienteCodigo: CLIENTE, tarifa: 1, subtotal: '1883.02', baseImponible: '1883.02', cuotaIva: '395.43',
     total: '2278.45' }).returning()
   await db.insert(schema.lineas).values({ presupuestoId: p!.id, orden: 1, tipo: 'ARTICULO', descripcion: 'QA',
@@ -74,7 +74,7 @@ describe('cobros a cuenta', () => {
     await apuntar(f, '78.45', '2095-12-20')
     expect(await vence()).toBe('1200.00')
     const [primero] = (await leerCobros(db, f)).cobros
-    expect(await eliminarCobro(db, { documento: f, cobroId: primero!.id })).toEqual({ ok: true })
+    expect(await eliminarCobro(db, { documento: f, cobroId: primero!.id }, USUARIO)).toEqual({ ok: true })
     expect(await vence()).toBe('2200.00')
   })
 
@@ -98,11 +98,11 @@ describe('cobros a cuenta', () => {
     const [original] = (await leerCobros(db, p)).cobros
     const [copia] = (await leerCobros(db, a)).cobros
     expect(await apuntar(p, '10')).toMatchObject({ ok: false, mensaje: expect.stringContaining('ya tiene el albarán') })
-    expect(await eliminarCobro(db, { documento: p, cobroId: original!.id })).toMatchObject({ ok: false })
-    expect(await eliminarCobro(db, { documento: a, cobroId: copia!.id }))
+    expect(await eliminarCobro(db, { documento: p, cobroId: original!.id }, USUARIO)).toMatchObject({ ok: false })
+    expect(await eliminarCobro(db, { documento: a, cobroId: copia!.id }, USUARIO))
       .toMatchObject({ ok: false, mensaje: expect.stringContaining('documento anterior') })
     // Tampoco nombrando un documento distinto del suyo.
-    expect(await eliminarCobro(db, { documento: a, cobroId: original!.id })).toMatchObject({ ok: false })
+    expect(await eliminarCobro(db, { documento: a, cobroId: original!.id }, USUARIO)).toMatchObject({ ok: false })
     await factura(a)
     expect(await apuntar(a, '10')).toMatchObject({ ok: false, mensaje: expect.stringContaining('ya está en la factura') })
     expect((await leerCobros(db, a)).editable).toBe(false)
@@ -125,7 +125,7 @@ describe('cobros a cuenta', () => {
     const borrar = () => borrarPresupuesto(
       { usuarioActual: async () => USUARIO, enTransaccion: enTransaccionDrizzle(db) }, p.id)
     expect(await borrar()).toMatchObject({ ok: false, motivo: 'CON_COBROS' })
-    await eliminarCobro(db, { documento: p, cobroId: (await leerCobros(db, p)).cobros[0]!.id })
+    await eliminarCobro(db, { documento: p, cobroId: (await leerCobros(db, p)).cobros[0]!.id }, USUARIO)
     expect(await borrar()).toMatchObject({ ok: true })
   })
 })

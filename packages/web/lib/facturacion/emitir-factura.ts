@@ -21,7 +21,7 @@ export async function emitirFactura(db: Db, entrada: unknown, usuario: string): 
 
   return db.transaction(async tx => {
     const [a] = await tx.select().from(schema.albaranes).where(eq(schema.albaranes.id, albaranId)).for('update')
-    if (!a) return rechazo('El albarán no existe')
+    if (!a || a.creadoPor !== usuario) return rechazo('El albarán no existe')
     const [previa] = await tx.select({ numero: schema.facturas.numero }).from(schema.facturas)
       .where(eq(schema.facturas.albaranId, a.id)).limit(1)
     if (previa) return rechazo(`El albarán ya está en la factura ${previa.numero}`)

@@ -20,6 +20,7 @@ import { claveOperacionValida } from '../idempotencia/clave.ts'
 import { revalidatePath } from 'next/cache'
 import { crearDb } from '@aluminior/db'
 import { usuarioActual } from '../usuario-actual.ts'
+import { presupuestoPropio } from '../propiedad-presupuesto.ts'
 import { registrarFallo } from '../errores.ts'
 import { fechaLocalMadrid } from '../fecha-local.ts'
 import { copiarPresupuesto, type ResultadoCopia } from './copiar-presupuesto.ts'
@@ -54,6 +55,7 @@ export async function copiarIdentica(
   if (!creadoPor) {
     return { ok: false, error: ERROR_SIN_SESION }
   }
+  if (!await presupuestoPropio(presupuestoId)) return { ok: false, error: ERROR_ID_INVALIDO }
 
   let resultado: ResultadoCopia
   try {

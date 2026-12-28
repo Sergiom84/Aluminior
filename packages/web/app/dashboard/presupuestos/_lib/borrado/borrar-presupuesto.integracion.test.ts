@@ -23,7 +23,7 @@ const dependencias = { usuarioActual: async () => 'qa@aluminior', enTransaccion:
 
 async function documentoCompleto(numero: number, estado = 'PENDIENTE') {
   const [p] = await db.insert(schema.presupuestos).values({ numero, serie: SERIE, revision: 0, fecha: FECHA,
-    nombreLibre: 'QA borrado', tarifa: 1, estado }).returning()
+    nombreLibre: 'QA borrado', tarifa: 1, estado, creadoPor: 'qa@aluminior' }).returning()
   const [l] = await db.insert(schema.lineas).values({ presupuestoId: p!.id, orden: 1, tipo: 'CERRAMIENTO',
     descripcion: 'GRUPO sintético', cantidad: '1', precioUnitario: '20', total: '20' }).returning()
   await db.insert(schema.lineasCerramiento).values({ lineaId: l!.id,

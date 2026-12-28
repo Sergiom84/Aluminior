@@ -1,8 +1,10 @@
 import Link from 'next/link'
-import { desc, eq, sql, or, ilike } from 'drizzle-orm'
+import { and, desc, eq, sql, or, ilike } from 'drizzle-orm'
 import { crearDb, schema } from '@aluminior/db'
 import { Shell } from '../_components/shell'
 import { resolverDestinatarioPresupuesto } from '../presupuestos/_lib/destinatario/index'
+import { usuarioActual } from '../presupuestos/_lib/usuario-actual.ts'
+import { filtroPropio } from '../_lib/propiedad/propiedad.ts'
 import { Tabla } from './_components/formato'
 
 export const dynamic = 'force-dynamic'
@@ -10,6 +12,7 @@ export default async function Produccion({ searchParams }: { searchParams: Promi
   const { q } = await searchParams
   const busqueda = (q ?? '').trim().slice(0, 120)
   const patron = `%${busqueda}%`
+  const usuario = await usuarioActual()
   const filas = await crearDb().select({ id: schema.presupuestos.id, numero: schema.presupuestos.numero,
     serie: schema.presupuestos.serie, revision: schema.presupuestos.revision, estado: schema.presupuestos.estado,
     nombreLibre: schema.presupuestos.nombreLibre, obra: schema.presupuestos.obraTexto,
@@ -17,9 +20,9 @@ export default async function Produccion({ searchParams }: { searchParams: Promi
     .from(schema.presupuestos)
     .leftJoin(schema.clientes, eq(schema.clientes.codigo, schema.presupuestos.clienteCodigo))
     .leftJoin(schema.clientesPotenciales, eq(schema.clientesPotenciales.codigo, schema.presupuestos.potencialCodigo))
-    .where(busqueda ? or(ilike(schema.presupuestos.nombreLibre, patron), ilike(schema.presupuestos.obraTexto, patron),
-      ilike(schema.clientes.nombre, patron), ilike(schema.clientesPotenciales.nombre, patron),
-      sql`CAST(${schema.presupuestos.numero} AS TEXT) ILIKE ${patron}`) : undefined)
+    .where(and(filtroPropio(schema.presupuestos.creadoPor, usuario), busqueda ? or(ilike(schema.presupuestos.nombreLibre, patron),
+      ilike(schema.presupuestos.obraTexto, patron), ilike(schema.clientes.nombre, patron), ilike(schema.clientesPotenciales.nombre, patron),
+      sql`CAST(${schema.presupuestos.numero} AS TEXT) ILIKE ${patron}`) : undefined))
     .orderBy(desc(schema.presupuestos.numero), desc(schema.presupuestos.revision), desc(schema.presupuestos.id)).limit(100)
   return <Shell moduloActivo="produccion">
     <div className="min-w-0 space-y-4">

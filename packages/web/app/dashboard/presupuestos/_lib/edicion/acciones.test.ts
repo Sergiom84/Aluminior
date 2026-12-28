@@ -1,4 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
+vi.mock('../propiedad-presupuesto.ts', () => ({ presupuestoPropio: async () => true }))
 
 const dobles = vi.hoisted(() => ({ usuario: vi.fn(), articulo: vi.fn(), cabecera: vi.fn(), revalidar: vi.fn() }))
 vi.mock('../usuario-actual', () => ({ usuarioActual: dobles.usuario }))

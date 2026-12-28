@@ -13,23 +13,8 @@ import { z } from 'zod'
 import { eq, sql, and, inArray } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { crearDb, schema } from '@aluminior/db'
-import { crearClienteServidor } from '../../../../lib/supabase/servidor.ts'
-
-/**
- * Email del usuario de la sesión, para `creado_por` (T.61). Nunca rompe la
- * creación: ante cualquier fallo devuelve null y el pedido se crea igual.
- */
-async function usuarioActual(): Promise<string | null> {
-  try {
-    const supabase = await crearClienteServidor()
-    const { data, error } = await supabase.auth.getClaims()
-    if (error || !data?.claims) return null
-    const claims = data.claims as { email?: string; sub?: string }
-    return claims.email ?? claims.sub ?? null
-  } catch {
-    return null
-  }
-}
+import { usuarioActual } from '../../presupuestos/_lib/usuario-actual.ts'
+import { pedidoPropio } from './propiedad-pedido.ts'
 
 export type Estado =
   | { ok: true; id: string }
@@ -65,8 +50,9 @@ export async function crearPedido(_previo: Estado, datos: FormData): Promise<Est
       .from(schema.proveedores).where(eq(schema.proveedores.codigo, d.proveedorCodigo)).limit(1)
     if (!prov) return { ok: false, errores: { proveedorCodigo: ['Proveedor no encontrado'] } }
 
-    const numero = await siguienteNumero(db)
     const creadoPor = await usuarioActual()
+    if (!creadoPor) return { ok: false, errores: {}, mensaje: 'Sesión no válida' }
+    const numero = await siguienteNumero(db)
     const [fila] = await db.insert(schema.pedidosCompra).values({
       numero,
       fecha: new Date().toISOString().slice(0, 10),
@@ -139,9 +125,7 @@ export async function anyadirLinea(_previo: Estado, datos: FormData): Promise<Es
   const d = p.data
   const db = crearDb()
   try {
-    const [pedido] = await db.select({ id: schema.pedidosCompra.id })
-      .from(schema.pedidosCompra).where(eq(schema.pedidosCompra.id, d.pedidoId)).limit(1)
-    if (!pedido) return { ok: false, errores: {}, mensaje: 'Pedido no encontrado' }
+    if (!await pedidoPropio(d.pedidoId)) return { ok: false, errores: {}, mensaje: 'Pedido no encontrado' }
 
     // Descripción: la del artículo si se eligió uno y no se escribió una manual.
     let descripcion = d.descripcion
@@ -186,6 +170,7 @@ export async function anyadirLinea(_previo: Estado, datos: FormData): Promise<Es
 }
 
 export async function borrarLinea(lineaId: string, pedidoId: string) {
+  if (!await pedidoPropio(pedidoId)) return
   const db = crearDb()
   await db.delete(schema.lineasPedidoCompra).where(eq(schema.lineasPedidoCompra.id, lineaId))
   await recalcularTotales(pedidoId)
@@ -195,7 +180,7 @@ export async function borrarLinea(lineaId: string, pedidoId: string) {
 const ESTADOS = new Set(schema.ESTADOS_PEDIDO_COMPRA as readonly string[])
 
 export async function cambiarEstado(pedidoId: string, estado: string) {
-  if (!ESTADOS.has(estado)) return
+  if (!ESTADOS.has(estado) || !await pedidoPropio(pedidoId)) return
   const db = crearDb()
   await db.update(schema.pedidosCompra)
     .set({ estado })
@@ -212,6 +197,7 @@ export async function cambiarEstado(pedidoId: string, estado: string) {
  * `BOOL_AND` sobre cero filas es NULL: COALESCE a true (pedido vacío = completo).
  */
 export async function recalcularTotales(pedidoId: string) {
+  if (!await pedidoPropio(pedidoId)) return
   const db = crearDb()
   await db.execute(sql`
     UPDATE pedidos_compra p SET
