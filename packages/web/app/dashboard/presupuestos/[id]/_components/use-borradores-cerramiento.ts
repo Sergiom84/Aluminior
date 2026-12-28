@@ -34,7 +34,9 @@ export function aplicarBorrador(configuracion: ConfiguracionCerramiento, borrado
     if (!configuracion.modulos.some(item => item.id === id)) return null
     const borrador = borradores.modulos[id] ?? {}
     const { fiMm, anchoMm, altoMm, cotas } = borrador
-    const medidas = Object.fromEntries(Object.entries({ anchoMm, altoMm }).filter(([, v]) => v !== undefined))
+    // Productor lleva al milímetro lo tecleado (0017, 27/12: 1234,5 x 1199,5 pasa a 1235 x 1200).
+    const medidas = Object.fromEntries(Object.entries({ anchoMm, altoMm })
+      .flatMap(([campo, v]) => v === undefined ? [] : [[campo, Math.round(v)]]))
     const materiales = Object.fromEntries(CAMPOS_MATERIAL.filter(c => Object.hasOwn(borrador, c))
       .map(c => [c, borrador[c]])) as CambiosMaterial
     const complementos: CambiosComplementosModulo = {}

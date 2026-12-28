@@ -35,8 +35,8 @@
 
 .filaCerramiento {
   grid-template-columns:
-    minmax(0, 1.6fr) minmax(0, 1.1fr) minmax(0, 1.5fr) minmax(0, 1.1fr)
-    minmax(0, 1.3fr) minmax(0, .6fr) minmax(8.75rem, .9fr) minmax(8.75rem, .9fr);
+    minmax(0, 1.1fr) minmax(0, 1.7fr) minmax(0, 1.2fr) minmax(0, 1.1fr)
+    minmax(0, 1.3fr) minmax(0, 1.3fr) minmax(8rem, .8fr) minmax(5rem, .6fr);
 }
 
 /* El editor vive en una fila de la tabla, que se desplaza en horizontal: ocupa lo visible, no el ancho de la tabla. */

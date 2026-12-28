@@ -42,14 +42,16 @@ anterior y Aluminior propone «Según acabado» (causa del Q6 de la ronda 2).
 - Sin datos de clientes ni contraseñas en el documento ni en el repositorio.
 - No cambiar precios en producción sin decisión de Sergio.
 
-## Ronda 4, escrita el 27/12/2026
+## Ronda 4, comparada el 27/12/2026
 
 Sergio pide casos cuanto más raros mejor. Las entradas están en el documento
 compartido: medidas extremas y miniatura, conjunto en L con tapajuntas, dos
 acabados en un conjunto, tres elementos con compacto, travesaño a mano,
 decimales con horas, edición de una línea, artículo suelto, descuento, PDF y
-copia. La comparación está pendiente. Las tarifas de `COM009` y `PSM001` a
-`PSM003` siguen distintas entre producción y Productor.
+copia. Resultado en [ESTADO-ACTUAL](../ESTADO-ACTUAL.md); quedan T3, T5 y la
+línea duplicada de T8. Las tarifas de `COM009` y `PSM001` a `PSM003` de la 0017
+son anteriores a las de la empresa activa, que son las de producción: esa
+diferencia no es un fallo.
 
 ## Mensajes para copiar
 
