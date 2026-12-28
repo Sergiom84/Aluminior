@@ -34,10 +34,13 @@ const pintar = (reinicio: number) => {
 }
 
 describe('alta de cerramiento: datos propios de cada línea', () => {
-  it.each(['referencia', 'cantidad', 'horasFabricacion', 'horasColocacion', 'precioUnitarioManual', 'acabadoAccesoriosCodigo'])(
+  it.each(['referencia', 'cantidad', 'horasFabricacion', 'horasColocacion', 'precioUnitarioManual'])(
     '%s no pasa a la línea siguiente', (campo) => {
       const antes = pintar(0).get(campo)
       expect(antes).toBeTruthy()
       expect(pintar(1).get(campo)).not.toBe(antes)
     })
+  it('Aca. Acc. pasa a la línea siguiente, como en Productor', () => {
+    expect(pintar(1).get('acabadoAccesoriosCodigo')).toBe(pintar(0).get('acabadoAccesoriosCodigo'))
+  })
 })

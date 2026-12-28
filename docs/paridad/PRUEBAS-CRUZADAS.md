@@ -30,8 +30,9 @@ no lleva el enlace.
 5. Publicar solo con permiso de Sergio. Después, Codex repite en producción los
    casos corregidos en líneas nuevas.
 
-Fijar siempre `Accesorios` en las entradas: Productor lo hereda de la línea
-anterior y Aluminior propone «Según acabado» (causa del Q6 de la ronda 2).
+Fijar siempre `Accesorios` en las entradas: los dos programas lo heredan de la
+línea anterior (Aluminior desde el 28/12), y el orden de los casos cambiaría el
+precio (causa del Q6 de la ronda 2).
 
 ## Límites
 
