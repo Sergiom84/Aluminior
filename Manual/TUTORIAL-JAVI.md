@@ -66,7 +66,8 @@ un desplegable. Pulsa **Aceptar y continuar**.
 Se abre el **configurador de cerramientos**, que es donde se dibujan las ventanas,
 como el diseñador de Productor. Arriba tienes **Editar cabecera**, **Emitir** (el
 PDF), **Aceptar** y **Cerrar**. Ya no hay una pestaña Estructuras aparte: en la
-línea solo eliges entre **Cerramiento** y **Artículos**.
+línea eliges entre **Cerramiento**, **Artículos** y **Línea libre** (tu texto y tu precio).
+La guía rápida de un presupuesto está en [GUIA-RAPIDA.md](GUIA-RAPIDA.md).
 
 ---
 
@@ -91,7 +92,8 @@ qué modelo es, su posición en el dibujo (se calcula sola), **Ancho** y **Alto*
 el bloque **Compacto** (modelo, cajón, guía izquierda, guía derecha y guía central)
 y **Tapajuntas**, y los botones **Mover elemento**, **Convertir en hueco** y
 **Eliminar elemento**. Si eliges un compacto, la guía central queda en «No» y la
-ventana se valora; cambia a «Sí» solo si esa ventana lleva guía central.
+ventana se valora; cambia a «Sí» solo si esa ventana lleva guía central. Sale en el
+centro; si va en otro sitio, escribe la distancia desde la derecha.
 
 Más abajo están los datos de toda la línea: **Ubicación**, **Serie**, **Vidrio**,
 **Acristalamiento**, **Acabado**, **Cdad.**, **Horas de fabricación** y **Horas de

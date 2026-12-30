@@ -58,7 +58,7 @@ export function PestanaEstructura({
           <CampoVidrio {...atributosCampo('vidrioCodigo', err)} value={vidrio}
             onChange={setVidrio} className={entrada}
             style={{ ...estilo, borderColor: bordeCampo('vidrioCodigo', err, estilo.borderColor) }}
-            placeholder="V420AGS4" />
+            placeholder="Elegir…" />
           <MensajeError campo="vidrioCodigo" errores={err} />
         </div>
         <div className="col-span-3">

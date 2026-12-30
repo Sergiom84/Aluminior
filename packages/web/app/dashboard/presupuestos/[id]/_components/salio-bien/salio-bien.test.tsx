@@ -7,7 +7,7 @@ const pintar = (fase: 'pregunta' | 'detalle', problema = '', error: string | nul
   renderToStaticMarkup(<ContenidoSalioBien fase={fase} problema={problema} solucion="" error={error}
     guardando={false} onSi={vi.fn()} onNo={vi.fn()} onProblema={vi.fn()} onSolucion={vi.fn()} onGuardar={vi.fn()} />)
 
-const tecla = (parcial: Partial<Parameters<typeof accionDeTecla>[1]> = {}) =>
+const tecla = (parcial: Partial<Parameters<typeof accionDeTecla>[0]> = {}) =>
   ({ key: 'Enter', shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, ...parcial })
 
 describe('pregunta Ha salido bien', () => {
@@ -34,11 +34,10 @@ describe('pregunta Ha salido bien', () => {
     expect(pintar('detalle', 'x', 'No se pudo guardar')).toMatch(/role="alert"[^>]*>No se pudo guardar/)
   })
 
-  it('Enter pasa al segundo campo y allí guarda; Mayús+Enter salta de línea', () => {
-    expect(accionDeTecla('problema', tecla())).toBe('siguiente')
-    expect(accionDeTecla('solucion', tecla())).toBe('guardar')
-    expect(accionDeTecla('solucion', tecla({ shiftKey: true }))).toBeNull()
-    expect(accionDeTecla('solucion', tecla({ key: 'a' }))).toBeNull()
+  it('Enter salta de línea y no envía; Ctrl+Enter guarda', () => {
+    expect(accionDeTecla(tecla())).toBeNull()
+    expect(accionDeTecla(tecla({ shiftKey: true }))).toBeNull()
+    expect(accionDeTecla(tecla({ ctrlKey: true }))).toBe('guardar')
   })
 
   it('Ctrl+clic y el botón central abren otra pestaña sin preguntar', () => {

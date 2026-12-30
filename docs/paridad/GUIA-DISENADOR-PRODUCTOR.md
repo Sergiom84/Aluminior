@@ -274,6 +274,8 @@ las guías estrechan la ventana y el compacto toma el acabado de la ventana. `PS
 `PSG120L` no tienen PVP en EMP0016: el selector las marca «sin precio» y la línea queda sin valorar.
 Productor, en cambio, las suma a 0 (desviación deliberada: un precio ausente no es un cero). Sin
 contrastar: el caso sin descontar el cajón. Registro de persiana y largos manuales de guía siguen sin reproducir.
+  Con `Guía Central: Sí`, Aluminior pide «Guía central desde dcha. (mm)» (`CGC`); vacía va al centro
+  (30/12/2026). Cómo lo pide Productor está sin observar.
 
 **Persiana sobre una columna (24/12/2026, 260673 y 0016).** Si de la ventana cuelga otra pieza por una unión
 horizontal, el compacto se valora al alto de toda la columna y el cajón se propone por ese alto (más de
