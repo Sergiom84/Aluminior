@@ -1,10 +1,9 @@
 /**
- * Correo a quien mantiene la app cada vez que alguien, sea quien sea, contesta
- * a «¿Ha salido bien?». Sin `RESEND_API_KEY` y `AVISOS_EMAIL` no envía nada. Un fallo del
+ * Correo a quien mantiene la app cuando alguien contesta «No» a «¿Ha salido
+ * bien?». Sin `RESEND_API_KEY` y `AVISOS_EMAIL` no envía nada. Un fallo del
  * correo nunca estropea la respuesta, que ya está guardada.
  */
 export interface AvisoRespuesta {
-  correcto: boolean
   referencia: string
   usuario: string
   problema: string
@@ -18,16 +17,16 @@ export function correoDeAviso(a: AvisoRespuesta, entorno: Entorno) {
   return {
     from: entorno.AVISOS_FROM || 'Aluminior <onboarding@resend.dev>',
     to: [entorno.AVISOS_EMAIL],
-    subject: a.correcto
-      ? `Aluminior: el presupuesto ${a.referencia} ha salido bien`
-      : `Aluminior: algo ha salido mal en el presupuesto ${a.referencia}`,
+    subject: `Aluminior: algo ha salido mal en el presupuesto ${a.referencia}`,
     text: [
       `Quién: ${a.usuario}`,
       `Presupuesto: ${a.referencia}`,
       '',
-      ...(a.correcto
-        ? ['Ha salido bien: Sí']
-        : ['Qué ha salido mal:', a.problema, '', 'Cómo sería lo correcto:', a.solucion || '(sin contestar)']),
+      'Qué ha salido mal:',
+      a.problema,
+      '',
+      'Cómo sería lo correcto:',
+      a.solucion || '(sin contestar)',
       '',
       a.enlace,
     ].join('\n'),

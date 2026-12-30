@@ -27,7 +27,7 @@ export async function responderSalioBien(entrada: unknown): Promise<EstadoRespue
     if (!usuario) return { ok: false, mensaje: 'Sesión no válida' }
     if (!await presupuestoPropio(p.data.presupuestoId)) return { ok: false, mensaje: 'Presupuesto no encontrado' }
     const documento = await guardarRespuesta(crearDb(), p.data, usuario)
-    await avisar(p.data, documento, usuario)
+    if (!p.data.correcto) await avisar(p.data, documento, usuario)
     revalidatePath(`/dashboard/presupuestos/${p.data.presupuestoId}`)
     return { ok: true }
   } catch (error) {
@@ -38,7 +38,6 @@ export async function responderSalioBien(entrada: unknown): Promise<EstadoRespue
 async function avisar(r: Respuesta, documento: { numero: number; revision: number }, usuario: string) {
   try {
     await avisarRespuesta({
-      correcto: r.correcto,
       referencia: referenciaPresupuesto(documento.numero, documento.revision),
       usuario, problema: r.problema, solucion: r.solucion,
       enlace: `${process.env.RENDER_EXTERNAL_URL ?? ''}/dashboard/presupuestos/${r.presupuestoId}`,
