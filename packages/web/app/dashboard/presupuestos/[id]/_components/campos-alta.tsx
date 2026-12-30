@@ -69,7 +69,7 @@ export function CamposCerramiento({
         <label htmlFor="vidrioCodigo">Vidrio{general}</label>
         <CampoVidrio {...atributosCampo('vidrioCodigo', err)} className={entrada}
           style={{ ...estilo, borderColor: bordeCampo('vidrioCodigo', err, estilo.borderColor) }}
-          placeholder="V420AGS4"
+          placeholder="Elegir…"
           value={vidrio} onChange={setVidrio} />
         <MensajeError campo="vidrioCodigo" errores={err} />
       </div>
@@ -157,7 +157,10 @@ export function CamposArticulo({
         <label htmlFor="articulo-codigo">Artículo</label>
         <input {...atributosCampo('codigo', err, 'articulo')} className={entrada}
           style={{ ...estilo, borderColor: bordeCampo('codigo', err, estilo.borderColor) }}
-          onChange={e => setCodigo(e.target.value.trim())}
+          onChange={e => {
+            e.target.value = e.target.value.toUpperCase()
+            setCodigo(e.target.value.trim())
+          }}
           placeholder="PSM001 o VARIOS" />
         <MensajeError campo="codigo" errores={err} prefijo="articulo" />
       </div>

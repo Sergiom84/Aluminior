@@ -17,7 +17,7 @@ export async function tieneRespuesta(db: Db, presupuestoId: string): Promise<boo
 }
 
 /** Un «No» sustituye lo anterior; un «Sí» tardío no borra lo que ya se escribió. */
-export async function guardarRespuesta(db: Db, respuesta: Respuesta, usuario: string | null): Promise<void> {
+export async function guardarRespuesta(db: Db, respuesta: Respuesta, usuario: string | null): Promise<{ numero: number; revision: number }> {
   const [documento] = await db.select({
     numero: schema.presupuestos.numero, revision: schema.presupuestos.revision,
   }).from(schema.presupuestos).where(eq(schema.presupuestos.id, respuesta.presupuestoId)).limit(1)
@@ -35,4 +35,5 @@ export async function guardarRespuesta(db: Db, respuesta: Respuesta, usuario: st
   await (respuesta.correcto
     ? alta.onConflictDoNothing({ target: destino })
     : alta.onConflictDoUpdate({ target: destino, set: { ...contenido, creadoEn: new Date() } }))
+  return documento
 }

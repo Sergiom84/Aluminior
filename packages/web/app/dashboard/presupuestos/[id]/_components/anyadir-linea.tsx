@@ -8,6 +8,7 @@ import {
 import { anyadirLinea, type Estado } from '../../_lib/acciones.ts'
 import { DisenadorEstructura } from './disenador-estructura.tsx'
 import { CamposArticulo, CamposCerramiento } from './campos-alta.tsx'
+import { CamposLineaLibre } from './campos-linea-libre.tsx'
 import { avisosLegibles } from './avisos-legibles.ts'
 import { frenarEnvioImplicito } from './envio-implicito.ts'
 import { useAvisosCerramiento } from './use-avisos-cerramiento.tsx'
@@ -18,7 +19,7 @@ import type { CatalogoComplementosDisenador } from './disenador/complementos-ele
 import { catalogosEstructuraListos, claveCatalogoHerraje, type EstadoCargaCatalogo } from './editor-linea/disponibilidad-catalogos.ts'
 import styles from '../presupuesto-movil.module.css'
 
-type TipoLinea = 'CERRAMIENTO' | 'ARTICULO'
+type TipoLinea = 'CERRAMIENTO' | 'ARTICULO' | 'LIBRE'
 
 /**
  * Alta de línea unificada en `Cerramiento` y `Artículos`. Abre directamente en
@@ -112,7 +113,7 @@ export function AnyadirLinea({
       className={`${styles.formCard} rounded-lg border`}
       style={{ background: 'var(--al-surface)', borderColor: 'var(--al-border)' }}>
       <input type="hidden" name="presupuestoId" value={presupuestoId} />
-      <input type="hidden" name="tipo" value={tipo} />
+      <input type="hidden" name="tipo" value={tipo === 'LIBRE' ? 'ARTICULO' : tipo} />
       {tipo === 'CERRAMIENTO' && configuracion && (
         <input type="hidden" name="configuracionCerramiento" value={JSON.stringify(configuracion)} />
       )}
@@ -124,6 +125,7 @@ export function AnyadirLinea({
         {([
           ['CERRAMIENTO', 'Cerramiento'],
           ['ARTICULO', 'Artículos'],
+          ['LIBRE', 'Línea libre'],
         ] as const).map(([valor, etiqueta]) => (
           <button key={valor} type="button" onClick={() => elegirTipo(valor)}
             className="rounded-md border px-4 py-1.5 text-sm"
@@ -174,6 +176,8 @@ export function AnyadirLinea({
         style={tipo !== 'ARTICULO' ? { display: 'none' } : { border: 0, padding: 0, margin: 0, minWidth: 0 }}>
         <CamposArticulo key={edicion} err={tipo === 'ARTICULO' ? err : {}} acabados={acabados} presupuestoId={presupuestoId} />
       </fieldset>
+
+      {tipo === 'LIBRE' && <CamposLineaLibre key={edicion} err={err} />}
 
       <div className={`${styles.formActions} mt-4`}>
         {tipo === 'CERRAMIENTO' && Boolean(configuracion) && !opcionesListas && (

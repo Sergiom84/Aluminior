@@ -6,7 +6,9 @@ import { crearDb } from '@aluminior/db'
 import { presupuestoPropio } from './propiedad-presupuesto.ts'
 import { usuarioActual } from './usuario-actual.ts'
 import { registrarFallo } from './errores.ts'
-import { guardarRespuesta } from './respuesta-operador/respuestas.ts'
+import { guardarRespuesta, type Respuesta } from './respuesta-operador/respuestas.ts'
+import { avisarRespuesta } from './respuesta-operador/aviso.ts'
+import { referenciaPresupuesto } from './identidad-documento.ts'
 
 export type EstadoRespuesta = { ok: true } | { ok: false; mensaje: string }
 
@@ -24,10 +26,23 @@ export async function responderSalioBien(entrada: unknown): Promise<EstadoRespue
     const usuario = await usuarioActual()
     if (!usuario) return { ok: false, mensaje: 'Sesión no válida' }
     if (!await presupuestoPropio(p.data.presupuestoId)) return { ok: false, mensaje: 'Presupuesto no encontrado' }
-    await guardarRespuesta(crearDb(), p.data, usuario)
+    const documento = await guardarRespuesta(crearDb(), p.data, usuario)
+    if (!p.data.correcto) await avisar(p.data, documento, usuario)
     revalidatePath(`/dashboard/presupuestos/${p.data.presupuestoId}`)
     return { ok: true }
   } catch (error) {
     return { ok: false, mensaje: registrarFallo('responderSalioBien', error) }
+  }
+}
+
+async function avisar(r: Respuesta, documento: { numero: number; revision: number }, usuario: string) {
+  try {
+    await avisarRespuesta({
+      referencia: referenciaPresupuesto(documento.numero, documento.revision),
+      usuario, problema: r.problema, solucion: r.solucion,
+      enlace: `${process.env.RENDER_EXTERNAL_URL ?? ''}/dashboard/presupuestos/${r.presupuestoId}`,
+    })
+  } catch (error) {
+    registrarFallo('avisarRespuesta', error)
   }
 }

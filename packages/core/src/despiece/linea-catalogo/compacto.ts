@@ -93,9 +93,13 @@ export function despiezarCompacto(
     return { ...parcialVacio(), incidencias: [`accesorio ${compacto.estructura}: descuento vertical adicional sin caso contrastado`] }
   }
   const largo = compacto.alturaTotalMm ?? (ventana.altoMm + compacto.altoCajonMm)
+  const ancho = compacto.anchoTotalMm ?? ventana.anchoMm + (compacto.descuentoGuiasMm ?? 0)
+  // Sin medida escrita la guía central va al centro: con CGC = 0 un paño queda sin anchura.
+  const guiaCentral = compacto.posicionGuiaCentralMm ||
+    (ancho + compacto.vueloIzquierdoMm - compacto.vueloDerechoMm) / 2
   const r = despiezarAccesorio(catalogo, compacto, {
-    A: compacto.anchoTotalMm ?? ventana.anchoMm + (compacto.descuentoGuiasMm ?? 0), L: largo,
-    CAJ: compacto.altoCajonMm, CVI: compacto.vueloIzquierdoMm, CVD: compacto.vueloDerechoMm, CGC: compacto.posicionGuiaCentralMm })
+    A: ancho, L: largo,
+    CAJ: compacto.altoCajonMm, CVI: compacto.vueloIzquierdoMm, CVD: compacto.vueloDerechoMm, CGC: guiaCentral })
   const guias = despiezarGuiasCompacto(catalogo, compacto, largo)
   return {
     filas: [...r.filas, ...guias.filas],

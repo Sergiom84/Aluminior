@@ -57,6 +57,10 @@ describe('despiezarCompacto', () => {
       ['GUIA', 1200, null], ['LAMA', 1355, 590], ['LAMA', 1355, 560], ['MOX', null, null], ['MOTOR', null, null],
     ])
   })
+  it('sin medida de guía central la pone en el centro y ningún paño queda sin anchura', () => {
+    const r = resumen({ ...compacto, opciones: ['G1O1', 'G10O0'] })
+    expect(r.filas.filter(f => f.articulo === 'LAMA').map(f => f.anchoMm)).toEqual([525, 525])
+  })
   it('bloquea sin una opción por grupo condicionante, con descuento vertical o sin plantilla', () => {
     expect(resumen({ ...compacto, opciones: ['G10O0'] }).incidencias).toContain('accesorio CX: grupo G1 sin una opción marcada')
     expect(resumen({ ...compacto, opciones: ['G1O0', 'G1O1', 'G10O0'] }).incidencias).toContain('accesorio CX: grupo G1 sin una opción marcada')

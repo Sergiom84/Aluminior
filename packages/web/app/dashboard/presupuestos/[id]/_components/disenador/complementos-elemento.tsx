@@ -9,6 +9,7 @@ import {
 import type { CampoComplemento } from '../use-borradores-cerramiento.ts'
 import { AlturaCompacto } from './altura-compacto.tsx'
 import { AccionesComplemento } from './acciones-complemento.tsx'
+import { PosicionGuiaCentral } from './posicion-guia-central.tsx'
 
 export interface ModeloComplemento {
   codigo: string
@@ -50,9 +51,11 @@ function asignarGuia(compacto: CompactoModulo, lado: 'izquierda' | 'derecha', co
   return siguiente
 }
 
-export function ComplementosElemento({ modulo, borrador, altoMm = modulo.altoMm, altoColumnaMm = altoMm, tuboLateral = false, catalogo, onChange, onAplicar, onQuitar }: {
+export function ComplementosElemento({ modulo, borrador, anchoMm = modulo.anchoMm, altoMm = modulo.altoMm, altoColumnaMm = altoMm, tuboLateral = false, catalogo, onChange, onAplicar, onQuitar }: {
   modulo: ModuloCerramiento
   borrador: CambiosComplementosModulo
+  /** Ancho del elemento: su mitad es la posición propuesta de la guía central. */
+  anchoMm?: number
   /** Alto en pantalla, aunque aún no se haya aplicado: propone el cajón. */
   altoMm?: number
   /** Alto con las piezas que cuelgan debajo: el que cubre la persiana. */
@@ -165,8 +168,9 @@ export function ComplementosElemento({ modulo, borrador, altoMm = modulo.altoMm,
             {grupos.map((grupo) => {
               const marcada = opcionMarcadaCompacto(compacto.opciones, grupo.grupo)
               const valor = marcada ?? grupo.opciones.find((opcion) => opcion.predeterminada)?.opcion ?? ''
-              return (
-                <label key={grupo.grupo} className="al-designer-measure al-complemento">
+              const conGuiaCentral = /gu[ií]a central/i.test(grupo.titulo) && Number(valor) === 1
+              return <React.Fragment key={grupo.grupo}>
+                <label className="al-designer-measure al-complemento">
                   <span className="al-designer-properties-label">{grupo.titulo}</span>
                   <select aria-label={grupo.titulo} value={String(valor)}
                     onChange={(e) => onChange({
@@ -180,7 +184,9 @@ export function ComplementosElemento({ modulo, borrador, altoMm = modulo.altoMm,
                     ))}
                   </select>
                 </label>
-              )
+                {conGuiaCentral && <PosicionGuiaCentral compacto={compacto} anchoMm={anchoMm}
+                  onChange={(siguiente) => onChange({ compacto: conOpciones(siguiente) })} />}
+              </React.Fragment>
             })}
           </>
         )}

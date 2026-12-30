@@ -102,6 +102,7 @@ export function PanelElemento({
       )}
       {hayComplementos && complementosCatalogo && <div className="al-panel-grupo al-panel-fila">
         <ComplementosElemento modulo={modulo} borrador={borrador as CambiosComplementosModulo}
+          anchoMm={Number.isFinite(borrador.anchoMm) ? borrador.anchoMm! : modulo.anchoMm}
           altoMm={Number.isFinite(borrador.altoMm) ? borrador.altoMm! : modulo.altoMm}
           tuboLateral={tuboLateral}
           altoColumnaMm={(altoColumnaMm ?? modulo.altoMm) + (Number.isFinite(borrador.altoMm) ? borrador.altoMm! - modulo.altoMm : 0)}
