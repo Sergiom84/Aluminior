@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { avisarRespuesta } from './aviso.ts'
 
-const aviso = { referencia: '260101', usuario: 'operador@ejemplo.test', problema: 'No valora', solucion: '', enlace: 'https://app.test/p/1' }
+const aviso = { correcto: false, referencia: '260101', usuario: 'operador@ejemplo.test', problema: 'No valora', solucion: '', enlace: 'https://app.test/p/1' }
 const entorno = { RESEND_API_KEY: 'clave-de-prueba', AVISOS_EMAIL: 'destino@ejemplo.test' }
 
 describe('aviso de respuesta', () => {
@@ -20,6 +20,14 @@ describe('aviso de respuesta', () => {
     expect(cuerpo.text).toContain('No valora')
     expect(cuerpo.text).toContain('(sin contestar)')
     expect(cuerpo.text).toContain('https://app.test/p/1')
+  })
+
+  it('un «Sí» también avisa, sin apartados de fallo', async () => {
+    const enviar = vi.fn().mockResolvedValue(new Response('{}'))
+    await avisarRespuesta({ ...aviso, correcto: true, problema: '' }, entorno, enviar)
+    const cuerpo = JSON.parse(enviar.mock.calls[0]![1].body)
+    expect(cuerpo.subject).toContain('ha salido bien')
+    expect(cuerpo.text).not.toContain('Qué ha salido mal')
   })
 
   it('un rechazo del proveedor se lanza para registrarlo', async () => {
